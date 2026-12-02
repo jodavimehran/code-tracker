@@ -1,7 +1,7 @@
 package org.codetracker;
 
-import java.io.IOException;
 import java.io.StringReader;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -1026,7 +1026,7 @@ public class CommentTrackerChangeHistory extends AbstractChangeHistory<Comment> 
 						}
 					}
 				}
-			} catch(IOException e) {
+			} catch(UncheckedIOException e) {
 				e.printStackTrace();
 			}
 		}

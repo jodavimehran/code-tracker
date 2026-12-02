@@ -1,7 +1,7 @@
 package org.codetracker;
 
-import java.io.IOException;
 import java.io.StringReader;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -732,7 +732,7 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
     			}
     		}
     	}
-    	catch(IOException e) {
+    	catch(UncheckedIOException e) {
     		e.printStackTrace();
     	}
     	for (AbstractCodeMapping mapping : mappings) {
@@ -1593,7 +1593,7 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
 						}
 					}
 				}
-			} catch(IOException e) {
+			} catch(UncheckedIOException e) {
 				e.printStackTrace();
 			}
 		}
