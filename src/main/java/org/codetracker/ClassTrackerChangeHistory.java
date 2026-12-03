@@ -204,9 +204,12 @@ public class ClassTrackerChangeHistory extends AbstractChangeHistory<Class> {
                 }
                 case CHANGE_TYPE_DECLARATION_KIND: {
                     ChangeTypeDeclarationKindRefactoring changeTypeDeclarationKindRefactoring = (ChangeTypeDeclarationKindRefactoring)refactoring;
-                    leftUMLClass = changeTypeDeclarationKindRefactoring.getClassBefore();
-                    rightUMLClass = changeTypeDeclarationKindRefactoring.getClassAfter();
-                    changeType = Change.Type.TYPE_CHANGE;
+                    if (changeTypeDeclarationKindRefactoring.getClassBefore() instanceof UMLAbstractClass &&
+                            changeTypeDeclarationKindRefactoring.getClassAfter() instanceof UMLAbstractClass) {
+                        leftUMLClass = (UMLAbstractClass) changeTypeDeclarationKindRefactoring.getClassBefore();
+                        rightUMLClass = (UMLAbstractClass) changeTypeDeclarationKindRefactoring.getClassAfter();
+                        changeType = Change.Type.TYPE_CHANGE;
+                    }
                     break;
                 }
             }
