@@ -1915,7 +1915,7 @@ public class FileTrackerImpl extends BaseTracker {
 			List<UMLOperation> rightSideOperations = new ArrayList<UMLOperation>();
 			for(UMLAbstractClass umlClass : rightModel.getClassList()) {
 				if(umlClass.getName().equals(rightMethod.getUmlOperation().getClassName())) {
-					UMLClass leftClass = leftModel.getClass((UMLClass)umlClass);
+					UMLClass leftClass = leftModel.getClass((UMLClass)umlClass, rightModel.getClassList());
 					if(leftClass != null) {
 						for(UMLOperation operation : umlClass.getOperations()) {
 							if(!leftClass.containsOperationWithTheSameSignature(operation)) {
