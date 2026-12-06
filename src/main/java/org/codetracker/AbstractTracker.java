@@ -423,7 +423,7 @@ public abstract class AbstractTracker {
 
 	private static void optimizeUMLModelPair(UMLModel leftSideUMLModel, UMLModel rightSideUMLModel, final String rightSideFileName, Map<String, String> renamedFilesHint) {
 	    for (UMLClass leftClass : leftSideUMLModel.getClassList()) {
-	        UMLClass rightClass = rightSideUMLModel.getClass(leftClass);
+	        UMLClass rightClass = rightSideUMLModel.getClass(leftClass, leftSideUMLModel.getClassList());
 	        if (rightClass == null && renamedFilesHint.containsKey(leftClass.getSourceFile()) && !renamedFilesHint.get(leftClass.getSourceFile()).equals(rightSideFileName)) {
 	            String rightSideFile = renamedFilesHint.get(leftClass.getSourceFile());
 	            List<UMLClass> matchingRightClasses = new ArrayList<>();
