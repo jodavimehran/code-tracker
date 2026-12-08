@@ -201,6 +201,14 @@ public class MethodTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles i
                             break;
                         }
                     }
+                    if (!commitModel.renamedModuleRefactorings.isEmpty()) {
+                        Set<Method> methodContainerChanged = changeHistory.isMethodContainerChanged(null, commitModel.renamedModuleRefactorings, currentVersion, parentVersion, rightMethod::equalIdentifierIgnoringVersion, Collections.emptyList());
+                        if (!methodContainerChanged.isEmpty()) {
+                            methodContainerChanged.forEach(changeHistory::addFirst);
+                            historyReport.step5PlusPlus();
+                            break;
+                        }
+                    }
                     {
                         Set<String> fileNames = getRightSideFileNames(currentMethod, commitModel, umlModelDiffLocal);
                         Pair<UMLModel, UMLModel> umlModelPairAll = getUMLModelPair(commitModel, currentMethodFilePath, fileNames::contains, false);

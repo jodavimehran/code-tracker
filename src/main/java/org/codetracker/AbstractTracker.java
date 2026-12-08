@@ -1,6 +1,7 @@
 package org.codetracker;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -22,6 +23,7 @@ import org.codetracker.element.Class;
 import org.codetracker.element.Comment;
 import org.codetracker.element.Import;
 import org.codetracker.element.Method;
+import org.refactoringminer.api.Refactoring;
 import org.refactoringminer.api.RefactoringMinerTimedOutException;
 import org.refactoringminer.rm1.GitHistoryRefactoringMinerImpl;
 
@@ -1019,6 +1021,8 @@ public abstract class AbstractTracker {
 	
 	    public final Map<String, String> renamedFilesHint;
 	    public final List<MoveSourceFolderRefactoring> moveSourceFolderRefactorings;
+	    //Rename/Move Class of renamed non-Java files with identical (or trivially changed) contents, which are not in the trimmed file maps
+	    public final List<Refactoring> renamedModuleRefactorings;
 	    
 	    public final long commitTime;
 	    public final long authoredTime;
@@ -1027,6 +1031,14 @@ public abstract class AbstractTracker {
 	    public CommitModel(String parentCommitId, Set<String> repositoryDirectoriesBefore, Map<String, String> fileContentsBeforeOriginal, Map<String, String> fileContentsBeforeTrimmed, 
 	    		Set<String> repositoryDirectoriesCurrent, Map<String, String> fileContentsCurrentOriginal, Map<String, String> fileContentsCurrentTrimmed, 
 	    		Map<String, String> renamedFilesHint, List<MoveSourceFolderRefactoring> moveSourceFolderRefactorings,
+	    		long commitTime, long authoredTime, String commitAuthorName) {
+	        this(parentCommitId, repositoryDirectoriesBefore, fileContentsBeforeOriginal, fileContentsBeforeTrimmed, repositoryDirectoriesCurrent, fileContentsCurrentOriginal, fileContentsCurrentTrimmed,
+	        		renamedFilesHint, moveSourceFolderRefactorings, Collections.emptyList(), commitTime, authoredTime, commitAuthorName);
+	    }
+
+	    public CommitModel(String parentCommitId, Set<String> repositoryDirectoriesBefore, Map<String, String> fileContentsBeforeOriginal, Map<String, String> fileContentsBeforeTrimmed,
+	    		Set<String> repositoryDirectoriesCurrent, Map<String, String> fileContentsCurrentOriginal, Map<String, String> fileContentsCurrentTrimmed,
+	    		Map<String, String> renamedFilesHint, List<MoveSourceFolderRefactoring> moveSourceFolderRefactorings, List<Refactoring> renamedModuleRefactorings,
 	    		long commitTime, long authoredTime, String commitAuthorName) {
 	        this.parentCommitId = parentCommitId;
 	        this.repositoryDirectoriesBefore = repositoryDirectoriesBefore;
@@ -1037,6 +1049,7 @@ public abstract class AbstractTracker {
 	        this.fileContentsCurrentTrimmed = fileContentsCurrentTrimmed;
 	        this.renamedFilesHint = renamedFilesHint;
 	        this.moveSourceFolderRefactorings = moveSourceFolderRefactorings;
+	        this.renamedModuleRefactorings = renamedModuleRefactorings;
 	        this.commitTime = commitTime;
 	        this.authoredTime = authoredTime;
 	        this.commitAuthorName = commitAuthorName;
