@@ -26,6 +26,7 @@ import org.codetracker.element.Method;
 import org.refactoringminer.api.Refactoring;
 import org.refactoringminer.api.RefactoringMinerTimedOutException;
 import org.refactoringminer.rm1.GitHistoryRefactoringMinerImpl;
+import org.refactoringminer.util.PathFileUtils;
 
 import gr.uom.java.xmi.UMLAbstractClass;
 import gr.uom.java.xmi.UMLAnonymousClass;
@@ -522,6 +523,15 @@ public abstract class AbstractTracker {
 	    fileNames.add(currentFilePath);
 	    UMLAbstractClass classInChildModel = umlModelDiff.findClassInChildModel(sourceFolder, currentClassName);
 	    boolean newlyAddedFile = isNewlyAddedFile(commitModel, currentFilePath);
+	    //compare a newly added non-Java file with the files changed in the same commit, otherwise the code moved from them
+	    //looks like a renamed class, i.e., linux 3e51f33f kernel/sched.c -> kernel/sched_clock.c
+	    if (newlyAddedFile && !PathFileUtils.isJavaFile(currentFilePath)) {
+	        for (String filePath : commitModel.fileContentsCurrentTrimmed.keySet()) {
+	            if (commitModel.fileContentsBeforeTrimmed.containsKey(filePath)) {
+	                fileNames.add(filePath);
+	            }
+	        }
+	    }
 	    if (classInChildModel instanceof UMLClass) {
 	        UMLClass umlClass = (UMLClass) classInChildModel;
 	
