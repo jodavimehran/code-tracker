@@ -25,11 +25,9 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 public abstract class OracleTest {
-	private static final Map<String, Integer> expectedTP = new HashMap<>();
-	private static final Map<String, Integer> expectedFP = new HashMap<>();
-	private static final Map<String, Integer> expectedFN = new HashMap<>();
-
-	protected static void loadExpected(String filePath) {
+	//the expected TP, FP and FN of each history file name; a map of its own for every expected file, as the oracle suites run in parallel and two oracles can have a history with the same file name
+	protected static Map<String, Integer[]> loadExpected(String filePath) {
+		Map<String, Integer[]> expected = new HashMap<>();
 		try {
 			BufferedReader reader = new BufferedReader(new FileReader(filePath));
 			String line;
@@ -39,30 +37,31 @@ public abstract class OracleTest {
 				int tp = Integer.parseInt(tokens[1]);
 				int fp = Integer.parseInt(tokens[2]);
 				int fn = Integer.parseInt(tokens[3]);
-				expectedTP.put(commitId, tp);
-				expectedFP.put(commitId, fp);
-				expectedFN.put(commitId, fn);
+				expected.put(commitId, new Integer[] {tp, fp, fn});
 			}
 			reader.close();
 		} catch (IOException e) {
 			e.printStackTrace();
 		}
+		return expected;
 	}
 
 	protected static <H extends AbstractHistoryInfo, E extends CodeElement> Stream<Arguments> codeTrackerTestProvider
-			(AbstractOracle<H> oracle, CheckedBiFunction<H, String, History<E>> tracker) {
+			(AbstractOracle<H> oracle, CheckedBiFunction<H, String, History<E>> tracker, Map<String, Integer[]> expected) {
 		Stream.Builder<Arguments> builder = Stream.builder();
 		for (Map.Entry<String, H> oracleInstance : oracle.getOracle().entrySet()) {
 			String fileName = oracleInstance.getKey();
 			H historyInfo = oracleInstance.getValue();
-			builder.add(Arguments.of(tracker,historyInfo, fileName));
+			//a history without expected values keeps null, so that its test fails
+			Integer[] counts = expected.getOrDefault(fileName, new Integer[3]);
+			builder.add(Arguments.of(tracker,historyInfo, fileName, counts[0], counts[1], counts[2]));
 		}
 		return builder.build();
 	}
 
 	@ParameterizedTest(name = "{index}: {2}")
 	@MethodSource(value = "testProvider")
-	public <H extends AbstractHistoryInfo, E extends CodeElement> void testCodeTracker(CheckedBiFunction<H, String, History<E>> tracker, H historyInfo, String fileName) throws Exception {
+	public <H extends AbstractHistoryInfo, E extends CodeElement> void testCodeTracker(CheckedBiFunction<H, String, History<E>> tracker, H historyInfo, String fileName, Integer expectedTP, Integer expectedFP, Integer expectedFN) throws Exception {
 		String repositoryWebURL = historyInfo.getRepositoryWebURL();
 		HashMap<String, ChangeHistory> oracleChanges = oracle(historyInfo.getExpectedChanges());
 		History<E> history = tracker.apply(historyInfo, repositoryWebURL);
@@ -82,16 +81,13 @@ public abstract class OracleTest {
 		final int actualFP = falseDetectedChanges.size();
 		final int actualFN = notDetectedChanges.size();
 		Assertions.assertAll(
-				() -> Assertions.assertEquals(expectedTP.get(fileName), actualTP, String.format("Should have %s according to %s True Positives,  but has %s", expectedTP.get(fileName), fileName, actualTP)),
-				() -> Assertions.assertEquals(expectedFP.get(fileName), actualFP, String.format("Should have %s according to %s False Positives, but has %s", expectedFP.get(fileName), fileName, actualFP)),
-				() -> Assertions.assertEquals(expectedFN.get(fileName), actualFN, String.format("Should have %s according to %s False Negatives, but has %s", expectedFN.get(fileName), fileName, actualFN))
+				() -> Assertions.assertEquals(expectedTP, actualTP, String.format("Should have %s according to %s True Positives,  but has %s", expectedTP, fileName, actualTP)),
+				() -> Assertions.assertEquals(expectedFP, actualFP, String.format("Should have %s according to %s False Positives, but has %s", expectedFP, fileName, actualFP)),
+				() -> Assertions.assertEquals(expectedFN, actualFN, String.format("Should have %s according to %s False Negatives, but has %s", expectedFN, fileName, actualFN))
 				);
 	}
 	protected static <H extends AbstractHistoryInfo, E extends CodeElement> Stream<Arguments> getArgumentsStream(List<? extends AbstractOracle<H>> all, String expected, CheckedBiFunction<H, String, History<E>> tracker) {
-		return all.stream().flatMap(oracle -> {
-					loadExpected(expected + oracle.getName() + "-expected.txt");
-					return codeTrackerTestProvider(oracle, tracker);
-				});
+		return all.stream().flatMap(oracle -> codeTrackerTestProvider(oracle, tracker, loadExpected(expected + oracle.getName() + "-expected.txt")));
 	}
 
 	protected static HashMap<String, ChangeHistory> oracle(List<ChangeHistory> expectedChanges) {
