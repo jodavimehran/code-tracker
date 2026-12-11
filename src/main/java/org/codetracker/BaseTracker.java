@@ -4,15 +4,18 @@ import gr.uom.java.xmi.*;
 import gr.uom.java.xmi.diff.*;
 
 import org.codetracker.util.GitRepository;
+import org.codetracker.util.GraftRevWalk;
 import org.codetracker.util.IRepository;
 import org.eclipse.jgit.api.Git;
-import org.eclipse.jgit.api.LogCommand;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.revwalk.RevWalk;
 import org.eclipse.jgit.revwalk.filter.RevFilter;
 import org.eclipse.jgit.treewalk.TreeWalk;
+import org.eclipse.jgit.treewalk.filter.AndTreeFilter;
+import org.eclipse.jgit.treewalk.filter.PathFilterGroup;
+import org.eclipse.jgit.treewalk.filter.TreeFilter;
 import org.eclipse.jgit.lib.ObjectId;
 import org.codetracker.api.Version;
 import org.refactoringminer.api.Refactoring;
@@ -21,8 +24,6 @@ import org.refactoringminer.util.GitServiceImpl;
 
 import java.io.IOException;
 import java.util.*;
-import java.util.stream.Collectors;
-import java.util.stream.StreamSupport;
 
 public abstract class BaseTracker extends AbstractTracker {
     protected final GitServiceImpl gitService = new GitServiceImpl();
@@ -38,9 +39,16 @@ public abstract class BaseTracker extends AbstractTracker {
         if (startCommitId.equals("0")) {
         	return Collections.emptyList();
         }
-    	LogCommand logCommandFile = git.log().add(repository.resolve(startCommitId)).addPath(filePath).setRevFilter(RevFilter.ALL);
-        Iterable<RevCommit> fileRevisions = logCommandFile.call();
-        List<String> list = StreamSupport.stream(fileRevisions.spliterator(), false).map(revCommit -> revCommit.getId().getName()).collect(Collectors.toList()); 
+        //the same walk as git.log().add(startCommitId).addPath(filePath).setRevFilter(RevFilter.ALL), but following the grafts in .git/info/grafts
+        List<String> list = new ArrayList<>();
+        try (RevWalk walk = new GraftRevWalk(repository)) {
+            walk.setTreeFilter(AndTreeFilter.create(PathFilterGroup.createFromStrings(filePath), TreeFilter.ANY_DIFF));
+            walk.setRevFilter(RevFilter.ALL);
+            walk.markStart(walk.parseCommit(repository.resolve(startCommitId)));
+            for (RevCommit revCommit : walk) {
+                list.add(revCommit.getId().getName());
+            }
+        }
         /*
         if(jsonFile.exists()) {
         	final ObjectMapper mapper = new ObjectMapper();
@@ -63,7 +71,7 @@ public abstract class BaseTracker extends AbstractTracker {
     public static UMLModel getUMLModel(Repository repository, String commitId, Set<String> fileNames) throws Exception {
         if (fileNames == null || fileNames.isEmpty())
             return null;
-        try (RevWalk walk = new RevWalk(repository)) {
+        try (RevWalk walk = new GraftRevWalk(repository)) {
             RevCommit revCommit = walk.parseCommit(repository.resolve(commitId));
             UMLModel umlModel = getUmlModel(repository, revCommit, fileNames);
             umlModel.setPartial(true);
@@ -83,7 +91,7 @@ public abstract class BaseTracker extends AbstractTracker {
     }
 
     public void populateFileSets(String commitId, Set<String> filePathsBefore, Set<String> filePathsCurrent, Map<String, String> renamedFilesHint) throws Exception {
-    	try (RevWalk walk = new RevWalk(repository)) {
+    	try (RevWalk walk = new GraftRevWalk(repository)) {
             RevCommit currentCommit = walk.parseCommit(repository.resolve(commitId));
             RevCommit parentCommit1 = null;
             if (currentCommit.getParentCount() == 1 || currentCommit.getParentCount() == 2) {
@@ -97,7 +105,7 @@ public abstract class BaseTracker extends AbstractTracker {
     }
 
     public CommitModel getCommitModel(String commitId) throws Exception {
-        try (RevWalk walk = new RevWalk(repository)) {
+        try (RevWalk walk = new GraftRevWalk(repository)) {
             RevCommit currentCommit = walk.parseCommit(repository.resolve(commitId));
             RevCommit parentCommit1 = null;
             if (currentCommit.getParentCount() == 1 || currentCommit.getParentCount() == 2) {
@@ -213,7 +221,7 @@ public abstract class BaseTracker extends AbstractTracker {
     }
 
     private ObjectId getBlobId(String commitId, String filePath) throws IOException {
-        try (RevWalk walk = new RevWalk(repository)) {
+        try (RevWalk walk = new GraftRevWalk(repository)) {
             RevCommit revCommit = walk.parseCommit(ObjectId.fromString(commitId));
             try (TreeWalk treeWalk = TreeWalk.forPath(repository, filePath, revCommit.getTree())) {
                 return treeWalk != null ? treeWalk.getObjectId(0) : null;
