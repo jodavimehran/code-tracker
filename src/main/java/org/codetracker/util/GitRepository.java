@@ -24,12 +24,18 @@ public class GitRepository implements IRepository {
   protected RevCommit getRevCommit(String commitId) {
     RevCommit revCommit = null;
     try {
-      revCommitCache.putIfAbsent(commitId, repository.parseCommit(ObjectId.fromString(commitId)));
+      revCommitCache.putIfAbsent(commitId, parseCommit(commitId));
       revCommit = revCommitCache.get(commitId);
     } catch (IOException e) {
       e.printStackTrace();
     }
     return revCommit;
+  }
+
+  private RevCommit parseCommit(String commitId) throws IOException {
+    try (GraftRevWalk walk = new GraftRevWalk(repository)) {
+      return walk.parseCommit(ObjectId.fromString(commitId));
+    }
   }
 
   @Override
