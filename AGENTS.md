@@ -241,6 +241,7 @@ Files mix CRLF and LF. **Never change a file's line endings**: a CRLF→LF flip 
 ## Git
 
 - Default branch: `master`. Use feature branches; never commit to `master`.
+  - **Exception:** when the developer working as the Git user `tsantalis` (the maintainer) explicitly asks for a direct commit to `master`, the agent may make it. This applies to no other account. Every other rule still applies: commit only what was asked, and push only when asked.
 - Commit and push only when the developer says so.
 - Do not commit generated experiment outputs (`experiments/**/processed-*.csv`, `experiments/**/error-*.json.txt`) unless asked. An error file is named `error-<tool>-<set>-<history>.json.txt` (`AbstractExperimentStarter`).
 - Do not commit the `oracle` submodule pointer unless asked.
