@@ -21,6 +21,7 @@ public abstract class BaseCodeElement implements CodeElement {
     private boolean doWhileConditional;
     private boolean anonymousClosingBracket;
     private boolean lambdaClosingBracket;
+    private boolean released;
 
     public BaseCodeElement(String identifierIgnoringVersion, String name, String filePath, Version version) {
         this.identifier = version != null ? identifierIgnoringVersion + version : identifierIgnoringVersion;
@@ -31,6 +32,21 @@ public abstract class BaseCodeElement implements CodeElement {
     }
 
     public abstract BaseCodeElement of(Version anotherVersion);
+
+    /**
+     * Drops references that keep a whole parsed model alive, once the tracker no longer needs them.
+     * Identity, name, file path, version and location stay available. By default there is nothing to drop.
+     */
+    public void release() {
+        released = true;
+    }
+
+    /** Returns a reference that {@link #release()} drops, or fails if it was already dropped. */
+    protected <V> V requireNotReleased(V reference) {
+        if (released)
+            throw new IllegalStateException("the parsed model of " + this + " was released after tracking moved past it");
+        return reference;
+    }
 
     public boolean isDoWhileConditional() {
 		return doWhileConditional;

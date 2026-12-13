@@ -1,6 +1,7 @@
 package org.codetracker;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -11,6 +12,8 @@ public abstract class AbstractChangeHistory<T extends BaseCodeElement> {
 	protected final ArrayDeque<T> elements = new ArrayDeque<>();
 	private T start;
 	private T current;
+	private boolean releaseElementsAfterPoll;
+	private final List<T> unreleased = new ArrayList<>();
 	public abstract ChangeHistory<T> get();
 	
 	public List<HistoryInfo<T>> getHistory() {
@@ -47,8 +50,35 @@ public abstract class AbstractChangeHistory<T extends BaseCodeElement> {
 		return elements.isEmpty();
 	}
 
+	/**
+	 * Lets the nodes of this history release their references to the parsed model once tracking has moved past them.
+	 * At every poll, the nodes inserted into the graph so far are released, except the start and current elements,
+	 * the queued elements and the element the poll returns, which are kept until a later poll.
+	 */
+	public void releaseElementsAfterPoll() {
+		releaseElementsAfterPoll = true;
+		get().recordInsertedNodes();
+	}
+
 	public T poll() {
-		return elements.poll();
+		T next = elements.poll();
+		if (releaseElementsAfterPoll) {
+			unreleased.addAll(get().drainInsertedNodes());
+			unreleased.removeIf(element -> {
+				if (element == next || element == start || element == current || isQueued(element))
+					return false;
+				element.release();
+				return true;
+			});
+		}
+		return next;
+	}
+
+	private boolean isQueued(T element) {
+		for (T queued : elements)
+			if (queued == element)
+				return true;
+		return false;
 	}
 
 	public T peek() {
