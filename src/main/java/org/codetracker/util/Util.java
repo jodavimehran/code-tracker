@@ -5,14 +5,14 @@ import gr.uom.java.xmi.UMLAnnotation;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 public class Util {
 	private static boolean enableCache;
-	private static Map<String, String> shaCache = new HashMap<>();
+	private static Map<String, String> shaCache = new ConcurrentHashMap<>();
     private Util() {
     }
 
@@ -35,8 +35,9 @@ public class Util {
     }
 
     public static String getSHA512(String input) {
-    	if(shaCache.containsKey(input))
-    		return shaCache.get(input);
+    	String cached = shaCache.get(input);
+    	if(cached != null)
+    		return cached;
     	String toReturn = null;
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-512");
@@ -46,7 +47,7 @@ public class Util {
         } catch (Exception e) {
             e.printStackTrace();
         }
-        if(enableCache)
+        if(enableCache && toReturn != null)
         	shaCache.put(input, toReturn);
         return toReturn;
     }
