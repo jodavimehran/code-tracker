@@ -1267,7 +1267,7 @@ b85af0632 org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java    
 0be24ebf3 org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Shawn O. Pearce           2011-04-01 21:40:33 +0000 1267) 	private void searchForReuse(ProgressMonitor monitor, List<ObjectToPack> list)
 0be24ebf3 org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Shawn O. Pearce           2011-04-01 21:40:33 +0000 1268) 			throws IOException, MissingObjectException {
 9f5bbb5dd org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Shawn O. Pearce           2011-04-01 21:40:33 +0000 1269) 		pruneCurrentObjectList = false;
-9f5bbb5dd org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Shawn O. Pearce           2011-04-01 21:40:33 +0000 1270) 		reuseSupport.selectObjectRepresentation(this, monitor, list);
+b85af0632 org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Shawn O. Pearce           2010-08-21 00:41:27 +0000 1270) 		reuseSupport.selectObjectRepresentation(this, monitor, list);
 9f5bbb5dd org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Shawn O. Pearce           2011-04-01 21:40:33 +0000 1271) 		if (pruneCurrentObjectList)
 9f5bbb5dd org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Shawn O. Pearce           2011-04-01 21:40:33 +0000 1272) 			pruneEdgesFromObjectList(list);
 0be24ebf3 org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Shawn O. Pearce           2011-04-01 21:40:33 +0000 1273) 	}
