@@ -345,6 +345,8 @@ public class FileTrackerImpl extends BaseTracker {
 							}
 							else {
 								umlModelDiffLocal = leftModel.diff(rightModel);
+								//each commit is analysed once, so the model diffs of earlier commits are never used again
+								modelDiffCache.clear();
 								modelDiffCache.put(currentVersion.getId(), umlModelDiffLocal);
 							}
 							List<Refactoring> refactorings = umlModelDiffLocal.getRefactorings();
@@ -1939,6 +1941,8 @@ public class FileTrackerImpl extends BaseTracker {
 				}
 				else {
 					umlModelDiffLocal = leftModel.diff(rightModel);
+					//each commit is analysed once, so the model diffs of earlier commits are never used again
+					modelDiffCache.clear();
 					modelDiffCache.put(currentVersion.getId(), umlModelDiffLocal);
 				}
 				//this bodyMapper has mapping optimization
