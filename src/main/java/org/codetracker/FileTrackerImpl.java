@@ -210,6 +210,7 @@ public class FileTrackerImpl extends BaseTracker {
 					} catch (CodeElementNotFoundException e) {}
 					if (codeElement != null && !StringUtils.isBlank(line)) {
 						AbstractChangeHistory<BaseCodeElement> changeHistory = (AbstractChangeHistory<BaseCodeElement>) factory(codeElement);
+						changeHistory.releaseElementsAfterPoll();
 						changeHistory.addFirst((BaseCodeElement) codeElement);
 						changeHistory.get().addNode((BaseCodeElement) codeElement);
 						programElementMap.put(codeElement, changeHistory);
@@ -1268,6 +1269,7 @@ public class FileTrackerImpl extends BaseTracker {
 					}
 					if (!found && remainingBlames(startMethod).size() > 0) {
 						AbstractChangeHistory<BaseCodeElement> changeHistory = (AbstractChangeHistory<BaseCodeElement>) factory(codeElement);
+						changeHistory.releaseElementsAfterPoll();
 						changeHistory.addFirst((BaseCodeElement) codeElement);
 						changeHistory.get().addNode((BaseCodeElement) codeElement);
 						programElementMap.put(codeElement, changeHistory);

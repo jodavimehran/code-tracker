@@ -16,7 +16,7 @@ import gr.uom.java.xmi.VariableDeclarationContainer;
 public class Annotation extends BaseCodeElement {
 	private final UMLAnnotation annotation;
 	private final VariableDeclarationContainer operation;
-	private final UMLAbstractClass clazz;
+	private UMLAbstractClass clazz;
 
 	public Annotation(UMLAnnotation annotation, VariableDeclarationContainer operation, String identifierIgnoringVersion, String name, String filePath, Version version) {
 		super(identifierIgnoringVersion, name, filePath, version);
@@ -28,7 +28,7 @@ public class Annotation extends BaseCodeElement {
 	public BaseCodeElement of(Version version) {
 		if (operation != null)
 			return of(this.annotation, this.operation, version);
-		if (clazz != null)
+		if (requireNotReleased(clazz) != null)
 			return of(this.annotation, this.clazz, version);
 		return null;
 	}
@@ -49,7 +49,13 @@ public class Annotation extends BaseCodeElement {
 	}
 
 	public Optional<UMLAbstractClass> getClazz() {
-		return clazz != null ? Optional.of(clazz) : Optional.empty();
+		return requireNotReleased(clazz) != null ? Optional.of(clazz) : Optional.empty();
+	}
+
+	@Override
+	public void release() {
+		super.release();
+		clazz = null;
 	}
 
     public static Annotation of(UMLAnnotation annotation, VariableDeclarationContainer operation, Version version) {

@@ -10,7 +10,7 @@ import gr.uom.java.xmi.UMLImport;
 
 public class Import extends BaseCodeElement {
 	private final UMLImport umlImport;
-	private final UMLAbstractClass clazz;
+	private UMLAbstractClass clazz;
 	
 	public Import(UMLImport umlImport, UMLAbstractClass clazz, String identifierIgnoringVersion, String name, String filePath, Version version) {
 		super(identifierIgnoringVersion, name, filePath, version);
@@ -19,7 +19,7 @@ public class Import extends BaseCodeElement {
 	}
 
     public BaseCodeElement of(Version version) {
-    	return of(this.umlImport, this.clazz,  version);
+    	return of(this.umlImport, requireNotReleased(this.clazz),  version);
     }
 
     public UMLImport getUmlImport() {
@@ -27,7 +27,13 @@ public class Import extends BaseCodeElement {
 	}
 
 	public UMLAbstractClass getClazz() {
-		return clazz;
+		return requireNotReleased(clazz);
+	}
+
+	@Override
+	public void release() {
+		super.release();
+		clazz = null;
 	}
 
 	public static Import of(UMLImport umlImport, UMLAbstractClass clazz, Version version) {

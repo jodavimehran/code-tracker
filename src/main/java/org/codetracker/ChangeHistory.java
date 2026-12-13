@@ -13,6 +13,27 @@ import java.util.*;
 
 public class ChangeHistory<T extends BaseCodeElement> {
     private final MutableValueGraph<T, Edge> changeHistoryGraph = ValueGraphBuilder.directed().allowsSelfLoops(false).build();
+    private List<T> insertedNodes;
+
+    /** Starts recording the nodes inserted into the graph, so that they can be collected with {@link #drainInsertedNodes()}. */
+    public void recordInsertedNodes() {
+        if (insertedNodes == null)
+            insertedNodes = new ArrayList<>();
+    }
+
+    /** Returns the nodes inserted since the previous call and forgets them. */
+    public List<T> drainInsertedNodes() {
+        if (insertedNodes == null || insertedNodes.isEmpty())
+            return Collections.emptyList();
+        List<T> drained = insertedNodes;
+        insertedNodes = new ArrayList<>();
+        return drained;
+    }
+
+    private void recordIfNew(T node) {
+        if (insertedNodes != null && !changeHistoryGraph.nodes().contains(node))
+            insertedNodes.add(node);
+    }
 
     private void addCodeElementToMap(String name, T codeElement, HashMap<String, Set<T>> elementsMap) {
         Set<T> codeElements;
@@ -35,6 +56,8 @@ public class ChangeHistory<T extends BaseCodeElement> {
             EdgeImpl edge = (EdgeImpl) edgeValue.get();
             edge.addChange(Objects.requireNonNull(changeFactory.build()));
         } else {
+            recordIfNew(leftSide);
+            recordIfNew(rightSide);
             changeHistoryGraph.putEdgeValue(leftSide, rightSide, changeFactory.asEdge());
         }
     }
@@ -44,6 +67,7 @@ public class ChangeHistory<T extends BaseCodeElement> {
     }
 
     public T addNode(T codeElement) {
+        recordIfNew(codeElement);
         changeHistoryGraph.addNode(codeElement);
         return codeElement;
     }
@@ -101,6 +125,7 @@ public class ChangeHistory<T extends BaseCodeElement> {
     public void handleRemoved(T leftSide, T rightSide) {
         if (leftSide == null || rightSide == null)
             return;
+        recordIfNew(leftSide);
         changeHistoryGraph.addNode(leftSide);
         if (!changeHistoryGraph.successors(leftSide).isEmpty())
             return;
@@ -115,6 +140,7 @@ public class ChangeHistory<T extends BaseCodeElement> {
     public void handleAdd(T leftSide, T rightSide, String comment) {
         if (leftSide == null || rightSide == null)
             return;
+        recordIfNew(rightSide);
         changeHistoryGraph.addNode(rightSide);
         //if (!changeHistoryGraph.predecessors(rightSide).isEmpty())
         //    return;
