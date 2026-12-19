@@ -11,6 +11,11 @@ public class ChangeHistory {
     private String elementFileAfter;
     private String elementNameAfter;
     private String comment;
+    //the line range of the element before and after the change; only the method oracle has them, and an introduced entry has no range before
+    private Integer elementStartLineBefore;
+    private Integer elementEndLineBefore;
+    private Integer elementStartLineAfter;
+    private Integer elementEndLineAfter;
 
     public String getCommitId() {
         return commitId;
@@ -90,5 +95,37 @@ public class ChangeHistory {
 
     public void setComment(String comment) {
         this.comment = comment;
+    }
+
+    public Integer getElementStartLineBefore() {
+        return elementStartLineBefore;
+    }
+
+    public void setElementStartLineBefore(Integer elementStartLineBefore) {
+        this.elementStartLineBefore = elementStartLineBefore;
+    }
+
+    public Integer getElementEndLineBefore() {
+        return elementEndLineBefore;
+    }
+
+    public void setElementEndLineBefore(Integer elementEndLineBefore) {
+        this.elementEndLineBefore = elementEndLineBefore;
+    }
+
+    public Integer getElementStartLineAfter() {
+        return elementStartLineAfter;
+    }
+
+    public void setElementStartLineAfter(Integer elementStartLineAfter) {
+        this.elementStartLineAfter = elementStartLineAfter;
+    }
+
+    public Integer getElementEndLineAfter() {
+        return elementEndLineAfter;
+    }
+
+    public void setElementEndLineAfter(Integer elementEndLineAfter) {
+        this.elementEndLineAfter = elementEndLineAfter;
     }
 }

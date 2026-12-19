@@ -587,6 +587,8 @@ The oracle we used to evaluate CodeTracker is an extension of [CodeShovel oracle
 **elementNameBefore**: unique string key of the program element in the parent commit  
 **elementFileAfter**: file path in the child commit  
 **elementNameAfter**: unique string key of the program element in the child commit  
+**elementStartLineBefore**, **elementEndLineBefore**: line range of the method in the parent commit, Javadoc and annotations included (method oracle only; not given for *introduced* changes)  
+**elementStartLineAfter**, **elementEndLineAfter**: line range of the method in the child commit, Javadoc and annotations included (method oracle only)  
 **comment**: Refactoring or change description
 
 ### Changes brought in by merge commits
