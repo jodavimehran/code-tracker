@@ -1,6 +1,6 @@
 # Spike: forward tracking (past → present)
 
-Status: **walk of section 5 approved 2026-12-18; checks A1 to A3 done (section 5.1); step 1 (method oracle line ranges) done, not committed (section 8).** Rewritten 2026-12-19 on branch `forward-tracking` (from `master` `209c866fa15`, after PR #230).
+Status: **walk of section 5 approved 2026-12-18; method oracle line ranges done (section 8, `c60fe90fe38`); implementation spec and plan approved 2026-12-19 (section 9); implemented, AC1 to AC4 verified, not committed (section 8).** Rewritten 2026-12-19 on branch `forward-tracking` (from `master` `209c866fa15`, after PR #230).
 
 **Foundation: online and local backward method tracking are fully aligned (PR #230, section 2).** They step the same commit lists, with the same per-commit step and the same merge rule, and give identical histories in all 202 method oracle cases. The method oracle follows the same rule. Forward tracking is built on this one backward approach: every forward result is checked against it, online or local, with no exception list.
 
@@ -176,8 +176,8 @@ Every statement is labelled: **Observed** (seen in code, data or a run, with its
 - **Q1 (start line):** ~~record the ranges again?~~ Decided 2026-12-19: every change in the method ground truth gets its line range; forward reads its start line from the `introduced` entry (`elementStartLineAfter`). Done in step 1 (section 8).
 - **Q2:** ~~the cases where backward and the oracle disagree~~ Resolved by PR #230: online, local and the oracle agree on all 202 method histories.
 - **Q3:** ~~approve the walk of section 5?~~ Approved 2026-12-18; step 4 corrected after A2; step 5 (merge rule) added 2026-12-19 after #230.
-- **Q4:** should v1's walk-independent pieces (sections 4.2 and 4.3) be restored from the bundle, or rewritten?
-- **Q5:** forward and lineages a merge drops (section 5, open point): confirm that forward must match backward here too, so that jetty `send` gets no change at the four main-branch commits.
+- **Q4:** ~~restore v1's pieces or rewrite them?~~ Decided 2026-12-19: **rewrite the whole implementation** (section 9). v1's bundle is reference only.
+- **Q5:** ~~forward and lineages a merge drops?~~ Decided 2026-12-19: forward matches backward (jetty `send` gets no change at the four main-branch commits).
 
 ## 7. Reproducing the measurements
 
@@ -199,3 +199,76 @@ Every statement is labelled: **Observed** (seen in code, data or a run, with its
   - cross-check with v1's independently recorded `b11511e3188`: all 4,737 entries that PR #230 did not change have exactly v1's ranges (VERIFIED); the 35 entries #230 changed were recorded new, and in each the range holds the method in the file at that commit, checked with git (VERIFIED);
   - diff: 202 oracle files, 18,682 inserted range lines and 34 changed name lines; `git diff --stat` equals `git diff --ignore-cr-at-eol --stat`; line endings unchanged (200 LF, 2 CRLF) (VERIFIED).
   - `mvn -q test -Dtest=MethodOracleTest` (RM `3.2.2-SNAPSHOT`): 202 tests, 0 failures (VERIFIED). The block, variable and attribute oracle tests were not run: their oracle files did not change, and the new `ChangeHistory` fields are optional.
+
+### Implementation step 1: forward oracle test and API stubs (2026-12-19)
+
+- `MethodForwardOracleTest` (new): the 199 method histories with exactly one `introduced` entry, tracked forward from that entry (`commitId`, `elementFileAfter`, method name, `elementStartLineAfter`) to the oracle start commit; expected counts are backward's (`method/*-expected.txt`). The 3 histories left out are the 2 with two `introduced` entries and the 1 with none (section 4.1).
+- `MethodTracker.Builder`: `endCommitId`, `buildForward()`, `buildForwardWithLocalFiles()`.
+- RED: `mvn -q test -Dtest=MethodForwardOracleTest`: 199 tests, 199 errors (`UnsupportedOperationException` of the stubs) (VERIFIED).
+
+### Implementation step 2: backward's per-commit step extracted (2026-12-19)
+
+- The body of the commit loop of `MethodTrackerImpl.track()` and of `MethodTrackerWithLocalFilesImpl.track()` moved, unchanged, into `backwardStep(changeHistory, currentMethod, currentMethodFilePath, commitId, historyReport)`. Each `continue` and `break` of the loop became a return of a `MethodBackwardStep` (new): its kind, the method to look for next, and the methods linked in the parent. A script did the move and checked that every replaced line was the expected `continue;` or `break;`. `blame()` is unchanged.
+- `mvn -q test -Dtest=MethodOracleTest`: 202 tests, 0 failures (VERIFIED).
+- Online backward vs oracle (temporary `OnlineVsOracleTmpTest`, clones): 0 differing change keys in 202 cases, as before (VERIFIED).
+
+### Implementation steps 3 to 7: the forward walk (2026-12-19, in progress)
+
+- **Design (Inference, from section 2.1):** backward's list loop is a map over the list: at each commit, the method looked for is mapped to the method looked for next. Forward steps the same list oldest first and inverts the map: a method of commit C is a successor of a method M of C's parent when backward's step from it leads to M (verified with `backwardStep` on a scratch history). Forward keeps every lineage the inverse allows, including "unchanged" ones, and a lineage ends in the result only if its method is in the last listed commit of its file (the file there equals the file at the end commit). A lineage that a later merge drops (Q5) never reaches the end, because backward's map follows the merge's other parent. The history is then built by running the chosen lineage's backward steps newest first, as backward does, so the change types are backward's.
+- **Lists (section 5):** `git log E -- F` limited to the start and its descendants; when a lineage leaves F at M, F is chased again on `git log M^1 -- F` (step 3); when no lineage reaches the end or leaves F, the list before the first deletion of F (step 4).
+- **Successors proposed, in order, stopping at the first that verifies:** the same method with another body, documentation, annotations or type parameters; the diff of the file; files moved unchanged to another source folder (matched by lines, 4.3); the diff of the commit.
+- **Local data:** `MethodForwardRecorderTmpTest` (temporary) runs online forward on the clones and records the answers of the list queries in `src/test/resources/method-forward/<repository>.json`; the local tracker reads them and fails on a query that was not recorded, or on a commit missing from the cache (it never fetches).
+- **Deviation from the plan (to report):** steps 3 to 8 were built together, as the inverted map covers them at once; the per-step test counts are therefore reported from one run.
+- **Successor tiers, final order:** the same method with another body, documentation, annotations or type parameters; the same signature in a file the commit adds; the diff of the file; files moved unchanged to another source folder; the diff of the commit.
+- **Runs (online, clones, RM `3.2.2-SNAPSHOT`, `MethodForwardRecorderTmpTest`):** first full run 171 of 199 histories exactly the oracle's; after the fixes below, the 28 others were rerun (VERIFIED per fix on the cases named).
+- **Problems found and fixed (each seen failing on the named cases first, then passing):**
+  1. A method introduced by a refactoring (Extract Method) has a `REFACTORED` step at its introduction, linked only to an added node; the start check accepts it (checkstyle `CommonUtils.createPattern`).
+  2. `git log E -- F` can be empty when F was deleted later (git drops F's history at the deletion); the start was then taken as present at the end. An empty list now says the method is not known to be there, so step 4 applies (18 cases: javaparser, spring-boot, spring-framework, junit5).
+  3. The diff of the commit pruned the unchanged tracked method: `getUMLModelPair` was given the old file path, so the rename hint matched the moved class. Forward now passes the file the old file became (git's rename hint), as backward passes the method's own file (flink `DataStream.filter`, hibernate-orm `AnnotationBinder.bindClass`, 5 junit4 cases in part).
+  4. junit4 `078e45b` (as in 4.3): the method moves to a new file while a method of the old file also verifies; the tier "same signature in a file the commit adds" now comes before the diff of the file (5 junit4 cases).
+  5. A method's identity leaves out its type parameters, so a type parameter change keeps the identity; backward records it in its no-change branch. Forward now runs the step there when type parameters or annotations differ (junit5 `NodeTestTask.execute`).
+- **Several descendants in the end commit (Decided 2026-12-19: a tree):** pmd `AbstractScope.getVariableDeclarations` is pushed down into three subclasses, hadoop `SchedulerNode.unreserveResource` continues in two classes; backward from each descendant leads to the start. Forward returns all of them in one history, a tree (shared steps run once); `MethodForwardOracleTest` compares the branch that ends at the oracle's method (that node and its ancestors) with backward. Both cases then match the oracle (VERIFIED, online).
+- **Full online run (2 cases at a time; the first attempts were stopped by the system for low memory, as the test JVM takes `-Xmx12g`):** 198 of 199 exactly the oracle's. The one left, junit5 `NodeTestTask.execute`, lost its type parameter change in the test's branch selection: around a type parameter change, versions with the same identity are not always linked as predecessors. The test now selects a branch only when the history has more than one node in the end commit; then online forward gives 199 of 199 (VERIFIED: full run plus the 3 cases rerun after the test fix).
+- **Local run (`mvn -q test -Dtest=MethodForwardOracleTest`, recorded answers):** 173 of 199 pass; 26 errors, all "commit not in the oracle cache" (local forward never fetches). Check A3 measured backward's exact lists only; `git log E -- F` of an earlier file also lists commits that change F after the method left it. Fix 6: the chase of a file stops once a lineage has left it and no lineage is in it any more; backward's list of the file (step 3) ends before those commits. Then 192 of 199 pass, 0 failures, 7 errors (VERIFIED).
+- **The 7 remaining errors (Observed):** forward read 76 commits backward never reads: the other branches of the two trees (hadoop 8, pmd `LocalScope` 56), and side-branch commits of an earlier file before the move, which `git log E -- F` lists but backward's list from the move does not (junit5 `DefaultLauncher` 3 cases sharing 2, okhttp `RealCall.execute` 4, pmd `JUnitTestsShouldIncludeAssertRule` 6). **Decided 2026-12-19: add them to the cache.** The temporary `ForwardEntryWriterTmpTest` (#230's `writeRegular`) wrote 76 full regular entries from the clones with RM's `populateWithLocalRepositoryAndSaveFiles` (769 new files, 12.4 MB; no existing file changed), in the oracle submodule, not committed yet.
+
+### Completion of steps 3 to 9 (2026-12-19)
+
+- **AC1 (VERIFIED):** `mvn -q test -Dtest=MethodForwardOracleTest`: 199 tests, 0 failures, 0 errors (796 s).
+- **AC2 (VERIFIED):** online forward (clones, `MethodForwardRecorderTmpTest`, 2 cases at a time) gives exactly the oracle's changes in 199 of 199, every commit it reads is cached, and it recorded byte-identical answers; local gives exactly the oracle's changes too, so online and local agree on all 199.
+- **AC3 (VERIFIED):** `mvn -q test -Dtest=MethodOracleTest`: 202 tests, 0 failures (after all forward changes; backward code unchanged since step 2, where online backward vs oracle also gave 0 differences).
+- **AC4 (VERIFIED):** no change under `src/main/resources/oracle`, `src/test/resources/method` or `experiments/`; `pom.xml` (RM `3.2.2-SNAPSHOT`) stays local.
+- Shared classes changed: `MethodTrackerImpl`, `MethodTrackerWithLocalFilesImpl` (step extraction) and `MethodTracker` (additions), as approved; `BaseTracker` and `BaseTrackerWithLocalFiles` were not needed.
+
+## 9. Implementation spec and plan (approved 2026-12-19)
+
+### 9.1 Spec
+
+- **Goal:** forward method tracking: given a method at a past commit S (file, name, line) and an end commit E, produce the method's change history from S to E. It must equal backward tracking's history of the same method started at E, change for change (same change types, same commits), online and local.
+- **Scope:** methods only; online (`build...` on a repository) and local (`oracle/commits`, for the oracle tests).
+- **Non-goals:** blocks, variables, attributes, classes, blame, REST; the 3 method histories without exactly one `introduced` entry (excluded from the forward test and listed); RefactoringMiner changes.
+- **API:** `MethodTracker.Builder.endCommitId(String)`, `buildForward()` and `buildForwardWithLocalFiles()`; the start is given by `startCommitId`, `filePath`, `methodName`, `methodDeclarationLineNumber` as for backward. The result is a `History<Method>` like backward's.
+- **Behaviour:**
+  - the commit walk of section 5 (steps 1 to 5);
+  - **propose and verify:** at each stepped commit C, forward proposes the method's successor in C (same identity, same signature, or a candidate from RefactoringMiner's diff of C against its first parent) and **verifies** it by running backward's own per-commit step from the candidate at C. A candidate is accepted only if that step leads back to the method forward is tracking; the edges and change types are those of the backward step. This makes forward's change classification backward's by construction;
+  - the four forward defects of section 4.3 are handled, each with its own failing test first;
+  - lineages a later merge drops get no change (Q5, decided).
+- **Example:** okhttp `RealCall.execute`, from its `introduced` entry (`c8e37ce1`, `Dispatcher.java`) to `5224f304`: the history has the oracle's changes, including `body change` at `b72c9567` and none at merge `ff622aff`.
+- **Acceptance criteria:**
+  - **AC1:** `MethodForwardOracleTest` (new): for each of the 199 histories with one `introduced` entry, forward from that entry (commit, `elementFileAfter`, name, `elementStartLineAfter`) to the oracle start commit gives exactly the oracle's change keys; TP equals backward's TP in `*-expected.txt`, FP = FN = 0;
+  - **AC2:** online forward and local forward give identical histories on the 199 cases (as for backward, section 2.3);
+  - **AC3:** backward is unchanged: `MethodOracleTest` 202/202, and online and local backward histories identical on all 202 cases;
+  - **AC4:** no oracle expectation, expected file or experiment CSV changes; `pom.xml` is not committed.
+- **Shared code (needs approval):** `MethodTrackerImpl` and `MethodTrackerWithLocalFilesImpl` (the method's own backward trackers): their per-commit step is extracted into a method that the loops and forward both call, with no behaviour change; `BaseTracker`/`BaseTrackerWithLocalFiles`: list queries forward needs (section 5); `MethodTracker` (public API, additions only). No `Change` type is added.
+
+### 9.2 Plan (each step: its test first, run and seen failing, then the code)
+
+1. **Forward oracle test and API.** `ForwardCase` derives each case from the oracle at test time; `MethodForwardOracleTest` compares keys with backward's expected counts; the builder gains `endCommitId`, `buildForward()`, `buildForwardWithLocalFiles()` (stub: throws). Test: `mvn -q test -Dtest=MethodForwardOracleTest` fails on every case.
+2. **Extract backward's per-commit step** in both backward trackers, behaviour unchanged. Test: `MethodOracleTest` 202/202 and the online-vs-local comparison (0 differences), before and after.
+3. **List data for local mode.** A list provider interface: online answers with git (`git log E -- F`, "descends from S", R of step 4); a test-scope recorder runs the online provider on the clones and stores its answers per case under `src/test/resources/method-forward/`; local reads them. Test: a unit test that the local answers equal the online ones for two cases.
+4. **Forward walk in one file:** section 5 steps 1, 2 and 5 with the no-change, merge-rule and body/documentation successors, verified by the backward step. Test: `MethodForwardOracleTest` passes for the cases whose method never leaves its file nor changes signature (the count is reported).
+5. **Refactorings:** candidates from the diff of C (rename, signature changes, moves, container changes, extract/inline sources), verified by the backward step; the defects of section 4.3, each with a failing test. Test: more `MethodForwardOracleTest` cases pass; each defect test.
+6. **Earlier files:** section 5 steps 3 and 4. Test: the 17 cases of section 3 pass.
+7. **Lineages a merge drops** (Q5). Test: jetty `HttpTransportOverHTTP2.send` passes.
+8. **Online forward:** the same walk with the git list provider. Test: AC2 on all 199 cases (background run).
+9. **Completion:** AC1 to AC4, the full diff and line-ending checks; progress log entry for every step (section 8).
