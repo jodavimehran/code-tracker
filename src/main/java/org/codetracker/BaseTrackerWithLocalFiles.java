@@ -1,8 +1,10 @@
 package org.codetracker;
 
+import gr.uom.java.xmi.UMLModel;
 import gr.uom.java.xmi.diff.*;
 
 import org.apache.commons.io.FileUtils;
+import org.codetracker.api.Version;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.refactoringminer.api.Refactoring;
 import org.refactoringminer.rm1.GitHistoryRefactoringMinerImpl;
@@ -14,6 +16,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiPredicate;
 import java.util.regex.Matcher;
 
 public abstract class BaseTrackerWithLocalFiles extends AbstractTracker {
@@ -107,5 +110,31 @@ public abstract class BaseTrackerWithLocalFiles extends AbstractTracker {
 
         return new CommitModel(info.getParentCommitId(), repositoryDirectoriesBefore, fileContentsBefore, fileContentsBeforeTrimmed, repositoryDirectoriesCurrent, fileContentsCurrent, fileContentsCurrentTrimmed, renamedFilesHint, moveSourceFolderRefactorings, renamedModuleRefactorings,
         		info.getCommitTime(), info.getAuthoredTime(), info.getCommitAuthorName());
+    }
+
+    /**
+     * Local counterpart of {@link BaseTracker#existsInNonFirstParent}: the non-first parents of a merge are read from
+     * RefactoringMiner's per-parent cache entries ({@code <repo>-<commit>-parent-<N>.json}); a commit without them has none.
+     */
+    protected boolean existsInNonFirstParent(String commitId, String filePath, BiPredicate<UMLModel, Version> existsUnchanged) throws Exception {
+        File rootFolder = new File(REPOS);
+        final String systemFileSeparator = Matcher.quoteReplacement(File.separator);
+        String repoName = cloneURL.substring(cloneURL.lastIndexOf('/') + 1, cloneURL.lastIndexOf('.'));
+        final ObjectMapper mapper = new ObjectMapper();
+        for (int i = 1; ; i++) {
+            File jsonFile = new File(rootFolder, repoName + "-" + commitId + "-parent-" + i + ".json");
+            if (!jsonFile.exists())
+                return false;
+            ChangedFileInfo changedFileInfo = mapper.readValue(jsonFile, ChangedFileInfo.class);
+            String parentCommitId = changedFileInfo.getParentCommitId();
+            if (changedFileInfo.getFilesBefore().contains(filePath)) {
+                String fullPath = rootFolder + File.separator + repoName + "-" + parentCommitId + File.separator + filePath.replaceAll("/", systemFileSeparator);
+                Map<String, String> fileContents = Collections.singletonMap(filePath, FileUtils.readFileToString(new File(fullPath)));
+                UMLModel parentModel = GitHistoryRefactoringMinerImpl.createModel(fileContents, new HashSet<>(changedFileInfo.getRepositoryDirectoriesBefore()));
+                parentModel.setPartial(true);
+                if (existsUnchanged.test(parentModel, new VersionImpl(parentCommitId, 0, 0, "")))
+                    return true;
+            }
+        }
     }
 }

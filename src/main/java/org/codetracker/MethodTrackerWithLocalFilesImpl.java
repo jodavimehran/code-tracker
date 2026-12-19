@@ -121,6 +121,12 @@ public class MethodTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles i
                     continue;
                 }
 
+                //NO CHANGE IN A NON-FIRST PARENT OF A MERGE COMMIT
+                if (existsInNonFirstParent(commitId, rightMethod.getFilePath(), (model, version) -> getMethod(model, version, rightMethod::equalIdentifierIgnoringVersionAndAnnotation) != null)) {
+                    historyReport.step2PlusPlus();
+                    continue;
+                }
+
                 //CHANGE BODY OR DOCUMENT
                 leftMethod = getMethod(leftModel, parentVersion, rightMethod::equalIdentifierIgnoringVersionAndDocumentAndBody);
 
