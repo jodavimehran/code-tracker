@@ -65,230 +65,242 @@ public class MethodTrackerImpl extends BaseTracker implements MethodTracker {
                     //System.out.println("processing " + commitId);
                     analysedCommits.add(commitId);
 
-                    Version currentVersion = gitRepository.getVersion(commitId);
-                    String parentCommitId = gitRepository.getParentId(commitId);
-                    Version parentVersion = gitRepository.getVersion(parentCommitId);
-
-                    UMLModel rightModel = getUMLModel(commitId, Collections.singleton(currentMethodFilePath));
-                    Method rightMethod = getMethod(rightModel, currentVersion, currentMethod::equalIdentifierIgnoringVersion);
-                    if (rightMethod == null) {
-                        continue;
-                    }
-                    historyReport.analysedCommitsPlusPlus();
-                    if ("0".equals(parentCommitId)) {
-                        Method leftMethod = Method.of(rightMethod.getUmlOperation(), parentVersion);
-                        changeHistory.get().handleAdd(leftMethod, rightMethod, "Initial commit!");
-                        changeHistory.get().connectRelatedNodes();
-                        changeHistory.add(leftMethod);
+                    MethodBackwardStep step = backwardStep(changeHistory, currentMethod, currentMethodFilePath, commitId, historyReport);
+                    if (step.stops())
                         break;
-                    }
-                    UMLModel leftModel = getUMLModel(parentCommitId, Collections.singleton(currentMethodFilePath));
-                    if(leftModel.getClassList().isEmpty()) {
-                        Set<String> filePathsBefore = new LinkedHashSet<String>();
-                        Set<String> filePathsCurrent = new LinkedHashSet<String>();
-                        Map<String, String> renamedFilesHint = new HashMap<String, String>();
-                        populateFileSets(commitId, filePathsBefore, filePathsCurrent, renamedFilesHint);
-                        String noExtension = FilenameUtils.removeExtension(currentMethodFilePath);
-                        Set<String> matchingNames = filePathsBefore.stream().filter(path -> path.startsWith(noExtension + ".")).collect(Collectors.toSet());
-                        if(matchingNames.size() > 0) {
-                            leftModel = getUMLModel(parentCommitId, matchingNames);
-                        }
-                    }
-
-                    //NO CHANGE
-                    Method leftMethod = getMethod(leftModel, parentVersion, rightMethod::equalIdentifierIgnoringVersionAndAnnotation);
-                    if (leftMethod != null) {
-                        /*
-                        UMLJavadoc leftJavadoc = leftMethod.getUmlOperation().getJavadoc();
-                        UMLJavadoc rightJavadoc = rightMethod.getUmlOperation().getJavadoc();
-                        if (leftJavadoc != null && rightJavadoc != null && !leftJavadoc.getFullText().equals(rightJavadoc.getFullText())) {
-                            changeHistory.get().addChange(leftMethod, rightMethod, ChangeFactory.forMethod(Change.Type.DOCUMENTATION_CHANGE));
-                            changeHistory.get().connectRelatedNodes();
-                            currentMethod = leftMethod;
-                        }
-                        */
-                        if (leftMethod.getUmlOperation() instanceof UMLOperation && rightMethod.getUmlOperation() instanceof UMLOperation) {
-                            UMLOperation leftOperation = (UMLOperation)leftMethod.getUmlOperation();
-                            UMLOperation rightOperation = (UMLOperation)rightMethod.getUmlOperation();
-                            if (!leftOperation.getTypeParameters().equals(rightOperation.getTypeParameters())) {
-                                changeHistory.get().addChange(leftMethod, rightMethod, ChangeFactory.forMethod(Change.Type.TYPE_PARAMETER_CHANGE));
-                                changeHistory.get().connectRelatedNodes();
-                                currentMethod = leftMethod;
-                            }
-                            if (!leftOperation.getAnnotations().equals(rightOperation.getAnnotations())) {
-                                changeHistory.get().addChange(leftMethod, rightMethod, ChangeFactory.forMethod(Change.Type.ANNOTATION_CHANGE));
-                                changeHistory.get().connectRelatedNodes();
-                                currentMethod = leftMethod;
-                            }
-                        }
-                        historyReport.step2PlusPlus();
-                        continue;
-                    }
-
-                    //NO CHANGE IN A NON-FIRST PARENT OF A MERGE COMMIT
-                    if (existsInNonFirstParent(commitId, rightMethod.getFilePath(), (model, version) -> getMethod(model, version, rightMethod::equalIdentifierIgnoringVersionAndAnnotation) != null)) {
-                        historyReport.step2PlusPlus();
-                        continue;
-                    }
-
-                    //CHANGE BODY OR DOCUMENT
-                    leftMethod = getMethod(leftModel, parentVersion, rightMethod::equalIdentifierIgnoringVersionAndDocumentAndBody);
-
-                    if (leftMethod != null) {
-                        if (!leftMethod.equalBody(rightMethod))
-                            changeHistory.get().addChange(leftMethod, rightMethod, ChangeFactory.forMethod(Change.Type.BODY_CHANGE));
-                        if (!leftMethod.equalDocuments(rightMethod))
-                            changeHistory.get().addChange(leftMethod, rightMethod, ChangeFactory.forMethod(Change.Type.DOCUMENTATION_CHANGE));
-                        /*
-                        UMLJavadoc leftJavadoc = leftMethod.getUmlOperation().getJavadoc();
-                        UMLJavadoc rightJavadoc = rightMethod.getUmlOperation().getJavadoc();
-                        if (leftJavadoc != null && rightJavadoc != null && !leftJavadoc.getFullText().equals(rightJavadoc.getFullText())) {
-                            changeHistory.get().addChange(leftMethod, rightMethod, ChangeFactory.forMethod(Change.Type.DOCUMENTATION_CHANGE));
-                        }
-                        */
-                        if (leftMethod.getUmlOperation() instanceof UMLOperation && rightMethod.getUmlOperation() instanceof UMLOperation) {
-                            UMLOperation leftOperation = (UMLOperation)leftMethod.getUmlOperation();
-                            UMLOperation rightOperation = (UMLOperation)rightMethod.getUmlOperation();
-                            if (!leftOperation.getTypeParameters().equals(rightOperation.getTypeParameters())) {
-                                changeHistory.get().addChange(leftMethod, rightMethod, ChangeFactory.forMethod(Change.Type.TYPE_PARAMETER_CHANGE));
-                            }
-                            if (!leftOperation.getAnnotations().equals(rightOperation.getAnnotations())) {
-                                changeHistory.get().addChange(leftMethod, rightMethod, ChangeFactory.forMethod(Change.Type.ANNOTATION_CHANGE));
-                            }
-                        }
-                        changeHistory.get().connectRelatedNodes();
-                        currentMethod = leftMethod;
-                        historyReport.step3PlusPlus();
-                        continue;
-                    }
-
-                    //Local Refactoring
-                    UMLModelDiff umlModelDiffLocal = leftModel.diff(rightModel);
-                    {
-                        List<Refactoring> refactorings = umlModelDiffLocal.getRefactorings();
-                        Set<Method> leftSideMethods = changeHistory.analyseMethodRefactorings(refactorings, currentVersion, parentVersion, rightMethod::equalIdentifierIgnoringVersion);
-                        boolean refactored = !leftSideMethods.isEmpty();
-                        if (refactored) {
-                            leftSideMethods.forEach(changeHistory::addFirst);
-                            historyReport.step4PlusPlus();
-                            break;
-                        }
-                    }
-                    //All refactorings
-                    {
-                        CommitModel commitModel = getCommitModel(commitId);
-                        if (!commitModel.moveSourceFolderRefactorings.isEmpty()) {
-                            Set<Method> methodContainerChanged = null;
-                            boolean containerChanged = false;
-                            boolean found = false;
-                            for (MoveSourceFolderRefactoring moveSourceFolderRefactoring : commitModel.moveSourceFolderRefactorings) {
-                                if (found)
-                                    break;
-                                for (Map.Entry<String, String> identicalPath : moveSourceFolderRefactoring.getIdenticalFilePaths().entrySet()) {
-                                    if (identicalPath.getValue().equals(currentMethodFilePath)) {
-                                        String leftSideFileName = identicalPath.getKey();
-
-                                        UMLModel leftSideUMLModel = GitHistoryRefactoringMinerImpl.createModel(commitModel.fileContentsBeforeOriginal.entrySet().stream().filter(map -> map.getKey().equals(leftSideFileName)).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)), commitModel.repositoryDirectoriesBefore);
-                                        UMLClass originalClass = null;
-                                        for(UMLClass leftSideClass : leftSideUMLModel.getClassList()){
-                                            if(leftSideClass.getName().equals(currentMethod.getUmlOperation().getClassName())){
-                                                originalClass = leftSideClass;
-                                                break;
-                                            }
-                                        }
-                                        UMLModel rightSideUMLModel = GitHistoryRefactoringMinerImpl.createModel(commitModel.fileContentsCurrentOriginal.entrySet().stream().filter(map -> map.getKey().equals(currentMethodFilePath)).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)), commitModel.repositoryDirectoriesCurrent);
-                                        UMLClass movedClass = null;
-                                        for(UMLClass rightSideClass : rightSideUMLModel.getClassList()){
-                                            if(rightSideClass.getName().equals(currentMethod.getUmlOperation().getClassName())){
-                                                movedClass = rightSideClass;
-                                                break;
-                                            }
-                                        }
-                                        moveSourceFolderRefactoring.getMovedClassesToAnotherSourceFolder().add(new MovedClassToAnotherSourceFolder(originalClass, movedClass, identicalPath.getKey(), identicalPath.getValue()));
-                                        methodContainerChanged = changeHistory.isMethodContainerChanged(null, Collections.singletonList(moveSourceFolderRefactoring), currentVersion, parentVersion, rightMethod::equalIdentifierIgnoringVersion, Collections.emptyList());
-                                        containerChanged = !methodContainerChanged.isEmpty();
-                                        found = true;
-                                        break;
-                                    }
-                                }
-                            }
-                            if (containerChanged) {
-                                methodContainerChanged.forEach(changeHistory::addFirst);
-                                historyReport.step5PlusPlus();
-                                break;
-                            }
-                        }
-                        if (!commitModel.renamedModuleRefactorings.isEmpty()) {
-                            Set<Method> methodContainerChanged = changeHistory.isMethodContainerChanged(null, commitModel.renamedModuleRefactorings, currentVersion, parentVersion, rightMethod::equalIdentifierIgnoringVersion, Collections.emptyList());
-                            if (!methodContainerChanged.isEmpty()) {
-                                methodContainerChanged.forEach(changeHistory::addFirst);
-                                historyReport.step5PlusPlus();
-                                break;
-                            }
-                        }
-                        {
-                            Set<String> fileNames = getRightSideFileNames(currentMethod, commitModel, umlModelDiffLocal);
-                            Pair<UMLModel, UMLModel> umlModelPairAll = getUMLModelPair(commitModel, currentMethodFilePath, fileNames::contains, false);
-                            UMLModelDiff umlModelDiffAll = umlModelPairAll.getLeft().diff(umlModelPairAll.getRight());
-
-                            Set<Refactoring> moveRenameClassRefactorings = umlModelDiffAll.getMoveRenameClassRefactorings();
-                            Set<Method> methodContainerChanged = changeHistory.isMethodContainerChanged(umlModelDiffAll, moveRenameClassRefactorings, currentVersion, parentVersion, rightMethod::equalIdentifierIgnoringVersion, getClassMoveDiffList(umlModelDiffAll));
-                            if (!methodContainerChanged.isEmpty()) {
-                                UMLClassBaseDiff classDiff = umlModelDiffAll.getUMLClassDiff(rightMethod.getUmlOperation().getClassName());
-                                if (classDiff != null) {
-                                    List<Refactoring> classLevelRefactorings = classDiff.getRefactorings();
-                                    changeHistory.analyseMethodRefactorings(classLevelRefactorings, currentVersion, parentVersion, rightMethod::equalIdentifierIgnoringVersion);
-                                }
-                                Set<Method> leftMethods = new HashSet<>();
-                                leftMethods.addAll(methodContainerChanged);
-                                leftMethods.forEach(changeHistory::addFirst);
-                                historyReport.step5PlusPlus();
-                                break;
-                            }
-
-                            List<Refactoring> refactorings = umlModelDiffAll.getRefactorings();
-                            boolean flag = false;
-                            for (Refactoring refactoring : refactorings) {
-                                if (RefactoringType.MOVE_AND_RENAME_OPERATION.equals(refactoring.getRefactoringType()) || RefactoringType.MOVE_OPERATION.equals(refactoring.getRefactoringType())) {
-                                    MoveOperationRefactoring moveOperationRefactoring = (MoveOperationRefactoring) refactoring;
-                                    Method movedOperation = Method.of(moveOperationRefactoring.getMovedOperation(), currentVersion);
-                                    if (rightMethod.equalIdentifierIgnoringVersion(movedOperation)) {
-                                        fileNames.add(moveOperationRefactoring.getOriginalOperation().getLocationInfo().getFilePath());
-                                        flag = true;
-                                    }
-                                }
-                            }
-                            if (flag) {
-                                umlModelPairAll = getUMLModelPair(commitModel, currentMethodFilePath, fileNames::contains, false);
-                                umlModelDiffAll = umlModelPairAll.getLeft().diff(umlModelPairAll.getRight());
-                                refactorings = umlModelDiffAll.getRefactorings();
-                            }
-
-                            methodContainerChanged = changeHistory.isMethodContainerChanged(umlModelDiffAll, refactorings, currentVersion, parentVersion, rightMethod::equalIdentifierIgnoringVersion, getClassMoveDiffList(umlModelDiffAll));
-                            boolean containerChanged = !methodContainerChanged.isEmpty();
-
-                            Set<Method> methodRefactored = changeHistory.analyseMethodRefactorings(refactorings, currentVersion, parentVersion, rightMethod::equalIdentifierIgnoringVersion);
-                            boolean refactored = !methodRefactored.isEmpty();
-
-                            if (containerChanged || refactored) {
-                                Set<Method> leftMethods = new HashSet<>();
-                                leftMethods.addAll(methodContainerChanged);
-                                leftMethods.addAll(methodRefactored);
-                                leftMethods.forEach(changeHistory::addFirst);
-                                historyReport.step5PlusPlus();
-                                break;
-                            }
-
-                            if (changeHistory.isMethodAdded(umlModelDiffAll, rightMethod.getUmlOperation().getLocationInfo().getSourceFolder(), rightMethod.getUmlOperation().getClassName(), currentVersion, parentVersion, rightMethod::equalIdentifierIgnoringVersion, getAllClassesDiff(umlModelDiffAll))) {
-                                historyReport.step5PlusPlus();
-                                break;
-                            }
-                        }
-                    }
+                    currentMethod = step.getCurrent();
                 }
             }
             return new HistoryImpl<>(changeHistory.get().getCompleteGraph(), historyReport);
         }
+    }
+
+    /**
+     * Backward tracking's step at one commit: looks up {@code currentMethod} in {@code commitId} and links it to its
+     * versions in the commit's parent, recording the changes in {@code changeHistory}.
+     */
+    MethodBackwardStep backwardStep(MethodTrackerChangeHistory changeHistory, Method currentMethod, String currentMethodFilePath, String commitId, HistoryImpl.HistoryReportImpl historyReport) throws Exception {
+        Version currentVersion = gitRepository.getVersion(commitId);
+        String parentCommitId = gitRepository.getParentId(commitId);
+        Version parentVersion = gitRepository.getVersion(parentCommitId);
+
+        UMLModel rightModel = getUMLModel(commitId, Collections.singleton(currentMethodFilePath));
+        Method rightMethod = getMethod(rightModel, currentVersion, currentMethod::equalIdentifierIgnoringVersion);
+        if (rightMethod == null) {
+            return MethodBackwardStep.goOn(MethodBackwardStep.Kind.ABSENT, currentMethod, null);
+        }
+        historyReport.analysedCommitsPlusPlus();
+        if ("0".equals(parentCommitId)) {
+            Method leftMethod = Method.of(rightMethod.getUmlOperation(), parentVersion);
+            changeHistory.get().handleAdd(leftMethod, rightMethod, "Initial commit!");
+            changeHistory.get().connectRelatedNodes();
+            changeHistory.add(leftMethod);
+            return MethodBackwardStep.stop(MethodBackwardStep.Kind.INITIAL_COMMIT, Collections.singleton(leftMethod));
+        }
+        UMLModel leftModel = getUMLModel(parentCommitId, Collections.singleton(currentMethodFilePath));
+        if(leftModel.getClassList().isEmpty()) {
+            Set<String> filePathsBefore = new LinkedHashSet<String>();
+            Set<String> filePathsCurrent = new LinkedHashSet<String>();
+            Map<String, String> renamedFilesHint = new HashMap<String, String>();
+            populateFileSets(commitId, filePathsBefore, filePathsCurrent, renamedFilesHint);
+            String noExtension = FilenameUtils.removeExtension(currentMethodFilePath);
+            Set<String> matchingNames = filePathsBefore.stream().filter(path -> path.startsWith(noExtension + ".")).collect(Collectors.toSet());
+            if(matchingNames.size() > 0) {
+                leftModel = getUMLModel(parentCommitId, matchingNames);
+            }
+        }
+
+        //NO CHANGE
+        Method leftMethod = getMethod(leftModel, parentVersion, rightMethod::equalIdentifierIgnoringVersionAndAnnotation);
+        if (leftMethod != null) {
+            /*
+            UMLJavadoc leftJavadoc = leftMethod.getUmlOperation().getJavadoc();
+            UMLJavadoc rightJavadoc = rightMethod.getUmlOperation().getJavadoc();
+            if (leftJavadoc != null && rightJavadoc != null && !leftJavadoc.getFullText().equals(rightJavadoc.getFullText())) {
+                changeHistory.get().addChange(leftMethod, rightMethod, ChangeFactory.forMethod(Change.Type.DOCUMENTATION_CHANGE));
+                changeHistory.get().connectRelatedNodes();
+                currentMethod = leftMethod;
+            }
+            */
+            if (leftMethod.getUmlOperation() instanceof UMLOperation && rightMethod.getUmlOperation() instanceof UMLOperation) {
+                UMLOperation leftOperation = (UMLOperation)leftMethod.getUmlOperation();
+                UMLOperation rightOperation = (UMLOperation)rightMethod.getUmlOperation();
+                if (!leftOperation.getTypeParameters().equals(rightOperation.getTypeParameters())) {
+                    changeHistory.get().addChange(leftMethod, rightMethod, ChangeFactory.forMethod(Change.Type.TYPE_PARAMETER_CHANGE));
+                    changeHistory.get().connectRelatedNodes();
+                    currentMethod = leftMethod;
+                }
+                if (!leftOperation.getAnnotations().equals(rightOperation.getAnnotations())) {
+                    changeHistory.get().addChange(leftMethod, rightMethod, ChangeFactory.forMethod(Change.Type.ANNOTATION_CHANGE));
+                    changeHistory.get().connectRelatedNodes();
+                    currentMethod = leftMethod;
+                }
+            }
+            historyReport.step2PlusPlus();
+            return MethodBackwardStep.goOn(MethodBackwardStep.Kind.NO_CHANGE, currentMethod, leftMethod);
+        }
+
+        //NO CHANGE IN A NON-FIRST PARENT OF A MERGE COMMIT
+        if (existsInNonFirstParent(commitId, rightMethod.getFilePath(), (model, version) -> getMethod(model, version, rightMethod::equalIdentifierIgnoringVersionAndAnnotation) != null)) {
+            historyReport.step2PlusPlus();
+            return MethodBackwardStep.goOn(MethodBackwardStep.Kind.IN_NON_FIRST_PARENT, currentMethod, null);
+        }
+
+        //CHANGE BODY OR DOCUMENT
+        leftMethod = getMethod(leftModel, parentVersion, rightMethod::equalIdentifierIgnoringVersionAndDocumentAndBody);
+
+        if (leftMethod != null) {
+            if (!leftMethod.equalBody(rightMethod))
+                changeHistory.get().addChange(leftMethod, rightMethod, ChangeFactory.forMethod(Change.Type.BODY_CHANGE));
+            if (!leftMethod.equalDocuments(rightMethod))
+                changeHistory.get().addChange(leftMethod, rightMethod, ChangeFactory.forMethod(Change.Type.DOCUMENTATION_CHANGE));
+            /*
+            UMLJavadoc leftJavadoc = leftMethod.getUmlOperation().getJavadoc();
+            UMLJavadoc rightJavadoc = rightMethod.getUmlOperation().getJavadoc();
+            if (leftJavadoc != null && rightJavadoc != null && !leftJavadoc.getFullText().equals(rightJavadoc.getFullText())) {
+                changeHistory.get().addChange(leftMethod, rightMethod, ChangeFactory.forMethod(Change.Type.DOCUMENTATION_CHANGE));
+            }
+            */
+            if (leftMethod.getUmlOperation() instanceof UMLOperation && rightMethod.getUmlOperation() instanceof UMLOperation) {
+                UMLOperation leftOperation = (UMLOperation)leftMethod.getUmlOperation();
+                UMLOperation rightOperation = (UMLOperation)rightMethod.getUmlOperation();
+                if (!leftOperation.getTypeParameters().equals(rightOperation.getTypeParameters())) {
+                    changeHistory.get().addChange(leftMethod, rightMethod, ChangeFactory.forMethod(Change.Type.TYPE_PARAMETER_CHANGE));
+                }
+                if (!leftOperation.getAnnotations().equals(rightOperation.getAnnotations())) {
+                    changeHistory.get().addChange(leftMethod, rightMethod, ChangeFactory.forMethod(Change.Type.ANNOTATION_CHANGE));
+                }
+            }
+            changeHistory.get().connectRelatedNodes();
+            currentMethod = leftMethod;
+            historyReport.step3PlusPlus();
+            return MethodBackwardStep.goOn(MethodBackwardStep.Kind.BODY_OR_DOCUMENTATION_CHANGE, currentMethod, leftMethod);
+        }
+
+        //Local Refactoring
+        UMLModelDiff umlModelDiffLocal = leftModel.diff(rightModel);
+        {
+            List<Refactoring> refactorings = umlModelDiffLocal.getRefactorings();
+            Set<Method> leftSideMethods = changeHistory.analyseMethodRefactorings(refactorings, currentVersion, parentVersion, rightMethod::equalIdentifierIgnoringVersion);
+            boolean refactored = !leftSideMethods.isEmpty();
+            if (refactored) {
+                leftSideMethods.forEach(changeHistory::addFirst);
+                historyReport.step4PlusPlus();
+                return MethodBackwardStep.stop(MethodBackwardStep.Kind.REFACTORED, leftSideMethods);
+            }
+        }
+        //All refactorings
+        {
+            CommitModel commitModel = getCommitModel(commitId);
+            if (!commitModel.moveSourceFolderRefactorings.isEmpty()) {
+                Set<Method> methodContainerChanged = null;
+                boolean containerChanged = false;
+                boolean found = false;
+                for (MoveSourceFolderRefactoring moveSourceFolderRefactoring : commitModel.moveSourceFolderRefactorings) {
+                    if (found)
+                        break;
+                    for (Map.Entry<String, String> identicalPath : moveSourceFolderRefactoring.getIdenticalFilePaths().entrySet()) {
+                        if (identicalPath.getValue().equals(currentMethodFilePath)) {
+                            String leftSideFileName = identicalPath.getKey();
+
+                            UMLModel leftSideUMLModel = GitHistoryRefactoringMinerImpl.createModel(commitModel.fileContentsBeforeOriginal.entrySet().stream().filter(map -> map.getKey().equals(leftSideFileName)).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)), commitModel.repositoryDirectoriesBefore);
+                            UMLClass originalClass = null;
+                            for(UMLClass leftSideClass : leftSideUMLModel.getClassList()){
+                                if(leftSideClass.getName().equals(currentMethod.getUmlOperation().getClassName())){
+                                    originalClass = leftSideClass;
+                                    break;
+                                }
+                            }
+                            UMLModel rightSideUMLModel = GitHistoryRefactoringMinerImpl.createModel(commitModel.fileContentsCurrentOriginal.entrySet().stream().filter(map -> map.getKey().equals(currentMethodFilePath)).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue)), commitModel.repositoryDirectoriesCurrent);
+                            UMLClass movedClass = null;
+                            for(UMLClass rightSideClass : rightSideUMLModel.getClassList()){
+                                if(rightSideClass.getName().equals(currentMethod.getUmlOperation().getClassName())){
+                                    movedClass = rightSideClass;
+                                    break;
+                                }
+                            }
+                            moveSourceFolderRefactoring.getMovedClassesToAnotherSourceFolder().add(new MovedClassToAnotherSourceFolder(originalClass, movedClass, identicalPath.getKey(), identicalPath.getValue()));
+                            methodContainerChanged = changeHistory.isMethodContainerChanged(null, Collections.singletonList(moveSourceFolderRefactoring), currentVersion, parentVersion, rightMethod::equalIdentifierIgnoringVersion, Collections.emptyList());
+                            containerChanged = !methodContainerChanged.isEmpty();
+                            found = true;
+                            break;
+                        }
+                    }
+                }
+                if (containerChanged) {
+                    methodContainerChanged.forEach(changeHistory::addFirst);
+                    historyReport.step5PlusPlus();
+                    return MethodBackwardStep.stop(MethodBackwardStep.Kind.REFACTORED, methodContainerChanged);
+                }
+            }
+            if (!commitModel.renamedModuleRefactorings.isEmpty()) {
+                Set<Method> methodContainerChanged = changeHistory.isMethodContainerChanged(null, commitModel.renamedModuleRefactorings, currentVersion, parentVersion, rightMethod::equalIdentifierIgnoringVersion, Collections.emptyList());
+                if (!methodContainerChanged.isEmpty()) {
+                    methodContainerChanged.forEach(changeHistory::addFirst);
+                    historyReport.step5PlusPlus();
+                    return MethodBackwardStep.stop(MethodBackwardStep.Kind.REFACTORED, methodContainerChanged);
+                }
+            }
+            {
+                Set<String> fileNames = getRightSideFileNames(currentMethod, commitModel, umlModelDiffLocal);
+                Pair<UMLModel, UMLModel> umlModelPairAll = getUMLModelPair(commitModel, currentMethodFilePath, fileNames::contains, false);
+                UMLModelDiff umlModelDiffAll = umlModelPairAll.getLeft().diff(umlModelPairAll.getRight());
+
+                Set<Refactoring> moveRenameClassRefactorings = umlModelDiffAll.getMoveRenameClassRefactorings();
+                Set<Method> methodContainerChanged = changeHistory.isMethodContainerChanged(umlModelDiffAll, moveRenameClassRefactorings, currentVersion, parentVersion, rightMethod::equalIdentifierIgnoringVersion, getClassMoveDiffList(umlModelDiffAll));
+                if (!methodContainerChanged.isEmpty()) {
+                    UMLClassBaseDiff classDiff = umlModelDiffAll.getUMLClassDiff(rightMethod.getUmlOperation().getClassName());
+                    if (classDiff != null) {
+                        List<Refactoring> classLevelRefactorings = classDiff.getRefactorings();
+                        changeHistory.analyseMethodRefactorings(classLevelRefactorings, currentVersion, parentVersion, rightMethod::equalIdentifierIgnoringVersion);
+                    }
+                    Set<Method> leftMethods = new HashSet<>();
+                    leftMethods.addAll(methodContainerChanged);
+                    leftMethods.forEach(changeHistory::addFirst);
+                    historyReport.step5PlusPlus();
+                    return MethodBackwardStep.stop(MethodBackwardStep.Kind.REFACTORED, leftMethods);
+                }
+
+                List<Refactoring> refactorings = umlModelDiffAll.getRefactorings();
+                boolean flag = false;
+                for (Refactoring refactoring : refactorings) {
+                    if (RefactoringType.MOVE_AND_RENAME_OPERATION.equals(refactoring.getRefactoringType()) || RefactoringType.MOVE_OPERATION.equals(refactoring.getRefactoringType())) {
+                        MoveOperationRefactoring moveOperationRefactoring = (MoveOperationRefactoring) refactoring;
+                        Method movedOperation = Method.of(moveOperationRefactoring.getMovedOperation(), currentVersion);
+                        if (rightMethod.equalIdentifierIgnoringVersion(movedOperation)) {
+                            fileNames.add(moveOperationRefactoring.getOriginalOperation().getLocationInfo().getFilePath());
+                            flag = true;
+                        }
+                    }
+                }
+                if (flag) {
+                    umlModelPairAll = getUMLModelPair(commitModel, currentMethodFilePath, fileNames::contains, false);
+                    umlModelDiffAll = umlModelPairAll.getLeft().diff(umlModelPairAll.getRight());
+                    refactorings = umlModelDiffAll.getRefactorings();
+                }
+
+                methodContainerChanged = changeHistory.isMethodContainerChanged(umlModelDiffAll, refactorings, currentVersion, parentVersion, rightMethod::equalIdentifierIgnoringVersion, getClassMoveDiffList(umlModelDiffAll));
+                boolean containerChanged = !methodContainerChanged.isEmpty();
+
+                Set<Method> methodRefactored = changeHistory.analyseMethodRefactorings(refactorings, currentVersion, parentVersion, rightMethod::equalIdentifierIgnoringVersion);
+                boolean refactored = !methodRefactored.isEmpty();
+
+                if (containerChanged || refactored) {
+                    Set<Method> leftMethods = new HashSet<>();
+                    leftMethods.addAll(methodContainerChanged);
+                    leftMethods.addAll(methodRefactored);
+                    leftMethods.forEach(changeHistory::addFirst);
+                    historyReport.step5PlusPlus();
+                    return MethodBackwardStep.stop(MethodBackwardStep.Kind.REFACTORED, leftMethods);
+                }
+
+                if (changeHistory.isMethodAdded(umlModelDiffAll, rightMethod.getUmlOperation().getLocationInfo().getSourceFolder(), rightMethod.getUmlOperation().getClassName(), currentVersion, parentVersion, rightMethod::equalIdentifierIgnoringVersion, getAllClassesDiff(umlModelDiffAll))) {
+                    historyReport.step5PlusPlus();
+                    return MethodBackwardStep.stop(MethodBackwardStep.Kind.ADDED, Collections.emptySet());
+                }
+            }
+        }
+        return MethodBackwardStep.goOn(MethodBackwardStep.Kind.UNRESOLVED, currentMethod, null);
     }
 
     public History.HistoryInfo<Method> blame() throws Exception {

@@ -1,0 +1,433 @@
+package org.codetracker;
+
+import gr.uom.java.xmi.LocationInfo;
+import gr.uom.java.xmi.UMLModel;
+import gr.uom.java.xmi.UMLOperation;
+import gr.uom.java.xmi.decomposition.UMLOperationBodyMapper;
+import gr.uom.java.xmi.diff.CodeRange;
+import gr.uom.java.xmi.diff.MoveSourceFolderRefactoring;
+import gr.uom.java.xmi.diff.UMLClassBaseDiff;
+import gr.uom.java.xmi.diff.UMLModelDiff;
+import org.apache.commons.lang3.tuple.Pair;
+import org.codetracker.api.History;
+import org.codetracker.api.Version;
+import org.codetracker.element.Method;
+import org.refactoringminer.api.Refactoring;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
+
+/**
+ * Forward method tracking (docs/forward-tracking-spike.md, sections 5 and 9): from the method at a past commit to the end commit.
+ * <p>
+ * Backward tracking steps the commit list of a file newest first and maps the method it looks for at each commit to the
+ * method it looks for next ({@link MethodBackwardStep}). Forward steps the same list oldest first and inverts that map: at
+ * each commit, a method of the commit is a successor of a method forward follows when backward's step from it leads to
+ * that method. Forward keeps every lineage the inverse allows; a lineage ends in the history when its method is in the
+ * end commit. A lineage that a later merge drops (backward follows the merge's other parent) therefore never reaches it.
+ * The history is then built by running backward's steps of those lineages, newest first, as backward does. When the method has
+ * several descendants in the end commit (for example, pushed down into several subclasses), the history is a tree.
+ */
+final class MethodForwardWalk {
+
+    /** What the walk reads: commit lists, file versions and backward's step, online from git or locally from the oracle cache. */
+    interface Source {
+        /** {@code git log <commitId> -- <filePath>}, newest first, as backward lists it, keeping only {@code sinceCommitId} and the commits that descend from it. */
+        List<String> log(String commitId, String filePath, String sinceCommitId) throws Exception;
+
+        /** The oldest commit on the ancestry path from {@code startCommitId} to {@code endCommitId} that deletes {@code filePath} against its first parent; null if none. */
+        String firstDeletion(String startCommitId, String endCommitId, String filePath) throws Exception;
+
+        String parentId(String commitId) throws Exception;
+
+        Version version(String commitId) throws Exception;
+
+        /** The file at the commit; a model without classes when the commit does not have it. */
+        UMLModel model(String commitId, String filePath) throws Exception;
+
+        /** The file at the commit's first parent; a model without classes when the parent does not have it. */
+        UMLModel parentModel(String commitId, String filePath) throws Exception;
+
+        AbstractTracker.CommitModel commitModel(String commitId) throws Exception;
+
+        /** Backward's step at the commit, from the method of that commit, recorded in the given change history. */
+        MethodBackwardStep backwardStep(MethodTrackerChangeHistory changeHistory, Method method, String commitId, HistoryImpl.HistoryReportImpl historyReport) throws Exception;
+    }
+
+    /** A step of backward that a lineage takes: at the commit, from the method of that commit. The previous link is older. */
+    private static final class Link {
+        private final String commitId;
+        private final Method method;
+        private final Link previous;
+
+        private Link(String commitId, Method method, Link previous) {
+            this.commitId = commitId;
+            this.method = method;
+            this.previous = previous;
+        }
+    }
+
+    /** A method followed forward: its version as last seen, whether the last stepped commit holds it, and its steps. */
+    private static final class Lineage {
+        private final Method method;
+        private final boolean present;
+        private final Link links;
+
+        private Lineage(Method method, boolean present, Link links) {
+            this.method = method;
+            this.present = present;
+            this.links = links;
+        }
+
+        private String key() {
+            return key(method);
+        }
+
+        private static String key(Method method) {
+            return method.getFilePath() + "|" + method.getIdentifierIgnoringVersion();
+        }
+    }
+
+    /** The lineages of one file after its list: those still in the file, and those that left it at a commit. */
+    private static final class Chase {
+        private final Map<String, Lineage> inFile = new LinkedHashMap<>();
+        private final List<Lineage> moved = new ArrayList<>();
+    }
+
+    private final Source source;
+    private final String endCommitId;
+    private final MethodTrackerChangeHistory changeHistory;
+    private final HistoryImpl.HistoryReportImpl historyReport = new HistoryImpl.HistoryReportImpl();
+    private final Map<String, MethodBackwardStep> steps = new HashMap<>();
+    private final Map<String, UMLModel> models = new HashMap<>();
+
+    MethodForwardWalk(Source source, String endCommitId, MethodTrackerChangeHistory changeHistory) {
+        this.source = source;
+        this.endCommitId = endCommitId;
+        this.changeHistory = changeHistory;
+    }
+
+    History<Method> track(Method start) throws Exception {
+        String startCommitId = start.getVersion().getId();
+        MethodBackwardStep introduction = step(start, startCommitId);
+        //added by the commit, or by a refactoring such as Extract Method, which links it only to an added node
+        boolean introduced = introduction.getKind() == MethodBackwardStep.Kind.ADDED || introduction.getKind() == MethodBackwardStep.Kind.INITIAL_COMMIT
+                || (introduction.getKind() == MethodBackwardStep.Kind.REFACTORED && introduction.getLeftMethods().stream().allMatch(Method::isAdded));
+        if (!introduced)
+            throw new IllegalStateException("backward does not introduce " + start.getName() + " in the start commit " + startCommitId + ": " + introduction.getKind());
+        Lineage entry = new Lineage(start, true, new Link(startCommitId, start, null));
+        List<Lineage> ends = followFile(entry, startCommitId);
+        if (ends.isEmpty())
+            throw new IllegalStateException("no lineage of " + start.getName() + " reaches the end commit " + endCommitId);
+        return history(ends);
+    }
+
+    /**
+     * Follows a lineage in its file from the commit where it entered the file (section 5): the list from the end commit, the
+     * exact list of the file once a lineage leaves it (step 3), or the list before the file's deletion (step 4).
+     *
+     * @return the lineages that reach the end commit
+     */
+    private List<Lineage> followFile(Lineage entry, String sinceCommitId) throws Exception {
+        String filePath = entry.method.getFilePath();
+        Chase chase = chase(entry, sinceCommitId, source.log(endCommitId, filePath, sinceCommitId), true);
+        if (chase.moved.isEmpty() && chase.inFile.values().stream().noneMatch(lineage -> lineage.present)) {
+            String deletion = source.firstDeletion(sinceCommitId, endCommitId, filePath);
+            if (deletion != null) {
+                List<String> list = new ArrayList<>();
+                list.add(deletion);
+                for (String commitId : source.log(source.parentId(deletion), filePath, sinceCommitId))
+                    if (!commitId.equals(deletion))
+                        list.add(commitId);
+                chase = chase(entry, sinceCommitId, list, true);
+            }
+        }
+        List<Lineage> ends = new ArrayList<>();
+        for (Lineage lineage : chase.inFile.values())
+            if (lineage.present)
+                ends.add(lineage);
+        for (Lineage moved : chase.moved) {
+            Lineage exact = exactLineageInFile(entry, sinceCommitId, moved.links);
+            if (exact == null)
+                continue;
+            Lineage relinked = new Lineage(moved.method, true, new Link(moved.links.commitId, moved.links.method, exact.links));
+            ends.addAll(followFile(relinked, moved.links.commitId));
+        }
+        return ends;
+    }
+
+    /**
+     * Step 3: the lineage in the file before it left at the commit of {@code moveLink}, chased again on backward's own list of
+     * the file, from the parent of that commit. It is the lineage whose method backward's step of the move leads to.
+     */
+    private Lineage exactLineageInFile(Lineage entry, String sinceCommitId, Link moveLink) throws Exception {
+        MethodBackwardStep move = step(moveLink.method, moveLink.commitId);
+        String filePath = entry.method.getFilePath();
+        Chase chase = chase(entry, sinceCommitId, source.log(source.parentId(moveLink.commitId), filePath, sinceCommitId), false);
+        for (Method left : move.getLeftMethods()) {
+            Lineage lineage = chase.inFile.get(Lineage.key(left));
+            if (lineage != null && lineage.present)
+                return lineage;
+        }
+        return null;
+    }
+
+    /**
+     * Steps the list oldest first, from the lineage that entered the file at {@code sinceCommitId}. With {@code untilLeft}, it
+     * stops once a lineage has left the file and no lineage is in the file any more: the later commits of a list from the end
+     * commit change the file after the method left it, and backward's own list of the file (step 3) ends before them.
+     */
+    private Chase chase(Lineage entry, String sinceCommitId, List<String> list, boolean untilLeft) throws Exception {
+        String filePath = entry.method.getFilePath();
+        Chase chase = new Chase();
+        //an empty list says nothing about the file at the end commit (git dropped its history), so the method is not known to be there
+        chase.inFile.put(entry.key(), list.isEmpty() ? new Lineage(entry.method, false, entry.links) : entry);
+        for (int i = list.size() - 1; i >= 0; i--) {
+            String commitId = list.get(i);
+            if (commitId.equals(sinceCommitId))
+                continue;
+            Version version = source.version(commitId);
+            UMLModel rightModel = model(commitId, filePath, false);
+            UMLModel leftModel = model(commitId, filePath, true);
+            Version parentVersion = source.version(source.parentId(commitId));
+            Map<String, Lineage> next = new LinkedHashMap<>();
+            for (Lineage lineage : chase.inFile.values()) {
+                Method inCommit = AbstractTracker.getMethod(rightModel, version, lineage.method::equalIdentifierIgnoringVersion);
+                Method inParent = AbstractTracker.getMethod(leftModel, parentVersion, lineage.method::equalIdentifierIgnoringVersion);
+                if (inCommit != null && inParent != null) {
+                    //NO CHANGE, apart from type parameters or annotations that backward's step records (the identity leaves out type parameters)
+                    Link links = lineage.links;
+                    if (changedTypeParametersOrAnnotations(inParent, inCommit)) {
+                        MethodBackwardStep step = step(inCommit, commitId);
+                        if (step.stops() || !Lineage.key(step.getCurrent()).equals(lineage.key()))
+                            continue;
+                        links = new Link(commitId, inCommit, links);
+                    }
+                    keep(next, new Lineage(inCommit, true, links));
+                }
+                else if (inCommit == null && inParent == null) {
+                    //NOT IN THIS LINE OF COMMITS
+                    keep(next, new Lineage(lineage.method, false, lineage.links));
+                }
+                else if (inCommit != null) {
+                    //BROUGHT BY THE COMMIT: backward's step must keep following it (for example, the merge rule)
+                    MethodBackwardStep step = step(inCommit, commitId);
+                    if (!step.stops() && Lineage.key(step.getCurrent()).equals(lineage.key()))
+                        keep(next, new Lineage(inCommit, true, lineage.links));
+                }
+                else {
+                    //CHANGED, MOVED OR REMOVED BY THE COMMIT
+                    keep(next, new Lineage(lineage.method, false, lineage.links));
+                    for (Method successor : successors(inParent, commitId, rightModel, leftModel)) {
+                        Lineage changed = new Lineage(successor, true, new Link(commitId, successor, lineage.links));
+                        if (successor.getFilePath().equals(filePath))
+                            keep(next, changed);
+                        else
+                            chase.moved.add(changed);
+                    }
+                }
+            }
+            chase.inFile.clear();
+            chase.inFile.putAll(next);
+            if (untilLeft && !chase.moved.isEmpty() && next.values().stream().noneMatch(lineage -> lineage.present))
+                break;
+        }
+        return chase;
+    }
+
+    /**
+     * Two lineages with the same method after the same commit are the same lineage, as backward's map is a function; keeps the
+     * first, unless only the later one holds the method in this commit.
+     */
+    private static void keep(Map<String, Lineage> lineages, Lineage lineage) {
+        Lineage kept = lineages.get(lineage.key());
+        if (kept == null || (!kept.present && lineage.present))
+            lineages.put(lineage.key(), lineage);
+    }
+
+    /**
+     * The methods of the commit whose backward step leads to the method of the parent: proposed from the same file, then from
+     * the diff of the file, then from files moved unchanged to another source folder, then from the diff of the commit.
+     */
+    private List<Method> successors(Method leftMethod, String commitId, UMLModel rightModel, UMLModel leftModel) throws Exception {
+        Version version = source.version(commitId);
+        //SAME METHOD WITH ANOTHER BODY, DOCUMENTATION, ANNOTATIONS OR TYPE PARAMETERS
+        List<Method> verified = verify(leftMethod, commitId, methods(rightModel, version, method ->
+                method.equalIdentifierIgnoringVersionAndAnnotation(leftMethod) || method.equalIdentifierIgnoringVersionAndDocumentAndBody(leftMethod)));
+        if (!verified.isEmpty())
+            return verified;
+        //THE SAME SIGNATURE IN A FILE THE COMMIT ADDS: the method moved, while its old file may get a lookalike (junit4 078e45b)
+        AbstractTracker.CommitModel commitModel = source.commitModel(commitId);
+        String name = leftMethod.getUmlOperation().getName();
+        List<Method> inAddedFiles = new ArrayList<>();
+        for (Map.Entry<String, String> file : commitModel.fileContentsCurrentOriginal.entrySet()) {
+            if (!commitModel.fileContentsBeforeOriginal.containsKey(file.getKey()) && file.getValue().contains(name + "("))
+                inAddedFiles.addAll(methods(source.model(commitId, file.getKey()), version, method -> sameSignature(method, leftMethod)));
+        }
+        verified = verify(leftMethod, commitId, inAddedFiles);
+        if (!verified.isEmpty())
+            return verified;
+        //THE DIFF OF THE FILE
+        String filePath = leftMethod.getFilePath();
+        UMLModel freshLeft = source.parentModel(commitId, filePath);
+        UMLModel freshRight = source.model(commitId, filePath);
+        verified = verify(leftMethod, commitId, proposed(leftMethod, freshLeft.diff(freshRight), freshRight, version));
+        if (!verified.isEmpty())
+            return verified;
+        //FILES MOVED UNCHANGED TO ANOTHER SOURCE FOLDER, LEFT OUT OF THE DIFF OF THE COMMIT
+        verified = verify(leftMethod, commitId, movedSourceFolder(leftMethod, commitModel, commitId, version));
+        if (!verified.isEmpty())
+            return verified;
+        //THE DIFF OF THE COMMIT, keeping the classes of the file the method's file became, as backward keeps those of the method's file
+        String rightFilePath = commitModel.renamedFilesHint.getOrDefault(filePath, filePath);
+        Pair<UMLModel, UMLModel> modelPair = AbstractTracker.getUMLModelPair(commitModel, rightFilePath, fileName -> true, false);
+        return verify(leftMethod, commitId, proposed(leftMethod, modelPair.getLeft().diff(modelPair.getRight()), modelPair.getRight(), version));
+    }
+
+    /** Keeps the candidates whose backward step leads to the method of the parent. */
+    private List<Method> verify(Method leftMethod, String commitId, List<Method> candidates) throws Exception {
+        List<Method> verified = new ArrayList<>();
+        String leftKey = Lineage.key(leftMethod);
+        for (Method candidate : candidates) {
+            MethodBackwardStep step = step(candidate, commitId);
+            boolean leadsToLeft = step.stops()
+                    ? step.getLeftMethods().stream().anyMatch(left -> !left.isAdded() && Lineage.key(left).equals(leftKey))
+                    : Lineage.key(step.getCurrent()).equals(leftKey);
+            if (leadsToLeft && !verified.contains(candidate))
+                verified.add(candidate);
+        }
+        return verified;
+    }
+
+    /** The methods of the child model that the diff relates to the method of the parent, by its refactorings and body mappers. */
+    private static List<Method> proposed(Method leftMethod, UMLModelDiff modelDiff, UMLModel rightModel, Version version) throws Exception {
+        LocationInfo left = leftMethod.getUmlOperation().getLocationInfo();
+        Set<CodeRange> rightRanges = new LinkedHashSet<>();
+        for (Refactoring refactoring : modelDiff.getRefactorings()) {
+            if (refactoring.leftSide().stream().anyMatch(range -> isDeclarationOf(range, left))) {
+                for (CodeRange range : refactoring.rightSide())
+                    if (range.getCodeElementType() == LocationInfo.CodeElementType.METHOD_DECLARATION)
+                        rightRanges.add(range);
+            }
+        }
+        for (UMLClassBaseDiff classDiff : AbstractTracker.getAllClassesDiff(modelDiff)) {
+            for (UMLOperationBodyMapper mapper : classDiff.getOperationBodyMapperList()) {
+                if (mapper.getContainer1() != null && mapper.getContainer2() != null && sameLocation(mapper.getContainer1().getLocationInfo(), left))
+                    rightRanges.add(mapper.getContainer2().codeRange());
+            }
+        }
+        List<Method> candidates = new ArrayList<>();
+        for (CodeRange range : rightRanges) {
+            Method candidate = AbstractTracker.getMethod(rightModel, version, method -> isDeclarationOf(range, method.getUmlOperation().getLocationInfo()));
+            if (candidate != null && !candidates.contains(candidate))
+                candidates.add(candidate);
+        }
+        return candidates;
+    }
+
+    /** The method with the same name and lines in the file that the method's file was moved to, unchanged, with its source folder. */
+    private List<Method> movedSourceFolder(Method leftMethod, AbstractTracker.CommitModel commitModel, String commitId, Version version) throws Exception {
+        LocationInfo left = leftMethod.getUmlOperation().getLocationInfo();
+        List<MoveSourceFolderRefactoring> moves = new ArrayList<>(commitModel.moveSourceFolderRefactorings);
+        for (Refactoring refactoring : commitModel.renamedModuleRefactorings)
+            if (refactoring instanceof MoveSourceFolderRefactoring)
+                moves.add((MoveSourceFolderRefactoring) refactoring);
+        for (MoveSourceFolderRefactoring move : moves) {
+            for (Map.Entry<String, String> identicalPath : move.getIdenticalFilePaths().entrySet()) {
+                if (identicalPath.getKey().equals(left.getFilePath())) {
+                    return methods(source.model(commitId, identicalPath.getValue()), version, method ->
+                            method.getUmlOperation().getName().equals(leftMethod.getUmlOperation().getName())
+                            && method.getUmlOperation().getLocationInfo().getStartLine() == left.getStartLine()
+                            && method.getUmlOperation().getLocationInfo().getEndLine() == left.getEndLine());
+                }
+            }
+        }
+        return Collections.emptyList();
+    }
+
+    private static boolean changedTypeParametersOrAnnotations(Method leftMethod, Method rightMethod) {
+        if (leftMethod.getUmlOperation() instanceof UMLOperation && rightMethod.getUmlOperation() instanceof UMLOperation) {
+            UMLOperation leftOperation = (UMLOperation) leftMethod.getUmlOperation();
+            UMLOperation rightOperation = (UMLOperation) rightMethod.getUmlOperation();
+            return !leftOperation.getTypeParameters().equals(rightOperation.getTypeParameters()) || !leftOperation.getAnnotations().equals(rightOperation.getAnnotations());
+        }
+        return false;
+    }
+
+    private static boolean sameSignature(Method method, Method other) {
+        if (method.getUmlOperation() instanceof UMLOperation && other.getUmlOperation() instanceof UMLOperation)
+            return ((UMLOperation) method.getUmlOperation()).getName().equals(((UMLOperation) other.getUmlOperation()).getName())
+                    && ((UMLOperation) method.getUmlOperation()).getParameterTypeList().equals(((UMLOperation) other.getUmlOperation()).getParameterTypeList());
+        return false;
+    }
+
+    private static boolean isDeclarationOf(CodeRange range, LocationInfo location) {
+        return range.getCodeElementType() == LocationInfo.CodeElementType.METHOD_DECLARATION
+                && range.getFilePath().equals(location.getFilePath())
+                && range.getStartOffset() == location.getStartOffset() && range.getEndOffset() == location.getEndOffset();
+    }
+
+    private static boolean sameLocation(LocationInfo first, LocationInfo second) {
+        return first.getFilePath().equals(second.getFilePath()) && first.getStartOffset() == second.getStartOffset() && first.getEndOffset() == second.getEndOffset();
+    }
+
+    /** All methods of the model that satisfy the predicate. */
+    private static List<Method> methods(UMLModel model, Version version, Predicate<Method> predicate) {
+        List<Method> methods = new ArrayList<>();
+        AbstractTracker.getMethod(model, version, method -> {
+            if (predicate.test(method))
+                methods.add(method);
+            return false;
+        });
+        return methods;
+    }
+
+    /** Backward's step at the commit from the method of that commit, on a scratch history; cached, as several lineages may ask for it. */
+    private MethodBackwardStep step(Method method, String commitId) throws Exception {
+        String key = commitId + "|" + Lineage.key(method);
+        MethodBackwardStep step = steps.get(key);
+        if (step == null) {
+            MethodTrackerChangeHistory scratch = new MethodTrackerChangeHistory(method.getUmlOperation().getName(), method.getUmlOperation().getLocationInfo().getStartLine());
+            step = source.backwardStep(scratch, method, commitId, new HistoryImpl.HistoryReportImpl());
+            steps.put(key, step);
+        }
+        return step;
+    }
+
+    /** The file at the commit or at its first parent, parsed once for all lineages. */
+    private UMLModel model(String commitId, String filePath, boolean parent) throws Exception {
+        String key = (parent ? "parent|" : "") + commitId + "|" + filePath;
+        UMLModel model = models.get(key);
+        if (model == null) {
+            model = parent ? source.parentModel(commitId, filePath) : source.model(commitId, filePath);
+            models.put(key, model);
+        }
+        return model;
+    }
+
+    /**
+     * Runs the backward steps of the lineages, newest first, as backward does, and adds their methods of the end commit. A method
+     * with several descendants in the end commit gives a tree: the steps the lineages share are run once.
+     */
+    private History<Method> history(List<Lineage> ends) throws Exception {
+        Version endVersion = source.version(endCommitId);
+        Set<String> run = new HashSet<>();
+        for (Lineage end : ends) {
+            changeHistory.get().addNode(Method.of(end.method.getUmlOperation(), endVersion));
+            for (Link link = end.links; link != null; link = link.previous) {
+                if (run.add(link.commitId + "|" + Lineage.key(link.method)))
+                    source.backwardStep(changeHistory, link.method, link.commitId, historyReport);
+            }
+        }
+        changeHistory.get().connectRelatedNodes();
+        return new HistoryImpl<>(changeHistory.get().getCompleteGraph(), historyReport);
+    }
+}
