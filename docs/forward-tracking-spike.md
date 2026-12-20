@@ -250,6 +250,13 @@ Every statement is labelled: **Observed** (seen in code, data or a run, with its
 - **Results (`mvn -q test -Dtest=MethodForwardOracleTest`, local):** 199 of 199 pass for each configuration; wall time 796 s → 584 s (1) → 506 s (1+2) → 445 s (1+3) → 417 s (all) (VERIFIED). Alone: `addCustomXContentFields` 251 s → 6–13 s, `BulkRequest.add` 175 s → 8 s, each history identical to master's apart from the order of changes within an edge, which varies between runs (VERIFIED). Per-history times inside the suite vary a lot, as histories run in parallel.
 - **NOT VERIFIED:** online forward (clones) after these changes; `MethodOracleTest` was not rerun (backward code unchanged).
 
+### Performance: commit models read once per walk (2026-12-19)
+
+- **Observed (JFR, the 199 histories one after another, after the change above):** forward 794 s vs backward 340 s; half of forward's samples are in backward's step (31% verifying successors on scratch histories, 19% rebuilding the history in `history()`), and `getCommitModel` loads the whole commit again on every call (7–10%).
+- **Change:** `MethodForwardTrackerWithLocalFilesImpl` builds backward's local tracker as a subclass that keeps each commit model and light commit model for the walk. Backward's step adds the moved class to a commit's source folder moves (`MethodTrackerWithLocalFilesImpl`, "All refactorings"); each read trims those lists back to their loaded size, so every step sees what a fresh load gives. No shared class changed.
+- **Results (scratch driver, the 199 histories alone, one JVM):** forward 811 s → 684 s (−16%); 199 of 199 histories identical to those before the change, edge by edge, with the order of changes within an edge sorted (VERIFIED).
+- **NOT VERIFIED:** `mvn -q test -Dtest=MethodForwardOracleTest` with the cache: the run was stopped by the system for low memory (15.7 GB machine, test JVM `-Xmx12g`, histories run in parallel) about 3 minutes in. **Assumption:** the cache raises peak memory, as each parallel walk keeps its commit models (up to about 4,300 files for a source folder move) until it ends; not measured.
+
 ## 9. Implementation spec and plan (approved 2026-12-19)
 
 ### 9.1 Spec
