@@ -337,7 +337,8 @@ final class MethodForwardWalk {
 
     /**
      * The methods of the commit whose backward step leads to the method of the parent: proposed from the same file, then from
-     * the diff of the file, then from files moved unchanged to another source folder, then from the diff of the commit.
+     * the diff of the file, then from files moved unchanged to another source folder, then from files renamed as modules, then from
+     * the diff of the commit.
      */
     private List<Method> proposeSuccessors(Method leftMethod, String commitId, UMLModel rightModel, UMLModel leftModel) throws Exception {
         Version version = source.version(commitId);
@@ -370,6 +371,10 @@ final class MethodForwardWalk {
             return verified;
         //FILES MOVED UNCHANGED TO ANOTHER SOURCE FOLDER, LEFT OUT OF THE DIFF OF THE COMMIT
         verified = verify(leftMethod, commitId, movedSourceFolder(leftMethod, commitModel, commitId, version));
+        if (!verified.isEmpty())
+            return verified;
+        //FILES RENAMED WITH ONLY COMMENTS CHANGED, LEFT OUT OF THE DIFF OF THE COMMIT: the renamed modules that backward's step 5 matches (linux 8b759b84)
+        verified = verify(leftMethod, commitId, renamedModule(leftMethod, commitModel, commitId, version));
         if (!verified.isEmpty())
             return verified;
         //A MERGE WHOSE NON-FIRST PARENT HAS THE METHOD OF THE FILE: backward follows that parent, so the lineage of the first parent ends here
@@ -421,6 +426,30 @@ final class MethodForwardWalk {
                 candidates.add(candidate);
         }
         return candidates;
+    }
+
+    /** The methods with the same signature in the file that the method's file became, when the commit renames or moves it as a module. */
+    private List<Method> renamedModule(Method leftMethod, AbstractTracker.CommitModel commitModel, String commitId, Version version) throws Exception {
+        String filePath = leftMethod.getFilePath();
+        for (Refactoring refactoring : commitModel.renamedModuleRefactorings) {
+            switch (refactoring.getRefactoringType()) {
+                case RENAME_CLASS:
+                case MOVE_CLASS:
+                case MOVE_RENAME_CLASS:
+                    if (refactoring.getInvolvedClassesBeforeRefactoring().stream().anyMatch(file -> file.getLeft().equals(filePath))) {
+                        Set<String> renamedFilePaths = new LinkedHashSet<>();
+                        refactoring.getInvolvedClassesAfterRefactoring().forEach(file -> renamedFilePaths.add(file.getLeft()));
+                        List<Method> candidates = new ArrayList<>();
+                        for (String renamedFilePath : renamedFilePaths)
+                            candidates.addAll(methods(source.model(commitId, renamedFilePath), version, method -> sameSignature(method, leftMethod)));
+                        return candidates;
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+        return Collections.emptyList();
     }
 
     /** The method with the same name and lines in the file that the method's file was moved to, unchanged, with its source folder. */

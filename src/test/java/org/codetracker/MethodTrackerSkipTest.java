@@ -49,7 +49,7 @@ public class MethodTrackerSkipTest {
 		}
 	}
 
-	private static class TestRepository implements AutoCloseable {
+	static class TestRepository implements AutoCloseable {
 		final Git git;
 		final Path root;
 		final List<String> commits = new ArrayList<>();
@@ -70,6 +70,12 @@ public class MethodTrackerSkipTest {
 			RevCommit commit = git.commit().setMessage(message).setAuthor(person).setCommitter(person).call();
 			commits.add(commit.getName());
 			return commit.getName();
+		}
+
+		/** Renames the file and writes the new content in one commit. */
+		String rename(String path, String newPath, String content, String message) throws Exception {
+			git.rm().addFilepattern(path).call();
+			return commit(newPath, content, message);
 		}
 
 		@Override
