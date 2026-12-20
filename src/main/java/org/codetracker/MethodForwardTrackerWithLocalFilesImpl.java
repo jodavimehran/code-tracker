@@ -3,14 +3,18 @@ package org.codetracker;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import gr.uom.java.xmi.UMLModel;
+import gr.uom.java.xmi.diff.MoveSourceFolderRefactoring;
 import org.codetracker.api.CodeElementNotFoundException;
 import org.codetracker.api.History;
 import org.codetracker.api.MethodTracker;
 import org.codetracker.api.Version;
 import org.codetracker.element.Method;
+import org.refactoringminer.api.Refactoring;
 import org.refactoringminer.rm1.GitHistoryRefactoringMinerImpl;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -38,7 +42,66 @@ public class MethodForwardTrackerWithLocalFilesImpl implements MethodTracker {
         this.endCommitId = endCommitId;
         this.filePath = filePath;
         this.changeHistory = new MethodTrackerChangeHistory(methodName, methodDeclarationLineNumber);
-        this.backward = new MethodTrackerWithLocalFilesImpl(cloneURL, startCommitId, filePath, methodName, methodDeclarationLineNumber);
+        this.backward = new CachingBackward(cloneURL, startCommitId, filePath, methodName, methodDeclarationLineNumber);
+    }
+
+    /**
+     * Backward's local tracker reading each cached commit once per walk: forward runs backward's step at a commit for several
+     * candidates and again to build the history, and each run would load the whole commit. Backward's step adds the moved
+     * class to a commit's source folder moves; each read gives them back as loaded, so every step sees what a fresh load gives.
+     */
+    private static final class CachingBackward extends MethodTrackerWithLocalFilesImpl {
+        private final Map<String, CommitModel> commitModels = new HashMap<>();
+        private final Map<String, List<Integer>> movedClassCounts = new HashMap<>();
+        private final Map<String, CommitModel> lightCommitModels = new HashMap<>();
+
+        private CachingBackward(String cloneURL, String startCommitId, String filePath, String methodName, int methodDeclarationLineNumber) {
+            super(cloneURL, startCommitId, filePath, methodName, methodDeclarationLineNumber);
+        }
+
+        @Override
+        public CommitModel getCommitModel(String commitId) throws Exception {
+            CommitModel commitModel = commitModels.get(commitId);
+            if (commitModel == null) {
+                commitModel = super.getCommitModel(commitId);
+                commitModels.put(commitId, commitModel);
+                List<Integer> counts = new ArrayList<>();
+                for (MoveSourceFolderRefactoring move : sourceFolderMoves(commitModel))
+                    counts.add(move.getMovedClassesToAnotherSourceFolder().size());
+                movedClassCounts.put(commitId, counts);
+            }
+            else {
+                List<MoveSourceFolderRefactoring> moves = sourceFolderMoves(commitModel);
+                List<Integer> counts = movedClassCounts.get(commitId);
+                for (int i = 0; i < moves.size(); i++) {
+                    List<?> moved = moves.get(i).getMovedClassesToAnotherSourceFolder();
+                    moved.subList(counts.get(i), moved.size()).clear();
+                }
+            }
+            return commitModel;
+        }
+
+        private static List<MoveSourceFolderRefactoring> sourceFolderMoves(CommitModel commitModel) {
+            List<MoveSourceFolderRefactoring> moves = new ArrayList<>();
+            if (commitModel.moveSourceFolderRefactorings != null)
+                moves.addAll(commitModel.moveSourceFolderRefactorings);
+            if (commitModel.renamedModuleRefactorings != null)
+                for (Refactoring refactoring : commitModel.renamedModuleRefactorings)
+                    if (refactoring instanceof MoveSourceFolderRefactoring)
+                        moves.add((MoveSourceFolderRefactoring) refactoring);
+            return moves;
+        }
+
+        @Override
+        public CommitModel getLightCommitModel(String commitId, String currentMethodFilePath) throws Exception {
+            String key = commitId + "|" + currentMethodFilePath;
+            CommitModel commitModel = lightCommitModels.get(key);
+            if (commitModel == null && !lightCommitModels.containsKey(key)) {
+                commitModel = super.getLightCommitModel(commitId, currentMethodFilePath);
+                lightCommitModels.put(key, commitModel);
+            }
+            return commitModel;
+        }
     }
 
     static String repositoryName(String cloneURL) {
