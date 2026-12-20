@@ -108,6 +108,7 @@ final class MethodForwardWalk {
     private final HistoryImpl.HistoryReportImpl historyReport = new HistoryImpl.HistoryReportImpl();
     private final Map<String, MethodBackwardStep> steps = new HashMap<>();
     private final Map<String, UMLModel> models = new HashMap<>();
+    private final Map<String, List<Method>> successors = new HashMap<>();
 
     MethodForwardWalk(Source source, String endCommitId, MethodTrackerChangeHistory changeHistory) {
         this.source = source;
@@ -254,21 +255,37 @@ final class MethodForwardWalk {
     }
 
     /**
+     * The methods of the commit whose backward step leads to the method of the parent; cached, as the file may be chased again
+     * (step 3, or the list before the file's deletion) over the same commits.
+     */
+    private List<Method> successors(Method leftMethod, String commitId, UMLModel rightModel, UMLModel leftModel) throws Exception {
+        String key = commitId + "|" + Lineage.key(leftMethod);
+        List<Method> result = successors.get(key);
+        if (result == null) {
+            result = proposeSuccessors(leftMethod, commitId, rightModel, leftModel);
+            successors.put(key, result);
+        }
+        return result;
+    }
+
+    /**
      * The methods of the commit whose backward step leads to the method of the parent: proposed from the same file, then from
      * the diff of the file, then from files moved unchanged to another source folder, then from the diff of the commit.
      */
-    private List<Method> successors(Method leftMethod, String commitId, UMLModel rightModel, UMLModel leftModel) throws Exception {
+    private List<Method> proposeSuccessors(Method leftMethod, String commitId, UMLModel rightModel, UMLModel leftModel) throws Exception {
         Version version = source.version(commitId);
         //SAME METHOD WITH ANOTHER BODY, DOCUMENTATION, ANNOTATIONS OR TYPE PARAMETERS
-        List<Method> verified = verify(leftMethod, commitId, methods(rightModel, version, method ->
-                method.equalIdentifierIgnoringVersionAndAnnotation(leftMethod) || method.equalIdentifierIgnoringVersionAndDocumentAndBody(leftMethod)));
+        List<Method> inFile = methods(rightModel, version, method ->
+                method.equalIdentifierIgnoringVersionAndAnnotation(leftMethod) || method.equalIdentifierIgnoringVersionAndDocumentAndBody(leftMethod));
+        List<Method> verified = verify(leftMethod, commitId, inFile);
         if (!verified.isEmpty())
             return verified;
         //THE SAME SIGNATURE IN A FILE THE COMMIT ADDS: the method moved, while its old file may get a lookalike (junit4 078e45b)
         AbstractTracker.CommitModel commitModel = source.commitModel(commitId);
         String name = leftMethod.getUmlOperation().getName();
         List<Method> inAddedFiles = new ArrayList<>();
-        for (Map.Entry<String, String> file : commitModel.fileContentsCurrentOriginal.entrySet()) {
+        //files moved unchanged to another source folder are left out: they cannot hold a method moved by the commit
+        for (Map.Entry<String, String> file : commitModel.fileContentsCurrentTrimmed.entrySet()) {
             if (!commitModel.fileContentsBeforeOriginal.containsKey(file.getKey()) && file.getValue().contains(name + "("))
                 inAddedFiles.addAll(methods(source.model(commitId, file.getKey()), version, method -> sameSignature(method, leftMethod)));
         }
@@ -279,13 +296,19 @@ final class MethodForwardWalk {
         String filePath = leftMethod.getFilePath();
         UMLModel freshLeft = source.parentModel(commitId, filePath);
         UMLModel freshRight = source.model(commitId, filePath);
-        verified = verify(leftMethod, commitId, proposed(leftMethod, freshLeft.diff(freshRight), freshRight, version));
+        List<Method> proposedInFile = proposed(leftMethod, freshLeft.diff(freshRight), freshRight, version);
+        inFile.addAll(proposedInFile);
+        verified = verify(leftMethod, commitId, proposedInFile);
         if (!verified.isEmpty())
             return verified;
         //FILES MOVED UNCHANGED TO ANOTHER SOURCE FOLDER, LEFT OUT OF THE DIFF OF THE COMMIT
         verified = verify(leftMethod, commitId, movedSourceFolder(leftMethod, commitModel, commitId, version));
         if (!verified.isEmpty())
             return verified;
+        //A MERGE WHOSE NON-FIRST PARENT HAS THE METHOD OF THE FILE: backward follows that parent, so the lineage of the first parent ends here
+        for (Method method : inFile)
+            if (step(method, commitId).getKind() == MethodBackwardStep.Kind.IN_NON_FIRST_PARENT)
+                return Collections.emptyList();
         //THE DIFF OF THE COMMIT, keeping the classes of the file the method's file became, as backward keeps those of the method's file
         String rightFilePath = commitModel.renamedFilesHint.getOrDefault(filePath, filePath);
         Pair<UMLModel, UMLModel> modelPair = AbstractTracker.getUMLModelPair(commitModel, rightFilePath, fileName -> true, false);
