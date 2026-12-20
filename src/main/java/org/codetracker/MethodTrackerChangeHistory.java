@@ -89,12 +89,18 @@ import gr.uom.java.xmi.diff.UMLClassRenameDiff;
 import gr.uom.java.xmi.diff.UMLModelDiff;
 
 public class MethodTrackerChangeHistory extends AbstractChangeHistory<Method> {
-	private final ChangeHistory<Method> methodChangeHistory = new ChangeHistory<>();
+	private final ChangeHistory<Method> methodChangeHistory;
     private final String methodName;
     private final int methodDeclarationLineNumber;
     private Method sourceOperation;
 
 	public MethodTrackerChangeHistory(String methodName, int methodDeclarationLineNumber) {
+		this(methodName, methodDeclarationLineNumber, new ChangeHistory<>());
+	}
+
+	/** Writes the changes to the given graph; forward tracking passes one that records them, to replay them later. */
+	MethodTrackerChangeHistory(String methodName, int methodDeclarationLineNumber, ChangeHistory<Method> methodChangeHistory) {
+		this.methodChangeHistory = methodChangeHistory;
 		this.methodName = methodName;
 		this.methodDeclarationLineNumber = methodDeclarationLineNumber;
 	}

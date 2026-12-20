@@ -11,6 +11,7 @@ import gr.uom.java.xmi.diff.UMLModelDiff;
 import org.apache.commons.lang3.tuple.Pair;
 import org.codetracker.api.History;
 import org.codetracker.api.Version;
+import org.codetracker.change.ChangeFactory;
 import org.codetracker.element.Method;
 import org.refactoringminer.api.Refactoring;
 
@@ -23,6 +24,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
@@ -96,6 +98,71 @@ final class MethodForwardWalk {
         }
     }
 
+    /**
+     * A graph that records what is written to it, to write it again to another graph: the calls made from outside, in order,
+     * as the graph makes its own inner calls when they are written again.
+     */
+    private static final class RecordingChangeHistory extends org.codetracker.ChangeHistory<Method> {
+        private final List<Consumer<org.codetracker.ChangeHistory<Method>>> writes = new ArrayList<>();
+        private int depth;
+
+        private void record(Consumer<org.codetracker.ChangeHistory<Method>> write, Runnable here) {
+            if (depth == 0)
+                writes.add(write);
+            depth++;
+            try {
+                here.run();
+            }
+            finally {
+                depth--;
+            }
+        }
+
+        @Override
+        public void addChange(Method leftSide, Method rightSide, ChangeFactory changeFactory) {
+            record(graph -> graph.addChange(leftSide, rightSide, changeFactory), () -> super.addChange(leftSide, rightSide, changeFactory));
+        }
+
+        @Override
+        public Method addNode(Method codeElement) {
+            record(graph -> graph.addNode(codeElement), () -> super.addNode(codeElement));
+            return codeElement;
+        }
+
+        @Override
+        public void connectRelatedNodes() {
+            record(org.codetracker.ChangeHistory::connectRelatedNodes, super::connectRelatedNodes);
+        }
+
+        @Override
+        public void handleRemoved(Method leftSide, Method rightSide) {
+            record(graph -> graph.handleRemoved(leftSide, rightSide), () -> super.handleRemoved(leftSide, rightSide));
+        }
+
+        @Override
+        public void handleAdd(Method leftSide, Method rightSide) {
+            record(graph -> graph.handleAdd(leftSide, rightSide), () -> super.handleAdd(leftSide, rightSide));
+        }
+
+        @Override
+        public void handleAdd(Method leftSide, Method rightSide, String comment) {
+            record(graph -> graph.handleAdd(leftSide, rightSide, comment), () -> super.handleAdd(leftSide, rightSide, comment));
+        }
+    }
+
+    /** Backward's step at a commit, run on a scratch history: its result, what it wrote to the graph and what it counted. */
+    private static final class RecordedStep {
+        private final MethodBackwardStep step;
+        private final RecordingChangeHistory graph;
+        private final HistoryImpl.HistoryReportImpl report;
+
+        private RecordedStep(MethodBackwardStep step, RecordingChangeHistory graph, HistoryImpl.HistoryReportImpl report) {
+            this.step = step;
+            this.graph = graph;
+            this.report = report;
+        }
+    }
+
     /** The lineages of one file after its list: those still in the file, and those that left it at a commit. */
     private static final class Chase {
         private final Map<String, Lineage> inFile = new LinkedHashMap<>();
@@ -106,7 +173,7 @@ final class MethodForwardWalk {
     private final String endCommitId;
     private final MethodTrackerChangeHistory changeHistory;
     private final HistoryImpl.HistoryReportImpl historyReport = new HistoryImpl.HistoryReportImpl();
-    private final Map<String, MethodBackwardStep> steps = new HashMap<>();
+    private final Map<String, RecordedStep> steps = new HashMap<>();
     private final Map<String, UMLModel> models = new HashMap<>();
     private final Map<String, List<Method>> successors = new HashMap<>();
 
@@ -413,16 +480,25 @@ final class MethodForwardWalk {
         return methods;
     }
 
-    /** Backward's step at the commit from the method of that commit, on a scratch history; cached, as several lineages may ask for it. */
+    /**
+     * Backward's step at the commit from the method of that commit, on a scratch history that records what the step writes;
+     * cached, as several lineages may ask for it, and the history replays it.
+     */
     private MethodBackwardStep step(Method method, String commitId) throws Exception {
+        return recordedStep(method, commitId).step;
+    }
+
+    private RecordedStep recordedStep(Method method, String commitId) throws Exception {
         String key = commitId + "|" + Lineage.key(method);
-        MethodBackwardStep step = steps.get(key);
-        if (step == null) {
-            MethodTrackerChangeHistory scratch = new MethodTrackerChangeHistory(method.getUmlOperation().getName(), method.getUmlOperation().getLocationInfo().getStartLine());
-            step = source.backwardStep(scratch, method, commitId, new HistoryImpl.HistoryReportImpl());
-            steps.put(key, step);
+        RecordedStep recorded = steps.get(key);
+        if (recorded == null) {
+            RecordingChangeHistory graph = new RecordingChangeHistory();
+            MethodTrackerChangeHistory scratch = new MethodTrackerChangeHistory(method.getUmlOperation().getName(), method.getUmlOperation().getLocationInfo().getStartLine(), graph);
+            HistoryImpl.HistoryReportImpl report = new HistoryImpl.HistoryReportImpl();
+            recorded = new RecordedStep(source.backwardStep(scratch, method, commitId, report), graph, report);
+            steps.put(key, recorded);
         }
-        return step;
+        return recorded;
     }
 
     /** The file at the commit or at its first parent, parsed once for all lineages. */
@@ -437,8 +513,9 @@ final class MethodForwardWalk {
     }
 
     /**
-     * Runs the backward steps of the lineages, newest first, as backward does, and adds their methods of the end commit. A method
-     * with several descendants in the end commit gives a tree: the steps the lineages share are run once.
+     * Writes the backward steps of the lineages, newest first, as backward does, and adds their methods of the end commit. A method
+     * with several descendants in the end commit gives a tree: the steps the lineages share are written once. Each step was run
+     * when the walk verified it; what it wrote to its scratch graph is written again here, as the step reads nothing of the graph.
      */
     private History<Method> history(List<Lineage> ends) throws Exception {
         Version endVersion = source.version(endCommitId);
@@ -446,11 +523,29 @@ final class MethodForwardWalk {
         for (Lineage end : ends) {
             changeHistory.get().addNode(Method.of(end.method.getUmlOperation(), endVersion));
             for (Link link = end.links; link != null; link = link.previous) {
-                if (run.add(link.commitId + "|" + Lineage.key(link.method)))
-                    source.backwardStep(changeHistory, link.method, link.commitId, historyReport);
+                if (run.add(link.commitId + "|" + Lineage.key(link.method))) {
+                    RecordedStep recorded = recordedStep(link.method, link.commitId);
+                    for (Consumer<org.codetracker.ChangeHistory<Method>> write : recorded.graph.writes)
+                        write.accept(changeHistory.get());
+                    count(recorded.report);
+                }
             }
         }
         changeHistory.get().connectRelatedNodes();
         return new HistoryImpl<>(changeHistory.get().getCompleteGraph(), historyReport);
+    }
+
+    /** Adds the counts of a step's report to the history's report, as if the step had been run on it. */
+    private void count(HistoryImpl.HistoryReportImpl report) {
+        for (int i = 0; i < report.getAnalysedCommits(); i++)
+            historyReport.analysedCommitsPlusPlus();
+        for (int i = 0; i < report.getStep2(); i++)
+            historyReport.step2PlusPlus();
+        for (int i = 0; i < report.getStep3(); i++)
+            historyReport.step3PlusPlus();
+        for (int i = 0; i < report.getStep4(); i++)
+            historyReport.step4PlusPlus();
+        for (int i = 0; i < report.getStep5(); i++)
+            historyReport.step5PlusPlus();
     }
 }
