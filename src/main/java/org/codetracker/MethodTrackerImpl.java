@@ -22,6 +22,8 @@ import java.util.stream.Collectors;
 
 public class MethodTrackerImpl extends BaseTracker implements MethodTracker {
     private final MethodTrackerChangeHistory changeHistory;
+    //the parent's model that the last backward step read, for what the track loop carries after the step
+    private UMLModel lastLeftModel;
 
     public MethodTrackerImpl(Repository repository, String startCommitId, String filePath, String methodName, int methodDeclarationLineNumber) {
         super(repository, startCommitId, filePath);
@@ -59,16 +61,33 @@ public class MethodTrackerImpl extends BaseTracker implements MethodTracker {
                 }
                 if (analysedCommits.containsAll(commits))
                     break;
+                //the method's lines in the last version read, so that the commits that do not touch them are not parsed
+                UntouchedMethodCheck.Carried carried = null;
                 for (String commitId : commits) {
                     if (analysedCommits.contains(commitId))
                         continue;
                     //System.out.println("processing " + commitId);
                     analysedCommits.add(commitId);
 
+                    if (carried != null) {
+                        String parentCommitId = gitRepository.getParentId(commitId);
+                        UntouchedMethodCheck.Carried skipped = "0".equals(parentCommitId) ? null : UntouchedMethodCheck.skip(carried,
+                                UntouchedMethodCheck.content(repository, commitId, currentMethodFilePath), UntouchedMethodCheck.content(repository, parentCommitId, currentMethodFilePath));
+                        if (skipped != null) {
+                            //NO CHANGE, as backwardStep would find it
+                            historyReport.analysedCommitsPlusPlus();
+                            historyReport.step2PlusPlus();
+                            carried = skipped;
+                            continue;
+                        }
+                    }
                     MethodBackwardStep step = backwardStep(changeHistory, currentMethod, currentMethodFilePath, commitId, historyReport);
                     if (step.stops())
                         break;
                     currentMethod = step.getCurrent();
+                    boolean readsParent = step.getKind() == MethodBackwardStep.Kind.NO_CHANGE || step.getKind() == MethodBackwardStep.Kind.BODY_OR_DOCUMENTATION_CHANGE;
+                    String leftContent = readsParent ? UntouchedMethodCheck.content(repository, gitRepository.getParentId(commitId), currentMethodFilePath) : null;
+                    carried = UntouchedMethodCheck.carryAfter(step, currentMethodFilePath, carried, lastLeftModel, leftContent);
                 }
             }
             return new HistoryImpl<>(changeHistory.get().getCompleteGraph(), historyReport);
@@ -109,6 +128,7 @@ public class MethodTrackerImpl extends BaseTracker implements MethodTracker {
                 leftModel = getUMLModel(parentCommitId, matchingNames);
             }
         }
+        lastLeftModel = leftModel;
 
         //NO CHANGE
         Method leftMethod = getMethod(leftModel, parentVersion, rightMethod::equalIdentifierIgnoringVersionAndAnnotation);

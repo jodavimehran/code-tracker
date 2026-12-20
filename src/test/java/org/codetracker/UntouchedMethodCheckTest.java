@@ -1,0 +1,278 @@
+package org.codetracker;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+
+import org.codetracker.element.Method;
+import org.junit.jupiter.api.Test;
+import org.refactoringminer.rm1.GitHistoryRefactoringMinerImpl;
+
+import gr.uom.java.xmi.UMLClass;
+import gr.uom.java.xmi.UMLModel;
+import gr.uom.java.xmi.UMLOperation;
+
+/** The diff check that lets backward method tracking skip a commit without parsing it. */
+public class UntouchedMethodCheckTest {
+	private static final String OLDER = String.join("\n",
+			"package p;",          // 1
+			"",                    // 2
+			"class A {",           // 3
+			"    @Deprecated",     // 4
+			"    void m() {",      // 5
+			"        a();",        // 6
+			"        b();",        // 7
+			"    }",               // 8
+			"",                    // 9
+			"    void n() {",      // 10
+			"    }",               // 11
+			"}",                   // 12
+			"");
+
+	private static List<UntouchedMethodCheck.Lines> lines(int... startEnd) {
+		UntouchedMethodCheck.Lines[] lines = new UntouchedMethodCheck.Lines[startEnd.length / 2];
+		for (int i = 0; i < lines.length; i++)
+			lines[i] = new UntouchedMethodCheck.Lines(startEnd[2 * i], startEnd[2 * i + 1]);
+		return Arrays.asList(lines);
+	}
+
+	private static String replace(String text, String from, String to) {
+		if (!text.contains(from))
+			throw new IllegalArgumentException(from);
+		return text.replace(from, to);
+	}
+
+	@Test
+	public void sameTextKeepsTheLines() {
+		assertEquals(lines(4, 8), UntouchedMethodCheck.linesInOlder(OLDER, OLDER, lines(4, 8)));
+	}
+
+	@Test
+	public void editInsideTouches() {
+		String newer = replace(OLDER, "        a();", "        c();");
+		assertNull(UntouchedMethodCheck.linesInOlder(OLDER, newer, lines(4, 8)));
+	}
+
+	@Test
+	public void insertionInsideTouches() {
+		String newer = replace(OLDER, "        a();\n", "        a();\n        x();\n");
+		assertNull(UntouchedMethodCheck.linesInOlder(OLDER, newer, lines(4, 9)));
+	}
+
+	@Test
+	public void removalInsideTouches() {
+		String newer = replace(OLDER, "        a();\n", "");
+		assertNull(UntouchedMethodCheck.linesInOlder(OLDER, newer, lines(4, 7)));
+	}
+
+	@Test
+	public void removalRightBeforeTheFirstLineTouches() {
+		//the annotation of the method in the older version, removed by the commit
+		String newer = replace(OLDER, "    @Deprecated\n", "");
+		assertNull(UntouchedMethodCheck.linesInOlder(OLDER, newer, lines(4, 7)));
+	}
+
+	@Test
+	public void removalRightAfterTheLastLineTouches() {
+		String newer = replace(OLDER, "    }\n\n    void n() {", "    }\n    void n() {");
+		assertNull(UntouchedMethodCheck.linesInOlder(OLDER, newer, lines(4, 8)));
+	}
+
+	@Test
+	public void editOfAnotherMethodLeavesTheLines() {
+		String newer = replace(OLDER, "    void n() {\n    }", "    void n() {\n        z();\n    }");
+		assertEquals(lines(4, 8), UntouchedMethodCheck.linesInOlder(OLDER, newer, lines(4, 8)));
+	}
+
+	@Test
+	public void insertionRightBeforeTheFirstLineLeavesTheLines() {
+		//a line of the newer version outside the method's lines: margin 0
+		String newer = replace(OLDER, "class A {\n", "class A {\n    int f;\n");
+		assertEquals(lines(4, 8), UntouchedMethodCheck.linesInOlder(OLDER, newer, lines(5, 9)));
+	}
+
+	@Test
+	public void linesShiftByTheLinesRemovedAbove() {
+		String newer = replace(OLDER, "package p;\n\n", "");
+		assertEquals(lines(4, 8), UntouchedMethodCheck.linesInOlder(OLDER, newer, lines(2, 6)));
+	}
+
+	@Test
+	public void linesShiftByTheLinesInsertedAbove() {
+		String newer = replace(OLDER, "package p;\n", "package p;\n\nimport a.B;\nimport a.C;\n");
+		assertEquals(lines(4, 8), UntouchedMethodCheck.linesInOlder(OLDER, newer, lines(7, 11)));
+	}
+
+	@Test
+	public void anyTouchedRangeTouches() {
+		//the method's lines are left alone, but the class declaration (a context line) is renamed
+		String newer = replace(OLDER, "class A {", "class B {");
+		assertNull(UntouchedMethodCheck.linesInOlder(OLDER, newer, lines(3, 3, 4, 8)));
+	}
+
+	@Test
+	public void eachRangeShiftsOnItsOwn() {
+		String newer = replace(replace(OLDER, "package p;\n", "package p;\nimport a.B;\n"), "    @Deprecated\n", "\n    @Deprecated\n");
+		assertEquals(lines(1, 1, 4, 8), UntouchedMethodCheck.linesInOlder(OLDER, newer, lines(1, 1, 6, 10)));
+	}
+
+	@Test
+	public void movedMethodTouches() {
+		//the method moved after n(), unchanged: the diff removes and inserts it
+		String m = "    @Deprecated\n    void m() {\n        a();\n        b();\n    }\n\n";
+		String newer = replace(replace(OLDER, m, ""), "    void n() {\n    }\n", "    void n() {\n    }\n\n" + m.substring(0, m.length() - 2) + "\n");
+		assertNull(UntouchedMethodCheck.linesInOlder(OLDER, newer, lines(7, 11)));
+	}
+
+	@Test
+	public void loneCarriageReturnIsNeverSkipped() {
+		//JGit's diff splits lines at \n only, while the parsers also end a line at a lone \r
+		String older = replace(OLDER, "        b();\n", "        b();\r");
+		assertNull(UntouchedMethodCheck.linesInOlder(older, older, lines(4, 7)));
+	}
+
+	@Test
+	public void carriageReturnLineFeedIsSkipped() {
+		String older = OLDER.replace("\n", "\r\n");
+		String newer = replace(older, "package p;\r\n\r\n", "");
+		assertEquals(lines(4, 8), UntouchedMethodCheck.linesInOlder(older, newer, lines(2, 6)));
+	}
+
+	@Test
+	public void noLinesTouch() {
+		assertNull(UntouchedMethodCheck.linesInOlder(OLDER, OLDER, Collections.emptyList()));
+	}
+
+	@Test
+	public void skipCarriesTheLinesToTheParent() {
+		//the commit's version is the carried one; the commit inserted two lines above the method
+		String parent = OLDER;
+		String commit = replace(OLDER, "package p;\n", "package p;\nimport a.B;\nimport a.C;\n");
+		UntouchedMethodCheck.Carried carried = new UntouchedMethodCheck.Carried(commit, lines(6, 10));
+		UntouchedMethodCheck.Carried next = UntouchedMethodCheck.skip(carried, commit, parent);
+		assertEquals(parent, next.content);
+		assertEquals(lines(4, 8), next.lines);
+	}
+
+	@Test
+	public void skipGoesThroughAnotherCarriedVersion() {
+		//the carried version is not the commit's (a merge or a side branch between them); both leave the method alone
+		String carriedVersion = replace(OLDER, "package p;\n", "package p;\nimport a.B;\n");
+		String commit = OLDER;
+		String parent = replace(OLDER, "    void n() {\n    }", "    void n() {\n        z();\n    }");
+		UntouchedMethodCheck.Carried next = UntouchedMethodCheck.skip(new UntouchedMethodCheck.Carried(carriedVersion, lines(5, 9)), commit, parent);
+		assertEquals(parent, next.content);
+		assertEquals(lines(4, 8), next.lines);
+	}
+
+	@Test
+	public void noSkipWhenTheCommitTouchesTheMethod() {
+		String commit = replace(OLDER, "        a();", "        c();");
+		assertNull(UntouchedMethodCheck.skip(new UntouchedMethodCheck.Carried(commit, lines(4, 8)), commit, OLDER));
+	}
+
+	@Test
+	public void noSkipWhenTheCommitsVersionDiffersFromTheCarriedOneAtTheMethod() {
+		String carriedVersion = replace(OLDER, "        a();", "        c();");
+		assertNull(UntouchedMethodCheck.skip(new UntouchedMethodCheck.Carried(carriedVersion, lines(4, 8)), OLDER, OLDER));
+	}
+
+	private static final String JAVA = String.join("\n",
+			"package p;",                 // 1
+			"",                           // 2
+			"import x.Y;",                // 3
+			"",                           // 4
+			"/** Doc of A. */",           // 5
+			"public class A {",           // 6
+			"    /** Doc of m. */",       // 7
+			"    @Deprecated",            // 8
+			"    void m() {",             // 9
+			"        // inside",          // 10
+			"        a();",               // 11
+			"    }",                      // 12
+			"",                           // 13
+			"    int f;",                 // 14
+			"",                           // 15
+			"    class B {",              // 16
+			"        void n() {",         // 17
+			"        }",                  // 18
+			"    }",                      // 19
+			"",                           // 20
+			"    abstract void k();",     // 21
+			"}",                          // 22
+			"");
+
+	private static final String C = String.join("\n",
+			"#include <stdio.h>",         // 1
+			"",                           // 2
+			"/* total of a */",           // 3
+			"int total(int a)",           // 4
+			"{",                          // 5
+			"\treturn a;",                // 6
+			"}",                          // 7
+			"");
+
+	private static final String CPP = String.join("\n",
+			"namespace ns {",             // 1
+			"class K {",                  // 2
+			"public:",                    // 3
+			"    int get() { return 1; }", // 4
+			"};",                         // 5
+			"}",                          // 6
+			"");
+
+	private static List<UntouchedMethodCheck.Lines> linesOf(String path, String content, String methodName) throws Exception {
+		UMLModel model = GitHistoryRefactoringMinerImpl.createModel(Collections.singletonMap(path, content), new HashSet<>(Collections.singletonList("src")));
+		for (UMLClass clazz : model.getClassList())
+			for (UMLOperation operation : clazz.getOperations())
+				if (operation.getName().equals(methodName))
+					return UntouchedMethodCheck.linesOf(Method.of(operation, new VersionImpl("1", 0, 0, "")), model);
+		throw new IllegalArgumentException(methodName);
+	}
+
+	private static boolean covers(List<UntouchedMethodCheck.Lines> lines, int line) {
+		return lines.stream().anyMatch(l -> l.start <= line && line <= l.end);
+	}
+
+	@Test
+	public void javaMethodLinesWithDocumentationAnnotationsAndContainers() throws Exception {
+		List<UntouchedMethodCheck.Lines> lines = linesOf("src/p/A.java", JAVA, "m");
+		for (int line : new int[] {1, 6, 7, 8, 9, 10, 11, 12})
+			assertTrue(covers(lines, line), "line " + line + " of " + lines);
+		for (int line : new int[] {2, 3, 4, 13, 14, 15, 16, 17, 21})
+			assertFalse(covers(lines, line), "line " + line + " of " + lines);
+	}
+
+	@Test
+	public void javaMethodOfAnInnerClassHasTheDeclarationsOfBothClasses() throws Exception {
+		List<UntouchedMethodCheck.Lines> lines = linesOf("src/p/A.java", JAVA, "n");
+		for (int line : new int[] {1, 6, 16, 17, 18})
+			assertTrue(covers(lines, line), "line " + line + " of " + lines);
+		for (int line : new int[] {3, 9, 11, 14, 19, 21})
+			assertFalse(covers(lines, line), "line " + line + " of " + lines);
+	}
+
+	@Test
+	public void methodWithoutBodyIsNeverSkipped() throws Exception {
+		assertNull(linesOf("src/p/A.java", JAVA, "k"));
+	}
+
+	@Test
+	public void cFunctionLinesWithItsComment() throws Exception {
+		List<UntouchedMethodCheck.Lines> lines = linesOf("src/total.c", C, "total");
+		for (int line : new int[] {4, 5, 6, 7})
+			assertTrue(covers(lines, line), "line " + line + " of " + lines);
+		assertFalse(covers(lines, 1), "line 1 of " + lines);
+	}
+
+	@Test
+	public void otherLanguagesAreNeverSkipped() throws Exception {
+		assertNull(linesOf("src/k.cpp", CPP, "get"));
+	}
+}
