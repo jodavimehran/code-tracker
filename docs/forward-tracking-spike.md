@@ -240,6 +240,16 @@ Every statement is labelled: **Observed** (seen in code, data or a run, with its
 - **AC4 (VERIFIED):** no change under `src/main/resources/oracle`, `src/test/resources/method` or `experiments/`; `pom.xml` (RM `3.2.2-SNAPSHOT`) stays local.
 - Shared classes changed: `MethodTrackerImpl`, `MethodTrackerWithLocalFilesImpl` (step extraction) and `MethodTracker` (additions), as approved; `BaseTracker` and `BaseTrackerWithLocalFiles` were not needed.
 
+### Performance: the successor search (2026-12-19)
+
+- **Observed (JFR, one history alone):** elasticsearch `IndicesSegmentResponse.addCustomXContentFields` took 251 s forward vs 4 s backward. At three source folder moves (2,427 to 4,307 changed files, all "added"), the tier "same signature in a file the commit adds" verified hundreds of `toXContent(XContentBuilder, Params)` lookalikes, each with a backward step that reloads the whole commit (`getCommitModel`, 71% of samples). elasticsearch `BulkRequest.add` (175 s) spent 95% in the diff of the commit at two merges (3d0cedba, 602a0f18) where backward follows the other parent, each diffed twice.
+- **Changes in `MethodForwardWalk`:**
+  1. the added-files tier skips files moved unchanged to another source folder (`fileContentsCurrentTrimmed`): they cannot hold a method the commit moved;
+  2. `successors` is cached per commit and method within a walk (a file chased again, by step 3 or step 4, no longer repeats it);
+  3. before the diff of the commit, forward stops when backward's step from a method of the same file (tiers 1 and 3) is `IN_NON_FIRST_PARENT`: backward follows the merge's other parent, so the first parent's lineage ends there. **Assumption:** no other method of the merge leads back to the first parent's method; supported only by the oracle run below.
+- **Results (`mvn -q test -Dtest=MethodForwardOracleTest`, local):** 199 of 199 pass for each configuration; wall time 796 s → 584 s (1) → 506 s (1+2) → 445 s (1+3) → 417 s (all) (VERIFIED). Alone: `addCustomXContentFields` 251 s → 6–13 s, `BulkRequest.add` 175 s → 8 s, each history identical to master's apart from the order of changes within an edge, which varies between runs (VERIFIED). Per-history times inside the suite vary a lot, as histories run in parallel.
+- **NOT VERIFIED:** online forward (clones) after these changes; `MethodOracleTest` was not rerun (backward code unchanged).
+
 ## 9. Implementation spec and plan (approved 2026-12-19)
 
 ### 9.1 Spec
