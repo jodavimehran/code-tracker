@@ -183,6 +183,107 @@ public class UntouchedMethodCheckTest {
 		assertNull(UntouchedMethodCheck.skip(new UntouchedMethodCheck.Carried(carriedVersion, lines(4, 8)), OLDER, OLDER));
 	}
 
+	@Test
+	public void linesInNewerKeepTheLinesOfTheSameText() {
+		assertEquals(lines(4, 8), UntouchedMethodCheck.linesInNewer(OLDER, OLDER, lines(4, 8)));
+	}
+
+	@Test
+	public void linesInNewerShiftByTheLinesInsertedAbove() {
+		String newer = replace(OLDER, "package p;\n", "package p;\nimport a.B;\nimport a.C;\n");
+		assertEquals(lines(6, 10), UntouchedMethodCheck.linesInNewer(OLDER, newer, lines(4, 8)));
+	}
+
+	@Test
+	public void linesInNewerAreTouchedByAnInsertionRightBeforeTheFirstLine() {
+		//an annotation added to the method
+		String newer = replace(OLDER, "    @Deprecated\n", "    @Override\n    @Deprecated\n");
+		assertNull(UntouchedMethodCheck.linesInNewer(OLDER, newer, lines(4, 8)));
+	}
+
+	@Test
+	public void linesInNewerAreTouchedByARemovalThatLeavesAnAnnotationOnTheMethod() {
+		//junit4 a6368e40: the commit removes the method above but keeps its annotation, which then annotates m
+		String older = String.join("\n",
+				"class A {",          // 1
+				"    @Override",      // 2
+				"    void c() {",     // 3
+				"        x();",       // 4
+				"    }",              // 5
+				"",                   // 6
+				"    void m() {",     // 7
+				"        a();",       // 8
+				"    }",              // 9
+				"}",
+				"");
+		String newer = replace(older, "    void c() {\n        x();\n    }\n\n", "");
+		//the diff seen from the newer version alone leaves the lines alone
+		assertEquals(lines(3, 5), UntouchedMethodCheck.linesInOlder(newer, older, lines(7, 9)));
+		assertNull(UntouchedMethodCheck.linesInNewer(older, newer, lines(7, 9)));
+	}
+
+	@Test
+	public void skipForwardCarriesTheLinesToTheCommit() {
+		//the parent's version is the carried one; the commit inserted two lines above the method
+		String commit = replace(OLDER, "package p;\n", "package p;\nimport a.B;\nimport a.C;\n");
+		UntouchedMethodCheck.Carried next = UntouchedMethodCheck.skipForward(new UntouchedMethodCheck.Carried(OLDER, lines(4, 8)), OLDER, commit);
+		assertEquals(commit, next.content);
+		assertEquals(lines(6, 10), next.lines);
+	}
+
+	@Test
+	public void skipForwardGoesThroughAnotherCarriedVersion() {
+		//the carried version is not the parent's (a merge or a side branch between them); both leave the method alone
+		String carriedVersion = replace(OLDER, "package p;\n", "package p;\nimport a.B;\n");
+		String commit = replace(OLDER, "    void n() {\n    }", "    void n() {\n        z();\n    }");
+		UntouchedMethodCheck.Carried next = UntouchedMethodCheck.skipForward(new UntouchedMethodCheck.Carried(carriedVersion, lines(5, 9)), OLDER, commit);
+		assertEquals(commit, next.content);
+		assertEquals(lines(4, 8), next.lines);
+	}
+
+	@Test
+	public void noSkipForwardWhenTheCommitTouchesTheMethod() {
+		String commit = replace(OLDER, "        a();", "        c();");
+		assertNull(UntouchedMethodCheck.skipForward(new UntouchedMethodCheck.Carried(OLDER, lines(4, 8)), OLDER, commit));
+	}
+
+	@Test
+	public void insertedLineWithTheNameWritesIt() {
+		//a method m inserted after n, such as one that a revert adds back
+		String newer = replace(OLDER, "    void n() {\n    }\n", "    void n() {\n    }\n\n    void k() {\n    }\n");
+		assertTrue(UntouchedMethodCheck.writesName(OLDER, newer, new HashSet<>(Arrays.asList("k"))));
+	}
+
+	@Test
+	public void changedLineWithTheNameWritesIt() {
+		String newer = replace(OLDER, "        b();", "        k();");
+		assertTrue(UntouchedMethodCheck.writesName(OLDER, newer, new HashSet<>(Arrays.asList("x", "k"))));
+	}
+
+	@Test
+	public void otherNamesOrPartsOfNamesAreNotWritten() {
+		String newer = replace(OLDER, "        b();", "        kk(); k2();");
+		assertFalse(UntouchedMethodCheck.writesName(OLDER, newer, new HashSet<>(Arrays.asList("k"))));
+	}
+
+	@Test
+	public void removedLinesDoNotWriteTheName() {
+		String newer = replace(OLDER, "        b();\n", "");
+		assertFalse(UntouchedMethodCheck.writesName(OLDER, newer, new HashSet<>(Arrays.asList("b"))));
+	}
+
+	@Test
+	public void loneCarriageReturnAlwaysWritesTheName() {
+		String newer = replace(OLDER, "        b();\n", "        b();\r");
+		assertTrue(UntouchedMethodCheck.writesName(OLDER, newer, new HashSet<>(Arrays.asList("k"))));
+	}
+
+	@Test
+	public void noSkipForwardWhenTheParentsVersionDiffersFromTheCarriedOneAtTheMethod() {
+		String carriedVersion = replace(OLDER, "        a();", "        c();");
+		assertNull(UntouchedMethodCheck.skipForward(new UntouchedMethodCheck.Carried(carriedVersion, lines(4, 8)), OLDER, OLDER));
+	}
+
 	private static final String JAVA = String.join("\n",
 			"package p;",                 // 1
 			"",                           // 2

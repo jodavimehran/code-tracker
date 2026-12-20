@@ -58,6 +58,12 @@ final class MethodForwardWalk {
         /** The file at the commit's first parent; a model without classes when the parent does not have it. */
         UMLModel parentModel(String commitId, String filePath) throws Exception;
 
+        /** The content of the file at the commit, or at its first parent; null when that version does not have the file. */
+        String content(String commitId, String filePath, boolean parent) throws Exception;
+
+        /** Whether the commit is a merge whose other parents backward's step may follow. */
+        boolean merge(String commitId) throws Exception;
+
         AbstractTracker.CommitModel commitModel(String commitId) throws Exception;
 
         /** Backward's step at the commit, from the method of that commit, recorded in the given change history. */
@@ -167,6 +173,8 @@ final class MethodForwardWalk {
     private static final class Chase {
         private final Map<String, Lineage> inFile = new LinkedHashMap<>();
         private final List<Lineage> moved = new ArrayList<>();
+        /** The present lineages whose method was last seen before a skipped commit, with the last commit skipped. */
+        private final Map<String, String> skippedSince = new HashMap<>();
     }
 
     private final Source source;
@@ -183,8 +191,10 @@ final class MethodForwardWalk {
         this.changeHistory = changeHistory;
     }
 
-    History<Method> track(Method start) throws Exception {
+    /** Tracks from the method of the start commit, found in {@code startModel}, the file at the start commit. */
+    History<Method> track(Method start, UMLModel startModel) throws Exception {
         String startCommitId = start.getVersion().getId();
+        models.put(startCommitId + "|" + start.getFilePath(), startModel);
         MethodBackwardStep introduction = step(start, startCommitId);
         //added by the commit, or by a refactoring such as Extract Method, which links it only to an added node
         boolean introduced = introduction.getKind() == MethodBackwardStep.Kind.ADDED || introduction.getKind() == MethodBackwardStep.Kind.INITIAL_COMMIT
@@ -221,7 +231,7 @@ final class MethodForwardWalk {
         List<Lineage> ends = new ArrayList<>();
         for (Lineage lineage : chase.inFile.values())
             if (lineage.present)
-                ends.add(lineage);
+                ends.add(seenLast(lineage, chase, filePath));
         for (Lineage moved : chase.moved) {
             Lineage exact = exactLineageInFile(entry, sinceCommitId, moved.links);
             if (exact == null)
@@ -258,10 +268,28 @@ final class MethodForwardWalk {
         Chase chase = new Chase();
         //an empty list says nothing about the file at the end commit (git dropped its history), so the method is not known to be there
         chase.inFile.put(entry.key(), list.isEmpty() ? new Lineage(entry.method, false, entry.links) : entry);
+        //the lines of the present lineages' methods in the last version read, so that the commits that touch none of them are not parsed
+        Map<String, UntouchedMethodCheck.Carried> carried = new HashMap<>();
+        UMLModel entryModel = models.get(sinceCommitId + "|" + filePath);
+        if (entryModel != null && !list.isEmpty()) {
+            Method inEntryModel = AbstractTracker.getMethod(entryModel, source.version(sinceCommitId), entry.method::equalIdentifierIgnoringVersion);
+            UntouchedMethodCheck.Carried lines = inEntryModel == null ? null : UntouchedMethodCheck.carry(inEntryModel, entryModel, source.content(sinceCommitId, filePath, false));
+            if (lines != null)
+                carried.put(entry.key(), lines);
+        }
         for (int i = list.size() - 1; i >= 0; i--) {
             String commitId = list.get(i);
             if (commitId.equals(sinceCommitId))
                 continue;
+            Map<String, UntouchedMethodCheck.Carried> skipped = skip(chase, carried, commitId, filePath);
+            if (skipped != null) {
+                //NO CHANGE for every lineage, as the models would give
+                carried = skipped;
+                for (Lineage lineage : chase.inFile.values())
+                    if (lineage.present)
+                        chase.skippedSince.put(lineage.key(), commitId);
+                continue;
+            }
             Version version = source.version(commitId);
             UMLModel rightModel = model(commitId, filePath, false);
             UMLModel leftModel = model(commitId, filePath, true);
@@ -305,10 +333,74 @@ final class MethodForwardWalk {
             }
             chase.inFile.clear();
             chase.inFile.putAll(next);
+            chase.skippedSince.clear();
+            carried = carry(next, rightModel, commitId, filePath);
             if (untilLeft && !chase.moved.isEmpty() && next.values().stream().noneMatch(lineage -> lineage.present))
                 break;
         }
         return chase;
+    }
+
+    /**
+     * The lineage with its method as the last commit of the chase that has it gives it: a lineage kept through skipped commits
+     * holds the method of an earlier version, with other lines, so the last skipped commit is parsed for it.
+     */
+    private Lineage seenLast(Lineage lineage, Chase chase, String filePath) throws Exception {
+        String commitId = chase.skippedSince.get(lineage.key());
+        if (commitId == null)
+            return lineage;
+        Method method = AbstractTracker.getMethod(model(commitId, filePath, false), source.version(commitId), lineage.method::equalIdentifierIgnoringVersion);
+        if (method == null)
+            throw new IllegalStateException("the commit " + commitId + ", skipped as leaving " + lineage.key() + " alone, does not have it");
+        return new Lineage(method, true, lineage.links);
+    }
+
+    /**
+     * What the chase carries to the next commit when it may skip the commit without parsing: the diff of the file leaves every
+     * present lineage's method alone (both ways, {@link UntouchedMethodCheck#skipForward}), and no lineage that is not present
+     * may come back, as it can only at a merge whose other parent backward's step follows, or where the commit writes its name
+     * (a method added back). Null if the commit must be parsed.
+     */
+    private Map<String, UntouchedMethodCheck.Carried> skip(Chase chase, Map<String, UntouchedMethodCheck.Carried> carried, String commitId, String filePath) throws Exception {
+        Set<String> notPresentNames = new HashSet<>();
+        for (Lineage lineage : chase.inFile.values()) {
+            if (!lineage.present)
+                notPresentNames.add(lineage.method.getUmlOperation().getName());
+            else if (!carried.containsKey(lineage.key()))
+                return null;
+        }
+        if (!notPresentNames.isEmpty() && source.merge(commitId))
+            return null;
+        String commitContent = source.content(commitId, filePath, false);
+        String parentContent = source.content(commitId, filePath, true);
+        if (commitContent == null || parentContent == null || UntouchedMethodCheck.writesName(parentContent, commitContent, notPresentNames))
+            return null;
+        Map<String, UntouchedMethodCheck.Carried> skipped = new HashMap<>();
+        for (Lineage lineage : chase.inFile.values()) {
+            if (!lineage.present)
+                continue;
+            UntouchedMethodCheck.Carried next = UntouchedMethodCheck.skipForward(carried.get(lineage.key()), parentContent, commitContent);
+            if (next == null)
+                return null;
+            skipped.put(lineage.key(), next);
+        }
+        return skipped;
+    }
+
+    /** The lines of the present lineages' methods in the commit just stepped, for those that the check can follow. */
+    private Map<String, UntouchedMethodCheck.Carried> carry(Map<String, Lineage> lineages, UMLModel rightModel, String commitId, String filePath) throws Exception {
+        Map<String, UntouchedMethodCheck.Carried> carried = new HashMap<>();
+        String content = null;
+        for (Lineage lineage : lineages.values()) {
+            if (!lineage.present)
+                continue;
+            if (content == null)
+                content = source.content(commitId, filePath, false);
+            UntouchedMethodCheck.Carried lines = UntouchedMethodCheck.carry(lineage.method, rightModel, content);
+            if (lines != null)
+                carried.put(lineage.key(), lines);
+        }
+        return carried;
     }
 
     /**

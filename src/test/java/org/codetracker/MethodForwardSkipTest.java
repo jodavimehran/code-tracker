@@ -1,0 +1,196 @@
+package org.codetracker;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+
+import org.codetracker.api.History;
+import org.codetracker.api.Version;
+import org.codetracker.element.Method;
+import org.eclipse.jgit.api.MergeResult;
+import org.eclipse.jgit.lib.Repository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import gr.uom.java.xmi.UMLModel;
+
+/** Online forward method tracking parses only the commits whose diff touches a followed method, with backward's history. */
+public class MethodForwardSkipTest {
+	@TempDir
+	Path dir;
+
+	/** The git source, counting the models read by commit. */
+	private static class CountingSource implements MethodForwardWalk.Source {
+		private final MethodForwardWalk.Source source;
+		final Map<String, Integer> parsed = new LinkedHashMap<>();
+		final Map<String, Integer> parentParsed = new LinkedHashMap<>();
+
+		CountingSource(MethodForwardWalk.Source source) {
+			this.source = source;
+		}
+
+		public List<String> log(String commitId, String filePath, String sinceCommitId) throws Exception { return source.log(commitId, filePath, sinceCommitId); }
+		public String firstDeletion(String startCommitId, String endCommitId, String filePath) throws Exception { return source.firstDeletion(startCommitId, endCommitId, filePath); }
+		public String parentId(String commitId) throws Exception { return source.parentId(commitId); }
+		public Version version(String commitId) throws Exception { return source.version(commitId); }
+		public String content(String commitId, String filePath, boolean parent) throws Exception { return source.content(commitId, filePath, parent); }
+		public boolean merge(String commitId) throws Exception { return source.merge(commitId); }
+		public AbstractTracker.CommitModel commitModel(String commitId) throws Exception { return source.commitModel(commitId); }
+		public MethodBackwardStep backwardStep(MethodTrackerChangeHistory changeHistory, Method method, String commitId, HistoryImpl.HistoryReportImpl historyReport) throws Exception {
+			return source.backwardStep(changeHistory, method, commitId, historyReport);
+		}
+
+		public UMLModel model(String commitId, String filePath) throws Exception {
+			parsed.merge(commitId, 1, Integer::sum);
+			return source.model(commitId, filePath);
+		}
+
+		public UMLModel parentModel(String commitId, String filePath) throws Exception {
+			parentParsed.merge(commitId, 1, Integer::sum);
+			return source.parentModel(commitId, filePath);
+		}
+	}
+
+	private static class Tracked {
+		final History<Method> history;
+		final CountingSource source;
+
+		Tracked(History<Method> history, CountingSource source) {
+			this.history = history;
+			this.source = source;
+		}
+	}
+
+	private static Tracked forward(Repository repository, String start, String end, String path, String name, int line) throws Exception {
+		CountingSource source = new CountingSource(new MethodForwardGitSource(repository, new MethodTrackerImpl(repository, start, path, name, line)));
+		return new Tracked(new MethodForwardTrackerImpl(repository, start, end, path, name, line).track(source), source);
+	}
+
+	/**
+	 * The commit was not parsed: neither its parent's file nor its own, except the last commit of the list, whose file gives
+	 * the methods of the end nodes when the commits before it were skipped.
+	 */
+	private static void assertSkipped(CountingSource source, String commitId, boolean last) {
+		String parsed = "models " + source.parsed + ", parents " + source.parentParsed;
+		assertFalse(source.parentParsed.containsKey(commitId), commitId + " " + parsed);
+		assertTrue(source.parsed.getOrDefault(commitId, 0) <= (last ? 1 : 0), commitId + " " + parsed);
+	}
+
+	private static void assertParsed(CountingSource source, String commitId) {
+		assertTrue(source.parentParsed.containsKey(commitId), commitId + " models " + source.parsed + ", parents " + source.parentParsed);
+	}
+
+	/** The nodes of a history with their lines, and its edges with their change types. */
+	private static Set<String> graph(History<Method> history) {
+		Set<String> graph = new TreeSet<>();
+		for (Method node : history.getGraph().getNodeList())
+			graph.add("NODE " + node + " " + node.getLocation().getStartLine() + "-" + node.getLocation().getEndLine());
+		for (History.HistoryInfo<Method> info : history.getHistoryInfoList())
+			info.getChangeList().forEach(change -> graph.add("CHANGE " + info.getCommitId() + " " + change.getType().getTitle()));
+		return graph;
+	}
+
+	private static String javaClass(String className, String mAnnotation, String mBody, String nBody, boolean mFirst) {
+		String m = (mAnnotation.isEmpty() ? "" : "    " + mAnnotation + "\n") + "    void m() {\n        " + mBody + "\n    }\n";
+		String n = "    void n() {\n        " + nBody + "\n    }\n";
+		return "package p;\n\npublic class " + className + " {\n" + (mFirst ? m + "\n" + n : n + "\n" + m) + "}\n";
+	}
+
+	@Test
+	public void javaMethodThroughReorderAnnotationAndClassRename() throws Exception {
+		try (MethodTrackerSkipTest.TestRepository r = new MethodTrackerSkipTest.TestRepository(dir)) {
+			String path = "src/p/A.java";
+			String c1 = r.commit(path, javaClass("A", "", "a();", "x();", true), "introduce m and n");
+			String c2 = r.commit(path, javaClass("A", "", "a();", "y();", true), "change n");
+			String c3 = r.commit(path, javaClass("A", "", "b();", "y();", true), "change m");
+			String c4 = r.commit(path, javaClass("A", "", "b();", "z();", true), "change n");
+			String c5 = r.commit(path, javaClass("A", "", "b();", "z();", false), "move m after n");
+			String c6 = r.commit(path, javaClass("A", "", "b();", "w();", false), "change n");
+			String c7 = r.commit(path, javaClass("A", "@Deprecated", "b();", "w();", false), "annotate m");
+			String c8 = r.commit(path, javaClass("A", "@Deprecated", "b();", "v();", false), "change n");
+			String c9 = r.commit(path, javaClass("B", "@Deprecated", "b();", "v();", false), "rename the class");
+			String c10 = r.commit(path, javaClass("B", "@Deprecated", "b();", "u();", false), "change n");
+			Tracked forward = forward(r.git.getRepository(), c1, c10, path, "m", 4);
+			History<Method> backward = new MethodTrackerImpl(r.git.getRepository(), c10, path, "m", 9).track();
+
+			assertEquals(graph(backward), graph(forward.history));
+			for (String untouched : new String[] {c2, c4, c6, c8, c10})
+				assertSkipped(forward.source, untouched, untouched.equals(c10));
+			for (String touched : new String[] {c3, c5, c7, c9})
+				assertParsed(forward.source, touched);
+		}
+	}
+
+	@Test
+	public void removalThatLeavesAnAnnotationOnTheMethodIsParsed() throws Exception {
+		//junit4 a6368e40: the commit removes c but keeps its annotation, which then annotates m
+		try (MethodTrackerSkipTest.TestRepository r = new MethodTrackerSkipTest.TestRepository(dir)) {
+			String path = "src/p/A.java";
+			String c = "    @Deprecated\n    void c() {\n        x();\n    }\n\n";
+			String m = "    void m() {\n        a();\n    }\n";
+			String c1 = r.commit(path, "package p;\n\npublic class A {\n" + c + m + "}\n", "introduce c and m");
+			String c2 = r.commit(path, "package p;\n\npublic class A {\n    @Deprecated\n" + m + "}\n", "remove c");
+			Tracked forward = forward(r.git.getRepository(), c1, c2, path, "m", 9);
+			History<Method> backward = new MethodTrackerImpl(r.git.getRepository(), c2, path, "m", 5).track();
+
+			assertEquals(graph(backward), graph(forward.history));
+			assertParsed(forward.source, c2);
+		}
+	}
+
+	@Test
+	public void mergeIsParsedOnceALineageIsNotPresent() throws Exception {
+		try (MethodTrackerSkipTest.TestRepository r = new MethodTrackerSkipTest.TestRepository(dir)) {
+			String path = "src/p/A.java";
+			String c1 = r.commit(path, "/* v1 */\n\n" + javaClass("A", "", "a();", "x();", true), "introduce m and n");
+			String c2 = r.commit(path, "/* v1 */\n\n" + javaClass("A", "", "b();", "x();", true), "change m");
+			String main = r.git.getRepository().getBranch();
+			r.git.branchCreate().setName("side").call();
+			String c3 = r.commit(path, "/* v2 */\n\n" + javaClass("A", "", "b();", "x();", true), "change the header on master");
+			r.git.checkout().setName("side").call();
+			r.commit(path, "/* v1 */\n\n" + javaClass("A", "", "b();", "y();", true), "change n on side");
+			r.git.checkout().setName(main).call();
+			MergeResult merge = r.git.merge().include(r.git.getRepository().resolve("side")).setMessage("merge side").call();
+			assertTrue(merge.getMergeStatus().isSuccessful(), merge.toString());
+			String c5 = merge.getNewHead().getName();
+			Tracked forward = forward(r.git.getRepository(), c1, c5, path, "m", 6);
+			History<Method> backward = new MethodTrackerImpl(r.git.getRepository(), c5, path, "m", 6).track();
+
+			assertEquals(graph(backward), graph(forward.history));
+			//after c2 the lineage of m's first body is not present: the merge leaves m alone but is parsed
+			assertParsed(forward.source, c5);
+			assertSkipped(forward.source, c3, false);
+		}
+	}
+
+	private static String cFile(String totalBody, String otherBody) {
+		return "#include <stdio.h>\n\n/* the total */\nint total(int a, int b)\n{\n\t" + totalBody + "\n}\n\nint other(int a)\n{\n\t" + otherBody + "\n}\n";
+	}
+
+	@Test
+	public void cFunction() throws Exception {
+		try (MethodTrackerSkipTest.TestRepository r = new MethodTrackerSkipTest.TestRepository(dir)) {
+			String path = "src/total.c";
+			String c1 = r.commit(path, cFile("return a + b;", "return a;"), "introduce total and other");
+			String c2 = r.commit(path, cFile("return a + b;", "return a + 1;"), "change other");
+			String c3 = r.commit(path, cFile("return b + a;", "return a + 1;"), "change total");
+			String c4 = r.commit(path, cFile("return b + a;", "return a + 2;"), "change other");
+			Tracked forward = forward(r.git.getRepository(), c1, c4, path, "total", 4);
+			History<Method> backward = new MethodTrackerImpl(r.git.getRepository(), c4, path, "total", 4).track();
+
+			assertEquals(graph(backward), graph(forward.history));
+			assertSkipped(forward.source, c2, false);
+			assertSkipped(forward.source, c4, true);
+			assertParsed(forward.source, c3);
+		}
+	}
+}

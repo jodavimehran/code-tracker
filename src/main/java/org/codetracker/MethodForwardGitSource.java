@@ -121,6 +121,19 @@ class MethodForwardGitSource implements MethodForwardWalk.Source {
     }
 
     @Override
+    public String content(String commitId, String filePath, boolean parent) throws Exception {
+        String versionId = parent ? parentId(commitId) : commitId;
+        return "0".equals(versionId) ? null : UntouchedMethodCheck.content(repository, versionId, filePath);
+    }
+
+    @Override
+    public boolean merge(String commitId) throws Exception {
+        try (RevWalk walk = new GraftRevWalk(repository)) {
+            return walk.parseCommit(repository.resolve(commitId)).getParentCount() > 1;
+        }
+    }
+
+    @Override
     public AbstractTracker.CommitModel commitModel(String commitId) throws Exception {
         return backward.getCommitModel(commitId);
     }

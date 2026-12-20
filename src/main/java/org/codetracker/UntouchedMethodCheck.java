@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 import org.eclipse.jgit.diff.DiffAlgorithm;
 import org.eclipse.jgit.diff.Edit;
@@ -28,8 +29,8 @@ import gr.uom.java.xmi.UMLOperation;
 import gr.uom.java.xmi.UMLPackage;
 
 /**
- * Tells, from the diff of a file alone, that a commit leaves a method unchanged, so that backward tracking can skip
- * the commit without parsing it.
+ * Tells, from the diff of a file alone, that a commit leaves a method unchanged, so that backward and forward tracking
+ * can skip the commit without parsing it.
  */
 final class UntouchedMethodCheck {
     /** Lines {@code start} to {@code end} of a version of a file, counted from 1, both included. */
@@ -129,6 +130,59 @@ final class UntouchedMethodCheck {
             return null;
         List<Lines> inParent = linesInOlder(parentContent, commitContent, inCommit);
         return inParent == null ? null : new Carried(parentContent, inParent);
+    }
+
+    /**
+     * Whether forward tracking may skip a commit, keeping the method as it is without parsing: the parent's version has
+     * the method's carried lines, and the diff from the parent to the commit leaves them alone, both checked with
+     * {@link #linesInNewer}. Returns what to carry to the next commit (the commit's content and the method's lines in it),
+     * or null if the commit must be parsed.
+     */
+    static Carried skipForward(Carried carried, String parentContent, String commitContent) {
+        if (carried == null || commitContent == null || parentContent == null)
+            return null;
+        List<Lines> inParent = carried.content.equals(parentContent) ? carried.lines : linesInNewer(carried.content, parentContent, carried.lines);
+        if (inParent == null)
+            return null;
+        List<Lines> inCommit = linesInNewer(parentContent, commitContent, inParent);
+        return inCommit == null ? null : new Carried(commitContent, inCommit);
+    }
+
+    /**
+     * Whether the diff from {@code older} to {@code newer} inserts or changes a line that has one of {@code names} as a
+     * word: a commit that adds a method back (such as a revert) writes its name in its declaration. Also true for a text
+     * with a lone carriage return, whose lines the diff does not count as the parsers do.
+     */
+    static boolean writesName(String older, String newer, Set<String> names) {
+        if (hasLoneCarriageReturn(older) || hasLoneCarriageReturn(newer))
+            return true;
+        if (names.isEmpty() || older.equals(newer))
+            return false;
+        String[] newerLines = newer.split("\n", -1);
+        for (Edit edit : diff(older, newer)) {
+            for (int line = edit.getBeginB(); line < edit.getEndB(); line++) {
+                for (String name : names) {
+                    for (int at = newerLines[line].indexOf(name); at >= 0; at = newerLines[line].indexOf(name, at + 1)) {
+                        int end = at + name.length();
+                        if ((at == 0 || !Character.isJavaIdentifierPart(newerLines[line].charAt(at - 1)))
+                                && (end == newerLines[line].length() || !Character.isJavaIdentifierPart(newerLines[line].charAt(end))))
+                            return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The lines of {@code olderLines} in {@code newer}, or null if the diff touches them seen from either version: the
+     * lines found in {@code newer} must also leave {@link #linesInOlder} untouched from {@code newer} back to {@code older}.
+     * The second check catches a removal right next to the method, which seen from the older version alone is an insertion
+     * outside its lines (junit4 a6368e40: a removed method leaves its annotation on the next method).
+     */
+    static List<Lines> linesInNewer(String older, String newer, List<Lines> olderLines) {
+        List<Lines> newerLines = linesInOlder(newer, older, olderLines);
+        return newerLines == null || linesInOlder(older, newer, newerLines) == null ? null : newerLines;
     }
 
     /**
