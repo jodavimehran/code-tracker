@@ -121,7 +121,7 @@ public class MethodForwardTrackerWithLocalFilesImpl implements MethodTracker {
         if (method == null) {
             throw new CodeElementNotFoundException(filePath, changeHistory.getMethodName(), changeHistory.getMethodDeclarationLineNumber());
         }
-        return new MethodForwardWalk(source, endCommitId, changeHistory).track(method);
+        return new MethodForwardWalk(source, endCommitId, changeHistory).track(method, model);
     }
 
     static String logQuery(String commitId, String filePath, String sinceCommitId) {
@@ -190,6 +190,18 @@ public class MethodForwardTrackerWithLocalFilesImpl implements MethodTracker {
             UMLModel model = GitHistoryRefactoringMinerImpl.createModel(commitModel.fileContentsBeforeOriginal, commitModel.repositoryDirectoriesBefore);
             model.setPartial(true);
             return model;
+        }
+
+        @Override
+        public String content(String commitId, String filePath, boolean parent) throws Exception {
+            AbstractTracker.CommitModel commitModel = cached(commitId, filePath);
+            return (parent ? commitModel.fileContentsBeforeOriginal : commitModel.fileContentsCurrentOriginal).get(filePath);
+        }
+
+        /** A merge has the cache entries of its other parents, which backward's local step reads (BaseTrackerWithLocalFiles.existsInNonFirstParent). */
+        @Override
+        public boolean merge(String commitId) {
+            return new File(System.getProperty("user.dir") + "/oracle/commits", repositoryName(cloneURL) + "-" + commitId + "-parent-1.json").exists();
         }
 
         @Override

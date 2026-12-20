@@ -41,6 +41,6 @@ public class MethodForwardTrackerImpl implements MethodTracker {
         if (method == null) {
             throw new CodeElementNotFoundException(filePath, changeHistory.getMethodName(), changeHistory.getMethodDeclarationLineNumber());
         }
-        return new MethodForwardWalk(source, end, changeHistory).track(method);
+        return new MethodForwardWalk(source, end, changeHistory).track(method, model);
     }
 }
