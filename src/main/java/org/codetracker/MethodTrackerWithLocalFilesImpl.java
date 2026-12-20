@@ -20,6 +20,9 @@ import java.util.stream.Collectors;
 
 public class MethodTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles implements MethodTracker {
     private final MethodTrackerChangeHistory changeHistory;
+    //the parent's model and content that the last backward step read, for what the loop carries after the step
+    private UMLModel lastLeftModel;
+    private String lastLeftContent;
 
     public MethodTrackerWithLocalFilesImpl(String cloneURL, String startCommitId, String filePath, String methodName, int methodDeclarationLineNumber) {
         super(cloneURL, startCommitId, filePath);
@@ -72,16 +75,31 @@ public class MethodTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles i
             }
             if (analysedCommits.containsAll(commits))
                 break;
+            //the method's lines in the last version read, so that the commits that do not touch them are not parsed
+            UntouchedMethodCheck.Carried carried = null;
             for (String commitId : commits) {
                 if (analysedCommits.contains(commitId))
                     continue;
                 //System.out.println("processing " + commitId);
                 analysedCommits.add(commitId);
                 
+                if (carried != null) {
+                    CommitModel lightCommitModel = getLightCommitModel(commitId, currentMethodFilePath);
+                    UntouchedMethodCheck.Carried skipped = "0".equals(lightCommitModel.parentCommitId) ? null : UntouchedMethodCheck.skip(carried,
+                            lightCommitModel.fileContentsCurrentOriginal.get(currentMethodFilePath), lightCommitModel.fileContentsBeforeOriginal.get(currentMethodFilePath));
+                    if (skipped != null) {
+                        //NO CHANGE, as backwardStep would find it
+                        historyReport.analysedCommitsPlusPlus();
+                        historyReport.step2PlusPlus();
+                        carried = skipped;
+                        continue;
+                    }
+                }
                 MethodBackwardStep step = backwardStep(changeHistory, currentMethod, currentMethodFilePath, commitId, historyReport);
                 if (step.stops())
                     break;
                 currentMethod = step.getCurrent();
+                carried = UntouchedMethodCheck.carryAfter(step, currentMethodFilePath, carried, lastLeftModel, lastLeftContent);
             }
         }
         return new HistoryImpl<>(changeHistory.get().getCompleteGraph(), historyReport);
@@ -99,6 +117,8 @@ public class MethodTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles i
 
         UMLModel leftModel = GitHistoryRefactoringMinerImpl.createModel(lightCommitModel.fileContentsBeforeOriginal, lightCommitModel.repositoryDirectoriesBefore);
         leftModel.setPartial(true);
+        lastLeftModel = leftModel;
+        lastLeftContent = lightCommitModel.fileContentsBeforeOriginal.get(currentMethodFilePath);
         UMLModel rightModel = GitHistoryRefactoringMinerImpl.createModel(lightCommitModel.fileContentsCurrentOriginal, lightCommitModel.repositoryDirectoriesCurrent);
         rightModel.setPartial(true);
         Method rightMethod = getMethod(rightModel, currentVersion, currentMethod::equalIdentifierIgnoringVersion);

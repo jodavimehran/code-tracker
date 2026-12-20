@@ -1,0 +1,243 @@
+package org.codetracker;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+import org.eclipse.jgit.diff.DiffAlgorithm;
+import org.eclipse.jgit.diff.Edit;
+import org.eclipse.jgit.diff.EditList;
+import org.eclipse.jgit.diff.RawText;
+import org.eclipse.jgit.diff.RawTextComparator;
+import org.codetracker.element.Method;
+import org.codetracker.util.GraftRevWalk;
+import org.eclipse.jgit.lib.Repository;
+import org.eclipse.jgit.revwalk.RevCommit;
+import org.eclipse.jgit.revwalk.RevWalk;
+import org.eclipse.jgit.treewalk.TreeWalk;
+
+import gr.uom.java.xmi.UMLAttribute;
+import gr.uom.java.xmi.UMLClass;
+import gr.uom.java.xmi.UMLComment;
+import gr.uom.java.xmi.UMLEnumConstant;
+import gr.uom.java.xmi.UMLModel;
+import gr.uom.java.xmi.UMLOperation;
+import gr.uom.java.xmi.UMLPackage;
+
+/**
+ * Tells, from the diff of a file alone, that a commit leaves a method unchanged, so that backward tracking can skip
+ * the commit without parsing it.
+ */
+final class UntouchedMethodCheck {
+    /** Lines {@code start} to {@code end} of a version of a file, counted from 1, both included. */
+    static final class Lines {
+        final int start;
+        final int end;
+
+        Lines(int start, int end) {
+            this.start = start;
+            this.end = end;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof Lines && ((Lines) o).start == start && ((Lines) o).end == end;
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(start, end);
+        }
+
+        @Override
+        public String toString() {
+            return start + "-" + end;
+        }
+    }
+
+    /** The content of a version of the tracked method's file, and the method's lines in it. */
+    static final class Carried {
+        final String content;
+        final List<Lines> lines;
+
+        Carried(String content, List<Lines> lines) {
+            this.content = content;
+            this.lines = lines;
+        }
+    }
+
+    private UntouchedMethodCheck() {
+    }
+
+    /**
+     * What backward tracking carries to the commits after a step that parsed the method's file in {@code model}, with
+     * {@code content} as its content: null if no commit may be skipped for {@code method} (see {@link #linesOf}).
+     */
+    static Carried carry(Method method, UMLModel model, String content) {
+        if (content == null)
+            return null;
+        List<Lines> lines = linesOf(method, model);
+        return lines == null ? null : new Carried(content, lines);
+    }
+
+    /**
+     * What backward tracking carries after a step that goes on: the method's lines in the parent the step read (after a
+     * NO CHANGE or a body or documentation change, which do not diff the models), the same as before when the method is
+     * not in the commit or comes from a non-first parent, and nothing otherwise. {@code leftModel} and {@code leftContent}
+     * are the parent's model and file content that the step read.
+     */
+    static Carried carryAfter(MethodBackwardStep step, String filePath, Carried carried, UMLModel leftModel, String leftContent) {
+        switch (step.getKind()) {
+            case NO_CHANGE:
+            case BODY_OR_DOCUMENTATION_CHANGE:
+                Method leftMethod = step.getLeftMethods().size() == 1 ? step.getLeftMethods().iterator().next() : null;
+                if (leftMethod == null || leftModel == null || !leftMethod.getFilePath().equals(filePath))
+                    return null;
+                return carry(leftMethod, leftModel, leftContent);
+            case ABSENT:
+            case IN_NON_FIRST_PARENT:
+                return carried;
+            default:
+                return null;
+        }
+    }
+
+    /** The content of {@code filePath} in {@code commitId}, read as RefactoringMiner reads it, or null if the commit has no such file. */
+    static String content(Repository repository, String commitId, String filePath) throws IOException {
+        try (RevWalk walk = new GraftRevWalk(repository)) {
+            RevCommit commit = walk.parseCommit(repository.resolve(commitId));
+            try (TreeWalk treeWalk = TreeWalk.forPath(repository, filePath, commit.getTree())) {
+                return treeWalk == null ? null : new String(repository.open(treeWalk.getObjectId(0)).getBytes(), StandardCharsets.UTF_8);
+            }
+        }
+    }
+
+    /**
+     * Whether backward tracking may skip a commit, recording it as a NO CHANGE without parsing: the commit's version
+     * has the method's carried lines (the diff from the commit's content to the carried content leaves them alone), and
+     * the diff from the commit's first parent to the commit leaves them alone too. Returns what to carry to the next
+     * commit (the parent's content and the method's lines in it), or null if the commit must be parsed.
+     */
+    static Carried skip(Carried carried, String commitContent, String parentContent) {
+        if (carried == null || commitContent == null || parentContent == null)
+            return null;
+        List<Lines> inCommit = carried.content.equals(commitContent) ? carried.lines : linesInOlder(commitContent, carried.content, carried.lines);
+        if (inCommit == null)
+            return null;
+        List<Lines> inParent = linesInOlder(parentContent, commitContent, inCommit);
+        return inParent == null ? null : new Carried(parentContent, inParent);
+    }
+
+    /**
+     * The lines of {@code newerLines} in {@code older}, or null if the diff from {@code older} to {@code newer} touches
+     * any of them: an edit changes or inserts one of the lines, or removes lines between two of them, right before the
+     * first or right after the last of them (lines that the older version had there, such as an annotation or a comment
+     * of the method). Also null for no lines, and for a text with a lone carriage return, which the parsers count as the
+     * end of a line and the diff does not.
+     */
+    static List<Lines> linesInOlder(String older, String newer, List<Lines> newerLines) {
+        if (newerLines.isEmpty() || hasLoneCarriageReturn(older) || hasLoneCarriageReturn(newer))
+            return null;
+        EditList edits = older.equals(newer) ? new EditList() : diff(older, newer);
+        List<Lines> olderLines = new ArrayList<>(newerLines.size());
+        for (Lines lines : newerLines) {
+            //edits count lines from 0, and their ends are excluded
+            int from = lines.start - 1, to = lines.end;
+            int shift = 0;
+            for (Edit edit : edits) {
+                if (edit.getBeginB() < edit.getEndB() ? edit.getBeginB() < to && edit.getEndB() > from : edit.getBeginB() >= from && edit.getBeginB() <= to)
+                    return null;
+                if (edit.getEndB() <= from)
+                    shift += edit.getLengthA() - edit.getLengthB();
+            }
+            olderLines.add(new Lines(lines.start + shift, lines.end + shift));
+        }
+        return olderLines;
+    }
+
+    /**
+     * The lines that the identity of {@code method} depends on, in the version of {@code model}: the method's lines,
+     * with its comments and javadoc, the package declaration and, for each class that encloses the method, its lines
+     * before its first member. Null when no commit may be skipped for the method: a method without a body (its parse
+     * may not locate it whole, RefactoringMiner #1273), a method of an anonymous class, and a file in a language other
+     * than Java and C, whose identities may depend on lines that this check does not know (such as namespaces).
+     */
+    static List<Lines> linesOf(Method method, UMLModel model) {
+        if (!(method.getUmlOperation() instanceof UMLOperation))
+            return null;
+        UMLOperation operation = (UMLOperation) method.getUmlOperation();
+        String filePath = operation.getLocationInfo().getFilePath();
+        if (!(filePath.endsWith(".java") || filePath.endsWith(".c")) || operation.getBody() == null)
+            return null;
+        UMLClass owner = null;
+        for (UMLClass clazz : model.getClassList())
+            if (clazz.getOperations().contains(operation))
+                owner = clazz;
+        if (owner == null)
+            return null;
+        List<Lines> lines = new ArrayList<>();
+        lines.add(new Lines(firstLine(operation), operation.getLocationInfo().getEndLine()));
+        for (UMLClass clazz : model.getClassList()) {
+            if (!clazz.getLocationInfo().getFilePath().equals(filePath) || !(clazz == owner || owner.getName().startsWith(clazz.getName() + ".")))
+                continue;
+            //an inner class has no package declaration of its own: its top-level class has it
+            Optional<UMLPackage> packageDeclaration = clazz.getPackageDeclaration();
+            if (packageDeclaration.isPresent()) {
+                Lines declaration = new Lines(packageDeclaration.get().getLocationInfo().getStartLine(), packageDeclaration.get().getLocationInfo().getEndLine());
+                if (!lines.contains(declaration))
+                    lines.add(declaration);
+            }
+            if (!clazz.isModule())
+                lines.add(declaration(clazz, model));
+        }
+        return lines;
+    }
+
+    private static int firstLine(UMLOperation operation) {
+        int start = operation.getLocationInfo().getStartLine();
+        for (UMLComment comment : operation.getComments())
+            start = Math.min(start, comment.getLocationInfo().getStartLine());
+        if (operation.getJavadoc() != null)
+            start = Math.min(start, operation.getJavadoc().getLocationInfo().getStartLine());
+        return start;
+    }
+
+    /** The lines of a class before its first member (operation, attribute, enum constant or inner class); the whole class if it has none. */
+    private static Lines declaration(UMLClass clazz, UMLModel model) {
+        int start = clazz.getLocationInfo().getStartLine();
+        int firstMember = clazz.getLocationInfo().getEndLine() + 1;
+        for (UMLOperation operation : clazz.getOperations())
+            firstMember = Math.min(firstMember, firstLine(operation));
+        for (UMLAttribute attribute : clazz.getAttributes())
+            firstMember = Math.min(firstMember, firstLine(attribute));
+        for (UMLEnumConstant constant : clazz.getEnumConstants())
+            firstMember = Math.min(firstMember, firstLine(constant));
+        for (UMLClass inner : model.getClassList())
+            if (inner.getName().startsWith(clazz.getName() + ".") && inner.getLocationInfo().getFilePath().equals(clazz.getLocationInfo().getFilePath()))
+                firstMember = Math.min(firstMember, inner.getLocationInfo().getStartLine());
+        return new Lines(start, Math.max(start, firstMember - 1));
+    }
+
+    private static int firstLine(UMLAttribute attribute) {
+        int start = attribute.getLocationInfo().getStartLine();
+        if (attribute.getJavadoc() != null)
+            start = Math.min(start, attribute.getJavadoc().getLocationInfo().getStartLine());
+        return start;
+    }
+
+    private static boolean hasLoneCarriageReturn(String text) {
+        for (int i = text.indexOf('\r'); i >= 0; i = text.indexOf('\r', i + 1))
+            if (i + 1 == text.length() || text.charAt(i + 1) != '\n')
+                return true;
+        return false;
+    }
+
+    private static EditList diff(String older, String newer) {
+        RawText a = new RawText(older.getBytes(StandardCharsets.UTF_8));
+        RawText b = new RawText(newer.getBytes(StandardCharsets.UTF_8));
+        return DiffAlgorithm.getAlgorithm(DiffAlgorithm.SupportedAlgorithm.MYERS).diff(RawTextComparator.DEFAULT, a, b);
+    }
+}
