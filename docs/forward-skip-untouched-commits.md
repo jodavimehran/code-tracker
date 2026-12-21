@@ -33,7 +33,8 @@ Non-goals: the successor search, the replayed backward steps, `exactLineageInFil
 
 ## 4. Behaviour
 At a chase commit `c` with first parent `p`, for file `f`:
-- **Skip** when (a) every present lineage has carried lines and they map, both ways, from their carried version to `p` and from `p` to `c` without being touched, and (b) `c` is not a merge or no lineage is not present. Then every lineage is kept as it is, with its carried lines moved to `c`; nothing is parsed.
+- **Skip** when (a) every present lineage has carried lines and they map, both ways, from their carried version to `p` and from `p` to `c` without being touched, ~~and (b) `c` is not a merge or no lineage is not present~~ (b) the same holds for every watched method, and (c) the diff writes no name of a lineage that is not present. Then every lineage is kept as it is, with its carried lines moved to `c`; nothing is parsed. (Revised by section 9: the merge condition was replaced by (b) and (c).)
+- **Watched methods**: after each parse, the other methods of the commit's file named as a lineage that is not present (anonymous classes' methods and initializers included, as `AbstractTracker.getMethod` looks them up); one that the check cannot follow (no body, other language) makes every commit parsed until the next parse.
 - Otherwise parse as today; then every present lineage gets its lines from its method in the commit's model (`linesOf`), with the commit's content; a lineage without lines (other language, anonymous class, no body, lone CR) makes every commit of the file parsed until it changes.
 - **Both ways**: lines mapped from the older to the newer text must also pass the backward rule from the newer to the older text (catches an annotation that a removal leaves on the method).
 - **End node**: taken from the model of the end commit, by the lineage's identity, when the lineage's method object was carried by a skip; otherwise as today.
@@ -46,9 +47,10 @@ Example: linux `raw_spin_rq_lock_nested` forward: a commit of `kernel/sched/core
 3. The 11 Linux functions forward (online): the same graphs as the baseline on `master`; times measured (function 03 if the machine's memory allows).
 4. Unit tests for the both-ways rule (including the `a6368e40` text case).
 5. An online integration test on a generated repository (Java: reorder, annotation left by a removal, class rename; C function; a merge with a not-present lineage): the history equals backward's and the untouched commits are not parsed.
+6. (Section 9) A merge that leaves every followed and watched method alone and writes no name of a not-present lineage is skipped; a commit that turns a watched method into a not-present lineage's method is parsed, and the history then equals backward's (and `master`'s).
 
 ## 6. Impact on shared code
-None of the shared classes listed in `AGENTS.md`. Changed: `MethodForwardWalk` (its `Source` interface gets two methods: a file's content and whether a commit is a merge), `MethodForwardGitSource`, `MethodForwardTrackerWithLocalFilesImpl`, `UntouchedMethodCheck`.
+None of the shared classes listed in `AGENTS.md`. Changed: `MethodForwardWalk` (its `Source` interface gets one method, a file's content; the merge method of the first version was removed in section 9), `MethodForwardGitSource`, `MethodForwardTrackerWithLocalFilesImpl`, `MethodForwardTrackerImpl`, `UntouchedMethodCheck`.
 
 ## 7. Plan
 0. **Baselines** on `master`: the 199 forward oracle histories (local; graphs and report counters, time) and the 11 Linux functions forward (online; graphs, times). Scratch drivers, not committed.
@@ -93,6 +95,49 @@ Checks:
 | 09 `srcu_readers_active` | 58 s | 24 s |
 | 10 `kmsg_writev` | 178 s | 76 s |
 | 11 `symbol_put_addr` | 298 s | 98 s |
-| **all** | **1,936 s** | **609 s** |
+| **all** | **1,936 s** | **709 s** |
 
-- NOT VERIFIED yet (criterion 1): `mvn test` was running when this was committed; its result is reported on the pull request.
+Correction (2026-12-20): the total of this column was first written as 609 s, a summing error; the per-function times are unchanged.
+
+- VERIFIED (criterion 1): `mvn test` on `9ae13d4c932`: 3,748 tests, 0 failures, 0 errors, 63 skipped (the classes `@Disabled` on `master`).
+
+## 9. Merges no longer parsed by rule; watched methods (2026-12-20)
+
+### Why
+A profile of the online forward walk (functions 03 and 07, one run each) showed that forward parsed 117 and 51 commits, of which 112 and 49 were merges, against 14 and 11 commits parsed by backward: once a lineage was not present, every merge was parsed (behaviour (b) of the first version), on Linux nearly every commit of a file's list.
+
+### The rule, and the defect it fixes
+A lineage that is not present comes back only at a commit whose own version has its method (the chase's BROUGHT BY THE COMMIT branch); a merge is no different from another commit there. The first version's other guard, that the diff writes no name of such a lineage, is not enough: a commit can turn another method with the same name into that method by changing only its body. New test `commitThatGivesBackTheMethodOfALineageNotPresentIsParsed`: `m(){a();}` is renamed to `k`, an unrelated `m(){b();}` is added, a side branch changes its body to `a();`, and the branches are merged.
+- `master` (everything parsed) and backward from `k`: one history, `m` at c1 renamed to `k`. VERIFIED (a scratch test on `origin/master` `a44207549b8`).
+- The first version (`9ae13d4c932`) skipped the side commit (no name written), then parsed the merge, where backward's step follows the side parent, and gave an extra end node `m` at the merge. VERIFIED (graph assertion run on `9ae13d4c932`).
+- Without watched methods (only the merge condition removed), the side commit is skipped. VERIFIED (the test failed at `assertParsed(side)`).
+
+So the rule is now: after each parse, the chase also carries the lines of the **watched methods**, the methods of the file whose name is that of a lineage that is not present and whose identity is not a present lineage's (compared by identity: RefactoringMiner's `UMLOperation.equals` leaves out the body). A commit is skipped only if it leaves the present lineages' and the watched methods' lines alone (both ways) and writes no such name. A method with that identity can then only appear by changing a watched method's lines or by writing the name. `Source.merge` is removed from both sources.
+
+The backward skip (#233) follows one method that is always present, and has no lineage that is not present: this defect cannot arise there.
+
+### Verification (final code)
+- VERIFIED: `MethodForwardSkipTest` 5/5. `mergeThatLeavesTheMethodsAloneIsSkipped` (the former merge test, now expecting the skip) failed on `9ae13d4c932`; the new test failed on `9ae13d4c932` and without watched methods. `UntouchedMethodCheckTest` 38/38, `MethodForwardRenamedFileTest` 1/1.
+- VERIFIED: the 199 forward oracle histories (local): graphs and report counters identical to the baseline on `master`; 480 s.
+- VERIFIED: the 11 Linux functions forward (online, one per JVM, `-Xmx11g`): graphs and report counters identical to the baseline on `master`.
+
+| Function | `master` | first version | final | backward (with #233) |
+|---|---|---|---|---|
+| 01 | 431 s | 217 s | 161 s | 28 s |
+| 02 | 40 s | 16 s | 14 s | 4.5 s |
+| 03 | 359 s | 84 s | 25 s | 12.5 s |
+| 04 | 12 s | 11 s | 5 s | 2.9 s |
+| 05 | 67 s | 48 s | 43 s | 7.2 s |
+| 06 | 172 s | 60 s | 58 s | 12.0 s |
+| 07 | 311 s | 66 s | 36 s | 12.5 s |
+| 08 | 10 s | 8 s | 7.5 s | 4.3 s |
+| 09 | 58 s | 24 s | 20 s | 6.2 s |
+| 10 | 178 s | 76 s | 59 s | 15.6 s |
+| 11 | 298 s | 98 s | 84 s | 9.7 s |
+| **all** | **1,936 s** | **709 s** | **514 s** | **116 s** |
+
+One run each; run-to-run variation not measured (an earlier run of the same rule, before the identity comparison, took 488 s).
+
+### What is left (not in this change)
+With merges no longer parsed by rule, parsing is a small part of forward's time on Linux. A profile of the option 1 prototype (before the identity comparison; one run): the file's commit list (`log`, which computes the ancestry path between the start and the end commit over every commit of the repository) takes 8 s in 03, 18 s in 07 and 28 s in 11; the commit models of the successor search take 83 s in 01 (13 commits) and 27 s in 11 (3 commits); backward steps take 31 s in 01. These are options 2 and 3 of the investigation, not changed here.
+- VERIFIED: `mvn test` on the final code: 3,749 tests, 0 failures, 0 errors, 63 skipped (the classes `@Disabled` on `master`); `MethodForwardOracleTest` 199/199.

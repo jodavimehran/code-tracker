@@ -1,8 +1,11 @@
 package org.codetracker;
 
 import gr.uom.java.xmi.LocationInfo;
+import gr.uom.java.xmi.UMLAnonymousClass;
+import gr.uom.java.xmi.UMLClass;
 import gr.uom.java.xmi.UMLModel;
 import gr.uom.java.xmi.UMLOperation;
+import gr.uom.java.xmi.VariableDeclarationContainer;
 import gr.uom.java.xmi.decomposition.UMLOperationBodyMapper;
 import gr.uom.java.xmi.diff.CodeRange;
 import gr.uom.java.xmi.diff.MoveSourceFolderRefactoring;
@@ -60,9 +63,6 @@ final class MethodForwardWalk {
 
         /** The content of the file at the commit, or at its first parent; null when that version does not have the file. */
         String content(String commitId, String filePath, boolean parent) throws Exception;
-
-        /** Whether the commit is a merge whose other parents backward's step may follow. */
-        boolean merge(String commitId) throws Exception;
 
         AbstractTracker.CommitModel commitModel(String commitId) throws Exception;
 
@@ -168,6 +168,9 @@ final class MethodForwardWalk {
             this.report = report;
         }
     }
+
+    /** The prefix of the keys under which the chase carries the lines of watched methods, which no lineage key has. */
+    private static final String WATCHED = "\u0000watched ";
 
     /** The lineages of one file after its list: those still in the file, and those that left it at a commit. */
     private static final class Chase {
@@ -356,38 +359,44 @@ final class MethodForwardWalk {
     }
 
     /**
-     * What the chase carries to the next commit when it may skip the commit without parsing: the diff of the file leaves every
-     * present lineage's method alone (both ways, {@link UntouchedMethodCheck#skipForward}), and no lineage that is not present
-     * may come back, as it can only at a merge whose other parent backward's step follows, or where the commit writes its name
-     * (a method added back). Null if the commit must be parsed.
+     * What the chase carries to the next commit when it may skip the commit without parsing: the diff of the file leaves alone
+     * every present lineage's method and every watched method (both ways, {@link UntouchedMethodCheck#skipForward}), and writes
+     * no name of a lineage that is not present. Such a lineage comes back only where the commit has its method (backward's step
+     * then follows it, for example into the other parent of a merge), which the commit can give only by changing the lines of a
+     * method with its name, watched since the last parsed commit, or by writing its name. Null if the commit must be parsed.
      */
     private Map<String, UntouchedMethodCheck.Carried> skip(Chase chase, Map<String, UntouchedMethodCheck.Carried> carried, String commitId, String filePath) throws Exception {
-        Set<String> notPresentNames = new HashSet<>();
-        for (Lineage lineage : chase.inFile.values()) {
-            if (!lineage.present)
-                notPresentNames.add(lineage.method.getUmlOperation().getName());
-            else if (!carried.containsKey(lineage.key()))
+        for (Lineage lineage : chase.inFile.values())
+            if (lineage.present && !carried.containsKey(lineage.key()))
                 return null;
-        }
-        if (!notPresentNames.isEmpty() && source.merge(commitId))
-            return null;
+        Set<String> notPresentNames = notPresentNames(chase.inFile);
         String commitContent = source.content(commitId, filePath, false);
         String parentContent = source.content(commitId, filePath, true);
         if (commitContent == null || parentContent == null || UntouchedMethodCheck.writesName(parentContent, commitContent, notPresentNames))
             return null;
         Map<String, UntouchedMethodCheck.Carried> skipped = new HashMap<>();
-        for (Lineage lineage : chase.inFile.values()) {
-            if (!lineage.present)
-                continue;
-            UntouchedMethodCheck.Carried next = UntouchedMethodCheck.skipForward(carried.get(lineage.key()), parentContent, commitContent);
+        for (Map.Entry<String, UntouchedMethodCheck.Carried> lines : carried.entrySet()) {
+            UntouchedMethodCheck.Carried next = lines.getValue() == null ? null : UntouchedMethodCheck.skipForward(lines.getValue(), parentContent, commitContent);
             if (next == null)
                 return null;
-            skipped.put(lineage.key(), next);
+            skipped.put(lines.getKey(), next);
         }
         return skipped;
     }
 
-    /** The lines of the present lineages' methods in the commit just stepped, for those that the check can follow. */
+    private static Set<String> notPresentNames(Map<String, Lineage> lineages) {
+        Set<String> names = new HashSet<>();
+        for (Lineage lineage : lineages.values())
+            if (!lineage.present)
+                names.add(lineage.method.getUmlOperation().getName());
+        return names;
+    }
+
+    /**
+     * The lines of the present lineages' methods in the commit just stepped, for those that the check can follow, and of the
+     * watched methods: the other methods named as a lineage that is not present, under keys of their own. A watched method
+     * that the check cannot follow is carried as null, so that no commit is skipped until the next parse.
+     */
     private Map<String, UntouchedMethodCheck.Carried> carry(Map<String, Lineage> lineages, UMLModel rightModel, String commitId, String filePath) throws Exception {
         Map<String, UntouchedMethodCheck.Carried> carried = new HashMap<>();
         String content = null;
@@ -399,6 +408,29 @@ final class MethodForwardWalk {
             UntouchedMethodCheck.Carried lines = UntouchedMethodCheck.carry(lineage.method, rightModel, content);
             if (lines != null)
                 carried.put(lineage.key(), lines);
+        }
+        Set<String> notPresentNames = notPresentNames(lineages);
+        if (notPresentNames.isEmpty())
+            return carried;
+        //the containers that AbstractTracker.getMethod looks up
+        List<VariableDeclarationContainer> containers = new ArrayList<>();
+        for (UMLClass clazz : rightModel.getClassList()) {
+            for (UMLAnonymousClass anonymousClass : clazz.getAnonymousClassList())
+                containers.addAll(anonymousClass.getOperations());
+            containers.addAll(clazz.getOperations());
+            containers.addAll(clazz.getInitializers());
+        }
+        if (content == null)
+            content = source.content(commitId, filePath, false);
+        Version version = source.version(commitId);
+        for (VariableDeclarationContainer container : containers) {
+            if (!notPresentNames.contains(container.getName()))
+                continue;
+            //by identity, not by the operations' equality, which leaves out the body (a C function's variants may share a signature)
+            Method method = Method.of(container, version);
+            Lineage lineage = lineages.get(Lineage.key(method));
+            if (lineage == null || !lineage.present)
+                carried.put(WATCHED + carried.size(), UntouchedMethodCheck.carry(method, rightModel, content));
         }
         return carried;
     }

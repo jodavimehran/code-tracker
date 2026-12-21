@@ -198,12 +198,6 @@ public class MethodForwardTrackerWithLocalFilesImpl implements MethodTracker {
             return (parent ? commitModel.fileContentsBeforeOriginal : commitModel.fileContentsCurrentOriginal).get(filePath);
         }
 
-        /** A merge has the cache entries of its other parents, which backward's local step reads (BaseTrackerWithLocalFiles.existsInNonFirstParent). */
-        @Override
-        public boolean merge(String commitId) {
-            return new File(System.getProperty("user.dir") + "/oracle/commits", repositoryName(cloneURL) + "-" + commitId + "-parent-1.json").exists();
-        }
-
         @Override
         public AbstractTracker.CommitModel commitModel(String commitId) throws Exception {
             cached(commitId, filePath);
