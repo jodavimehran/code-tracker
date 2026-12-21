@@ -472,6 +472,9 @@ final class MethodForwardWalk {
         List<Method> verified = verify(leftMethod, commitId, inFile);
         if (!verified.isEmpty())
             return verified;
+        //A MERGE WHOSE NON-FIRST PARENT HAS THE METHOD OF THE FILE, before the commit model, which a merge can make huge (linux 53a2ebaa)
+        if (inNonFirstParent(inFile, commitId))
+            return Collections.emptyList();
         //THE SAME SIGNATURE IN A FILE THE COMMIT ADDS: the method moved, while its old file may get a lookalike (junit4 078e45b)
         AbstractTracker.CommitModel commitModel = source.commitModel(commitId);
         String name = leftMethod.getUmlOperation().getName();
@@ -489,7 +492,6 @@ final class MethodForwardWalk {
         UMLModel freshLeft = source.parentModel(commitId, filePath);
         UMLModel freshRight = source.model(commitId, filePath);
         List<Method> proposedInFile = proposed(leftMethod, freshLeft.diff(freshRight), freshRight, version);
-        inFile.addAll(proposedInFile);
         verified = verify(leftMethod, commitId, proposedInFile);
         if (!verified.isEmpty())
             return verified;
@@ -501,14 +503,21 @@ final class MethodForwardWalk {
         verified = verify(leftMethod, commitId, renamedModule(leftMethod, commitModel, commitId, version));
         if (!verified.isEmpty())
             return verified;
-        //A MERGE WHOSE NON-FIRST PARENT HAS THE METHOD OF THE FILE: backward follows that parent, so the lineage of the first parent ends here
-        for (Method method : inFile)
-            if (step(method, commitId).getKind() == MethodBackwardStep.Kind.IN_NON_FIRST_PARENT)
-                return Collections.emptyList();
+        //A MERGE WHOSE NON-FIRST PARENT HAS A METHOD THE DIFF OF THE FILE PROPOSES
+        if (inNonFirstParent(proposedInFile, commitId))
+            return Collections.emptyList();
         //THE DIFF OF THE COMMIT, keeping the classes of the file the method's file became, as backward keeps those of the method's file
         String rightFilePath = commitModel.renamedFilesHint.getOrDefault(filePath, filePath);
         Pair<UMLModel, UMLModel> modelPair = AbstractTracker.getUMLModelPair(commitModel, rightFilePath, fileName -> true, false);
         return verify(leftMethod, commitId, proposed(leftMethod, modelPair.getLeft().diff(modelPair.getRight()), modelPair.getRight(), version));
+    }
+
+    /** Whether backward's step from one of the methods follows a non-first parent of the merge: the lineage of the first parent then ends here. */
+    private boolean inNonFirstParent(List<Method> methods, String commitId) throws Exception {
+        for (Method method : methods)
+            if (step(method, commitId).getKind() == MethodBackwardStep.Kind.IN_NON_FIRST_PARENT)
+                return true;
+        return false;
     }
 
     /** Keeps the candidates whose backward step leads to the method of the parent. */
