@@ -16,7 +16,6 @@ public class MethodForwardTrackerImpl implements MethodTracker {
     private final String endCommitId;
     private final String filePath;
     private final MethodTrackerChangeHistory changeHistory;
-    private final MethodTrackerImpl backward;
 
     public MethodForwardTrackerImpl(Repository repository, String startCommitId, String endCommitId, String filePath, String methodName, int methodDeclarationLineNumber) {
         this.repository = repository;
@@ -24,12 +23,11 @@ public class MethodForwardTrackerImpl implements MethodTracker {
         this.endCommitId = endCommitId;
         this.filePath = filePath;
         this.changeHistory = new MethodTrackerChangeHistory(methodName, methodDeclarationLineNumber);
-        this.backward = new MethodTrackerImpl(repository, startCommitId, filePath, methodName, methodDeclarationLineNumber);
     }
 
     @Override
     public History<Method> track() throws Exception {
-        return track(new MethodForwardGitSource(repository, backward));
+        return track(new MethodForwardGitSource(repository, startCommitId, filePath, changeHistory.getMethodName(), changeHistory.getMethodDeclarationLineNumber()));
     }
 
     /** Tracks with the given source, for example one that records what the walk reads. */
