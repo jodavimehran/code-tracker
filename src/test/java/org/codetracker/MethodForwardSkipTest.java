@@ -43,7 +43,6 @@ public class MethodForwardSkipTest {
 		public String parentId(String commitId) throws Exception { return source.parentId(commitId); }
 		public Version version(String commitId) throws Exception { return source.version(commitId); }
 		public String content(String commitId, String filePath, boolean parent) throws Exception { return source.content(commitId, filePath, parent); }
-		public boolean merge(String commitId) throws Exception { return source.merge(commitId); }
 		public AbstractTracker.CommitModel commitModel(String commitId) throws Exception { return source.commitModel(commitId); }
 		public MethodBackwardStep backwardStep(MethodTrackerChangeHistory changeHistory, Method method, String commitId, HistoryImpl.HistoryReportImpl historyReport) throws Exception {
 			return source.backwardStep(changeHistory, method, commitId, historyReport);
@@ -148,7 +147,7 @@ public class MethodForwardSkipTest {
 	}
 
 	@Test
-	public void mergeIsParsedOnceALineageIsNotPresent() throws Exception {
+	public void mergeThatLeavesTheMethodsAloneIsSkipped() throws Exception {
 		try (MethodTrackerSkipTest.TestRepository r = new MethodTrackerSkipTest.TestRepository(dir)) {
 			String path = "src/p/A.java";
 			String c1 = r.commit(path, "/* v1 */\n\n" + javaClass("A", "", "a();", "x();", true), "introduce m and n");
@@ -166,9 +165,43 @@ public class MethodForwardSkipTest {
 			History<Method> backward = new MethodTrackerImpl(r.git.getRepository(), c5, path, "m", 6).track();
 
 			assertEquals(graph(backward), graph(forward.history));
-			//after c2 the lineage of m's first body is not present: the merge leaves m alone but is parsed
-			assertParsed(forward.source, c5);
+			//after c2 the lineage of m's first body is not present, and the merge neither touches m nor writes its name
 			assertSkipped(forward.source, c3, false);
+			assertSkipped(forward.source, c5, true);
+		}
+	}
+
+	private static String javaClass(String... methods) {
+		return "package p;\n\npublic class A {\n" + String.join("\n", methods) + "}\n";
+	}
+
+	private static String method(String name, String body) {
+		return "    void " + name + "() {\n        " + body + "\n    }\n";
+	}
+
+	@Test
+	public void commitThatGivesBackTheMethodOfALineageNotPresentIsParsed() throws Exception {
+		try (MethodTrackerSkipTest.TestRepository r = new MethodTrackerSkipTest.TestRepository(dir)) {
+			String path = "src/p/A.java";
+			String c1 = r.commit(path, javaClass(method("m", "a();"), method("n", "x();")), "introduce m and n");
+			r.commit(path, javaClass(method("k", "a();"), method("n", "x();")), "rename m to k");
+			r.commit(path, javaClass(method("k", "a();"), method("n", "x();"), method("m", "b();")), "add another m");
+			String main = r.git.getRepository().getBranch();
+			r.git.branchCreate().setName("side").call();
+			r.commit(path, javaClass(method("k", "a();"), method("n", "y();"), method("m", "b();")), "change n on master");
+			r.git.checkout().setName("side").call();
+			String side = r.commit(path, javaClass(method("k", "a();"), method("n", "x();"), method("m", "a();")), "give the other m the first body of m on side");
+			r.git.checkout().setName(main).call();
+			MergeResult merge = r.git.merge().include(r.git.getRepository().resolve("side")).setMessage("merge side").call();
+			assertTrue(merge.getMergeStatus().isSuccessful(), merge.toString());
+			String c6 = merge.getNewHead().getName();
+			Tracked forward = forward(r.git.getRepository(), c1, c6, path, "m", 4);
+			History<Method> backward = new MethodTrackerImpl(r.git.getRepository(), c6, path, "k", 4).track();
+
+			//the side commit writes no name, but it changes the other m into the first m, whose lineage backward's step ends there
+			//(a body change of the other m): skipped, the lineage would come back at the merge, from the side parent
+			assertParsed(forward.source, side);
+			assertEquals(graph(backward), graph(forward.history));
 		}
 	}
 
