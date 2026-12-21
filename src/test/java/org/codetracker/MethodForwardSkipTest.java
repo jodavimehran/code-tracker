@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,18 +29,38 @@ public class MethodForwardSkipTest {
 	@TempDir
 	Path dir;
 
-	/** The git source, counting the models and commit models read by commit. */
+	/** The git source, counting the files it parses by version, for the walk and for backward's steps. */
+	private static class ParseCountingGitSource extends MethodForwardGitSource {
+		final Map<String, Integer> parses = new LinkedHashMap<>();
+
+		ParseCountingGitSource(Repository repository, String startCommitId, String filePath, String methodName, int methodDeclarationLineNumber) {
+			super(repository, startCommitId, filePath, methodName, methodDeclarationLineNumber);
+		}
+
+		@Override
+		UMLModel parse(String commitId, Set<String> filePaths) throws Exception {
+			parses.merge(commitId + " " + new TreeSet<>(filePaths), 1, Integer::sum);
+			return super.parse(commitId, filePaths);
+		}
+	}
+
+	/** The git source, counting the models and commit models read by commit, and keeping the lists the walk asked for. */
 	private static class CountingSource implements MethodForwardWalk.Source {
-		private final MethodForwardWalk.Source source;
+		private final ParseCountingGitSource source;
 		final Map<String, Integer> parsed = new LinkedHashMap<>();
 		final Map<String, Integer> parentParsed = new LinkedHashMap<>();
 		final Map<String, Integer> commitModels = new LinkedHashMap<>();
+		final Map<String, List<String>> lists = new LinkedHashMap<>();
 
-		CountingSource(MethodForwardWalk.Source source) {
+		CountingSource(ParseCountingGitSource source) {
 			this.source = source;
 		}
 
-		public List<String> log(String commitId, String filePath, String sinceCommitId) throws Exception { return source.log(commitId, filePath, sinceCommitId); }
+		public List<String> log(String commitId, String filePath, String sinceCommitId) throws Exception {
+			List<String> list = source.log(commitId, filePath, sinceCommitId);
+			lists.put(commitId + " " + filePath + " " + sinceCommitId, list);
+			return list;
+		}
 		public String firstDeletion(String startCommitId, String endCommitId, String filePath) throws Exception { return source.firstDeletion(startCommitId, endCommitId, filePath); }
 		public String parentId(String commitId) throws Exception { return source.parentId(commitId); }
 		public Version version(String commitId) throws Exception { return source.version(commitId); }
@@ -75,7 +96,7 @@ public class MethodForwardSkipTest {
 	}
 
 	private static Tracked forward(Repository repository, String start, String end, String path, String name, int line) throws Exception {
-		CountingSource source = new CountingSource(new MethodForwardGitSource(repository, new MethodTrackerImpl(repository, start, path, name, line)));
+		CountingSource source = new CountingSource(new ParseCountingGitSource(repository, start, path, name, line));
 		return new Tracked(new MethodForwardTrackerImpl(repository, start, end, path, name, line).track(source), source);
 	}
 
@@ -229,6 +250,68 @@ public class MethodForwardSkipTest {
 
 			//at the merge the first parent's m has no successor: backward's step from the merge's m follows the side parent
 			assertFalse(forward.source.commitModels.containsKey(c4), "commit models " + forward.source.commitModels);
+			assertEquals(graph(backward), graph(forward.history));
+		}
+	}
+
+	@Test
+	public void commitOfABranchOlderThanTheStartIsNotInTheList() throws Exception {
+		try (MethodTrackerSkipTest.TestRepository r = new MethodTrackerSkipTest.TestRepository(dir)) {
+			String path = "src/p/A.java";
+			r.commit(path, javaClass(method("n", "x();")), "introduce n");
+			String main = r.git.getRepository().getBranch();
+			r.git.branchCreate().setName("older").call();
+			String c2 = r.commit(path, javaClass(method("n", "x();"), method("m", "a();")), "introduce m");
+			r.git.checkout().setName("older").call();
+			String older = r.commit(path, javaClass(method("n", "y();")), "change n on a branch that does not have m");
+			r.git.checkout().setName(main).call();
+			MergeResult merge = r.git.merge().include(r.git.getRepository().resolve("older")).setMessage("merge older").call();
+			assertTrue(merge.getMergeStatus().isSuccessful(), merge.toString());
+			String c4 = merge.getNewHead().getName();
+			Tracked forward = forward(r.git.getRepository(), c2, c4, path, "m", 8);
+			History<Method> backward = new MethodTrackerImpl(r.git.getRepository(), c4, path, "m", 8).track();
+
+			//the commit does not descend from the start: the walk would find m missing there and lose it
+			assertFalse(forward.source.lists.values().stream().anyMatch(list -> list.contains(older)), "lists " + forward.source.lists);
+			assertEquals(graph(backward), graph(forward.history));
+		}
+	}
+
+	@Test
+	public void fileMovedAwayOnAMergedBranchGivesAnEmptyList() throws Exception {
+		try (MethodTrackerSkipTest.TestRepository r = new MethodTrackerSkipTest.TestRepository(dir)) {
+			String other = "src/p/O.java";
+			r.commit(other, "package p;\n\npublic class O {\n}\n", "introduce O");
+			String main = r.git.getRepository().getBranch();
+			r.git.branchCreate().setName("side").call();
+			r.commit(other, "package p;\n\npublic class O {\n    int o;\n}\n", "change O on master");
+			r.git.checkout().setName("side").call();
+			String c3 = r.commit("src/p/A.java", javaClass("A", "", "a();", "x();", true), "introduce m on side");
+			r.rename("src/p/A.java", "src/p/B.java", javaClass("B", "", "a();", "x();", true), "rename A to B on side");
+			r.git.checkout().setName(main).call();
+			MergeResult merge = r.git.merge().include(r.git.getRepository().resolve("side")).setMessage("merge side").call();
+			assertTrue(merge.getMergeStatus().isSuccessful(), merge.toString());
+			String c6 = merge.getNewHead().getName();
+			Tracked forward = forward(r.git.getRepository(), c3, c6, "src/p/A.java", "m", 4);
+			History<Method> backward = new MethodTrackerImpl(r.git.getRepository(), c6, "src/p/B.java", "m", 4).track();
+
+			//git log c6 -- A.java is empty (the merge is TREESAME to master for A.java), which sends the walk to the deletion of A.java
+			assertEquals(Collections.emptyList(), forward.source.lists.get(c6 + " src/p/A.java " + c3), "lists " + forward.source.lists);
+			assertEquals(graph(backward), graph(forward.history));
+		}
+	}
+
+	@Test
+	public void eachVersionOfTheFileIsParsedOnce() throws Exception {
+		try (MethodTrackerSkipTest.TestRepository r = new MethodTrackerSkipTest.TestRepository(dir)) {
+			String path = "src/p/A.java";
+			String c1 = r.commit(path, javaClass(method("m", "a();"), method("n", "x();")), "introduce m and n");
+			String c2 = r.commit(path, javaClass(method("m", "b();"), method("n", "x();")), "change m");
+			Tracked forward = forward(r.git.getRepository(), c1, c2, path, "m", 4);
+			History<Method> backward = new MethodTrackerImpl(r.git.getRepository(), c2, path, "m", 4).track();
+
+			//the walk, its diff and backward's step at c2 read the same two versions
+			assertTrue(forward.source.source.parses.values().stream().allMatch(count -> count == 1), "parses " + forward.source.source.parses);
 			assertEquals(graph(backward), graph(forward.history));
 		}
 	}

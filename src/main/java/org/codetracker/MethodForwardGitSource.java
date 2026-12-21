@@ -4,12 +4,15 @@ import gr.uom.java.xmi.UMLModel;
 import org.codetracker.api.Version;
 import org.codetracker.element.Method;
 import org.codetracker.util.GraftRevWalk;
-import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.revwalk.RevSort;
 import org.eclipse.jgit.revwalk.RevWalk;
+import org.eclipse.jgit.revwalk.filter.RevFilter;
 import org.eclipse.jgit.treewalk.TreeWalk;
+import org.eclipse.jgit.treewalk.filter.AndTreeFilter;
+import org.eclipse.jgit.treewalk.filter.PathFilterGroup;
+import org.eclipse.jgit.treewalk.filter.TreeFilter;
 import org.refactoringminer.rm1.GitHistoryRefactoringMinerImpl;
 
 import java.util.ArrayList;
@@ -25,24 +28,75 @@ class MethodForwardGitSource implements MethodForwardWalk.Source {
     private final Repository repository;
     private final MethodTrackerImpl backward;
     private final Map<String, Set<String>> descendants = new HashMap<>();
+    /** One model per file version, read by the walk, its diffs and backward's steps. */
+    private final Map<String, UMLModel> models = new HashMap<>();
 
-    MethodForwardGitSource(Repository repository, MethodTrackerImpl backward) {
+    MethodForwardGitSource(Repository repository, String startCommitId, String filePath, String methodName, int methodDeclarationLineNumber) {
         this.repository = repository;
-        this.backward = backward;
+        this.backward = new MethodTrackerImpl(repository, startCommitId, filePath, methodName, methodDeclarationLineNumber) {
+            @Override
+            protected UMLModel getUMLModel(String commitId, Set<String> fileNames) throws Exception {
+                return fileNames.size() == 1 ? model(commitId, fileNames.iterator().next()) : parse(commitId, fileNames);
+            }
+        };
     }
 
     @Override
     public List<String> log(String commitId, String filePath, String sinceCommitId) throws Exception {
-        List<String> commits;
-        try (Git git = new Git(repository)) {
-            commits = BaseTracker.getCommits(repository, commitId, filePath, git);
+        List<String> commits = new ArrayList<>();
+        try (RevWalk walk = fileHistory(commitId, filePath)) {
+            walk.markUninteresting(walk.parseCommit(repository.resolve(sinceCommitId)));
+            for (RevCommit commit : walk)
+                commits.add(commit.getName());
         }
-        Set<String> descendantsOfSince = descendants(sinceCommitId, commitId);
+        String since = repository.resolve(sinceCommitId).getName();
+        Set<String> descendantsOfSince = descendantsInFileHistory(since, commitId, filePath);
+        if (descendantsOfSince == null)
+            descendantsOfSince = descendants(sinceCommitId, commitId);
+        else
+            commits.add(since);
         List<String> kept = new ArrayList<>();
         for (String commit : commits)
             if (descendantsOfSince.contains(commit))
                 kept.add(commit);
         return kept;
+    }
+
+    /**
+     * The commit and its descendants in the file's history from the tip, which git simplifies as {@code git log tip -- file}
+     * does; null when that history does not have the commit. Walking the file's history instead of every commit between the
+     * commit and the tip keeps this cheap in a repository with many commits that do not touch the file.
+     */
+    private Set<String> descendantsInFileHistory(String commitId, String tipCommitId, String filePath) throws Exception {
+        Set<String> result = new HashSet<>();
+        try (RevWalk walk = fileHistory(tipCommitId, filePath)) {
+            walk.sort(RevSort.TOPO, true);
+            walk.sort(RevSort.REVERSE, true);
+            for (RevCommit parent : walk.parseCommit(repository.resolve(commitId)).getParents())
+                walk.markUninteresting(walk.parseCommit(parent));
+            for (RevCommit commit : walk) {
+                if (commit.getName().equals(commitId)) {
+                    result.add(commitId);
+                    continue;
+                }
+                for (RevCommit parent : commit.getParents()) {
+                    if (result.contains(parent.getName())) {
+                        result.add(commit.getName());
+                        break;
+                    }
+                }
+            }
+        }
+        return result.contains(commitId) ? result : null;
+    }
+
+    /** A walk of the commits that change the file, from the tip, with the parents git rewrites to skip the others. */
+    private RevWalk fileHistory(String tipCommitId, String filePath) throws Exception {
+        RevWalk walk = new GraftRevWalk(repository);
+        walk.setTreeFilter(AndTreeFilter.create(PathFilterGroup.createFromStrings(filePath), TreeFilter.ANY_DIFF));
+        walk.setRevFilter(RevFilter.ALL);
+        walk.markStart(walk.parseCommit(repository.resolve(tipCommitId)));
+        return walk;
     }
 
     @Override
@@ -106,7 +160,18 @@ class MethodForwardGitSource implements MethodForwardWalk.Source {
 
     @Override
     public UMLModel model(String commitId, String filePath) throws Exception {
-        return BaseTracker.getUMLModel(repository, commitId, Collections.singleton(filePath));
+        String key = commitId + "|" + filePath;
+        UMLModel model = models.get(key);
+        if (model == null) {
+            model = parse(commitId, Collections.singleton(filePath));
+            models.put(key, model);
+        }
+        return model;
+    }
+
+    /** Parses the files at the commit. */
+    UMLModel parse(String commitId, Set<String> filePaths) throws Exception {
+        return BaseTracker.getUMLModel(repository, commitId, filePaths);
     }
 
     @Override
