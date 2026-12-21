@@ -28,11 +28,12 @@ public class MethodForwardSkipTest {
 	@TempDir
 	Path dir;
 
-	/** The git source, counting the models read by commit. */
+	/** The git source, counting the models and commit models read by commit. */
 	private static class CountingSource implements MethodForwardWalk.Source {
 		private final MethodForwardWalk.Source source;
 		final Map<String, Integer> parsed = new LinkedHashMap<>();
 		final Map<String, Integer> parentParsed = new LinkedHashMap<>();
+		final Map<String, Integer> commitModels = new LinkedHashMap<>();
 
 		CountingSource(MethodForwardWalk.Source source) {
 			this.source = source;
@@ -43,7 +44,6 @@ public class MethodForwardSkipTest {
 		public String parentId(String commitId) throws Exception { return source.parentId(commitId); }
 		public Version version(String commitId) throws Exception { return source.version(commitId); }
 		public String content(String commitId, String filePath, boolean parent) throws Exception { return source.content(commitId, filePath, parent); }
-		public AbstractTracker.CommitModel commitModel(String commitId) throws Exception { return source.commitModel(commitId); }
 		public MethodBackwardStep backwardStep(MethodTrackerChangeHistory changeHistory, Method method, String commitId, HistoryImpl.HistoryReportImpl historyReport) throws Exception {
 			return source.backwardStep(changeHistory, method, commitId, historyReport);
 		}
@@ -56,6 +56,11 @@ public class MethodForwardSkipTest {
 		public UMLModel parentModel(String commitId, String filePath) throws Exception {
 			parentParsed.merge(commitId, 1, Integer::sum);
 			return source.parentModel(commitId, filePath);
+		}
+
+		public AbstractTracker.CommitModel commitModel(String commitId) throws Exception {
+			commitModels.merge(commitId, 1, Integer::sum);
+			return source.commitModel(commitId);
 		}
 	}
 
@@ -201,6 +206,29 @@ public class MethodForwardSkipTest {
 			//the side commit writes no name, but it changes the other m into the first m, whose lineage backward's step ends there
 			//(a body change of the other m): skipped, the lineage would come back at the merge, from the side parent
 			assertParsed(forward.source, side);
+			assertEquals(graph(backward), graph(forward.history));
+		}
+	}
+
+	@Test
+	public void mergeWhoseOtherParentHasTheMethodNeedsNoCommitModel() throws Exception {
+		try (MethodTrackerSkipTest.TestRepository r = new MethodTrackerSkipTest.TestRepository(dir)) {
+			String path = "src/p/A.java";
+			String c1 = r.commit(path, javaClass(method("m", "a();"), method("n", "x();")), "introduce m and n");
+			String main = r.git.getRepository().getBranch();
+			r.git.branchCreate().setName("side").call();
+			r.commit(path, javaClass(method("m", "a();"), method("n", "y();")), "change n on master");
+			r.git.checkout().setName("side").call();
+			r.commit(path, javaClass(method("m", "b();"), method("n", "x();")), "change m on side");
+			r.git.checkout().setName(main).call();
+			MergeResult merge = r.git.merge().include(r.git.getRepository().resolve("side")).setMessage("merge side").call();
+			assertTrue(merge.getMergeStatus().isSuccessful(), merge.toString());
+			String c4 = merge.getNewHead().getName();
+			Tracked forward = forward(r.git.getRepository(), c1, c4, path, "m", 4);
+			History<Method> backward = new MethodTrackerImpl(r.git.getRepository(), c4, path, "m", 4).track();
+
+			//at the merge the first parent's m has no successor: backward's step from the merge's m follows the side parent
+			assertFalse(forward.source.commitModels.containsKey(c4), "commit models " + forward.source.commitModels);
 			assertEquals(graph(backward), graph(forward.history));
 		}
 	}
