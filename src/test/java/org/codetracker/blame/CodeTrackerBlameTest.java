@@ -11,8 +11,8 @@ import org.codetracker.blame.util.BlameFormatter;
 import org.codetracker.blame.util.TabularPrint;
 import org.eclipse.jgit.lib.Repository;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledIfEnvironmentVariable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -32,7 +32,7 @@ import static org.codetracker.blame.util.Utils.getOwner;
 import static org.codetracker.blame.util.Utils.getProject;
 
 /* Created by pourya on 2024-06-26*/
-@Disabled
+@DisabledIfEnvironmentVariable(named = "CI", matches = "true")
 public class CodeTrackerBlameTest {
     private static final GitService gitService = new GitServiceImpl();
     private final String REPOS_PATH = System.getProperty("user.dir") + "/tmp";
