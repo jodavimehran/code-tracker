@@ -4,6 +4,7 @@ import gr.uom.java.xmi.UMLModel;
 import org.codetracker.api.Version;
 import org.codetracker.element.Method;
 import org.codetracker.util.GraftRevWalk;
+import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.revwalk.RevSort;
@@ -13,8 +14,10 @@ import org.eclipse.jgit.treewalk.TreeWalk;
 import org.eclipse.jgit.treewalk.filter.ChangedPathTreeFilter;
 import org.refactoringminer.rm1.GitHistoryRefactoringMinerImpl;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -42,51 +45,46 @@ class MethodForwardGitSource implements MethodForwardWalk.Source {
 
     @Override
     public List<String> log(String commitId, String filePath, String sinceCommitId) throws Exception {
-        List<String> commits = new ArrayList<>();
-        try (RevWalk walk = fileHistory(commitId, filePath)) {
-            walk.markUninteresting(walk.parseCommit(repository.resolve(sinceCommitId)));
-            for (RevCommit commit : walk)
-                commits.add(commit.getName());
-        }
         String since = repository.resolve(sinceCommitId).getName();
-        Set<String> descendantsOfSince = descendantsInFileHistory(since, commitId, filePath);
-        if (descendantsOfSince == null)
-            descendantsOfSince = descendants(sinceCommitId, commitId);
-        else
-            commits.add(since);
+        List<String> commits = new ArrayList<>();
+        Map<String, List<String>> children = new HashMap<>();
+        boolean sinceInHistory = false;
+        //one walk of the file's history gives the commits and, with the parents that git rewrites, those that descend from since
+        try (RevWalk walk = fileHistory(commitId, filePath)) {
+            for (RevCommit parent : walk.parseCommit(ObjectId.fromString(since)).getParents())
+                walk.markUninteresting(walk.parseCommit(parent));
+            for (RevCommit commit : walk) {
+                if (commit.getName().equals(since)) {
+                    sinceInHistory = true;
+                    continue;
+                }
+                commits.add(commit.getName());
+                for (RevCommit parent : commit.getParents())
+                    children.computeIfAbsent(parent.getName(), id -> new ArrayList<>()).add(commit.getName());
+            }
+        }
+        //git may simplify the file's history so that it leaves since out: then its descendants come from the whole history
+        Set<String> descendantsOfSince = sinceInHistory ? reachable(since, children) : descendants(sinceCommitId, commitId);
         List<String> kept = new ArrayList<>();
         for (String commit : commits)
             if (descendantsOfSince.contains(commit))
                 kept.add(commit);
+        if (sinceInHistory)
+            kept.add(since);
         return kept;
     }
 
-    /**
-     * The commit and its descendants in the file's history from the tip, which git simplifies as {@code git log tip -- file}
-     * does; null when that history does not have the commit. Walking the file's history instead of every commit between the
-     * commit and the tip keeps this cheap in a repository with many commits that do not touch the file.
-     */
-    private Set<String> descendantsInFileHistory(String commitId, String tipCommitId, String filePath) throws Exception {
+    /** The commit and the commits that descend from it. */
+    private static Set<String> reachable(String commitId, Map<String, List<String>> children) {
         Set<String> result = new HashSet<>();
-        try (RevWalk walk = fileHistory(tipCommitId, filePath)) {
-            walk.sort(RevSort.TOPO, true);
-            walk.sort(RevSort.REVERSE, true);
-            for (RevCommit parent : walk.parseCommit(repository.resolve(commitId)).getParents())
-                walk.markUninteresting(walk.parseCommit(parent));
-            for (RevCommit commit : walk) {
-                if (commit.getName().equals(commitId)) {
-                    result.add(commitId);
-                    continue;
-                }
-                for (RevCommit parent : commit.getParents()) {
-                    if (result.contains(parent.getName())) {
-                        result.add(commit.getName());
-                        break;
-                    }
-                }
-            }
+        Deque<String> pending = new ArrayDeque<>();
+        pending.add(commitId);
+        while (!pending.isEmpty()) {
+            String commit = pending.remove();
+            if (result.add(commit))
+                pending.addAll(children.getOrDefault(commit, Collections.emptyList()));
         }
-        return result.contains(commitId) ? result : null;
+        return result;
     }
 
     /** A walk of the commits that change the file, from the tip, with the parents git rewrites to skip the others. */
