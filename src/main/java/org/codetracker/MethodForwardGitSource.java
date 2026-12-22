@@ -4,6 +4,8 @@ import gr.uom.java.xmi.UMLModel;
 import org.codetracker.api.Version;
 import org.codetracker.element.Method;
 import org.codetracker.util.GraftRevWalk;
+import org.eclipse.jgit.internal.storage.commitgraph.ChangedPathFilter;
+import org.eclipse.jgit.lib.Constants;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.revwalk.RevCommit;
@@ -100,12 +102,17 @@ class MethodForwardGitSource implements MethodForwardWalk.Source {
     @Override
     public String firstDeletion(String startCommitId, String endCommitId, String filePath) throws Exception {
         Set<String> onPath = descendants(startCommitId, endCommitId);
+        byte[] path = Constants.encode(filePath);
         try (RevWalk walk = new GraftRevWalk(repository)) {
             for (RevCommit commit : oldestFirst(walk, startCommitId, endCommitId)) {
                 if (!onPath.contains(commit.getName()) || commit.getParentCount() == 0)
                     continue;
+                //the commit-graph, if there is one, tells most of the commits that leave the file alone without reading trees
+                ChangedPathFilter changedPaths = commit.getChangedPathFilter(walk);
+                if (changedPaths != null && !changedPaths.maybeContains(path))
+                    continue;
                 RevCommit parent = walk.parseCommit(commit.getParent(0));
-                if (TreeWalk.forPath(repository, filePath, parent.getTree()) != null && TreeWalk.forPath(repository, filePath, commit.getTree()) == null)
+                if (TreeWalk.forPath(walk.getObjectReader(), filePath, commit.getTree()) == null && TreeWalk.forPath(walk.getObjectReader(), filePath, parent.getTree()) != null)
                     return commit.getName();
             }
         }
@@ -149,6 +156,12 @@ class MethodForwardGitSource implements MethodForwardWalk.Source {
     @Override
     public String parentId(String commitId) {
         return backward.gitRepository.getParentId(commitId);
+    }
+
+    @Override
+    public List<String> otherParentIds(String commitId) {
+        List<String> parentIds = backward.gitRepository.getParentIds(commitId);
+        return parentIds.size() < 2 ? Collections.emptyList() : parentIds.subList(1, parentIds.size());
     }
 
     @Override
