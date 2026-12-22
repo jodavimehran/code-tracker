@@ -187,6 +187,7 @@ final class MethodForwardWalk {
     private final Map<String, RecordedStep> steps = new HashMap<>();
     private final Map<String, UMLModel> models = new HashMap<>();
     private final Map<String, List<Method>> successors = new HashMap<>();
+    private final UntouchedMethodCheck untouchedMethodCheck = new UntouchedMethodCheck();
 
     MethodForwardWalk(Source source, String endCommitId, MethodTrackerChangeHistory changeHistory) {
         this.source = source;
@@ -372,11 +373,11 @@ final class MethodForwardWalk {
         Set<String> notPresentNames = notPresentNames(chase.inFile);
         String commitContent = source.content(commitId, filePath, false);
         String parentContent = source.content(commitId, filePath, true);
-        if (commitContent == null || parentContent == null || UntouchedMethodCheck.writesName(parentContent, commitContent, notPresentNames))
+        if (commitContent == null || parentContent == null || untouchedMethodCheck.writesName(parentContent, commitContent, notPresentNames))
             return null;
         Map<String, UntouchedMethodCheck.Carried> skipped = new HashMap<>();
         for (Map.Entry<String, UntouchedMethodCheck.Carried> lines : carried.entrySet()) {
-            UntouchedMethodCheck.Carried next = lines.getValue() == null ? null : UntouchedMethodCheck.skipForward(lines.getValue(), parentContent, commitContent);
+            UntouchedMethodCheck.Carried next = lines.getValue() == null ? null : untouchedMethodCheck.skipForward(lines.getValue(), parentContent, commitContent);
             if (next == null)
                 return null;
             skipped.put(lines.getKey(), next);

@@ -22,6 +22,7 @@ import java.util.stream.Collectors;
 
 public class MethodTrackerImpl extends BaseTracker implements MethodTracker {
     private final MethodTrackerChangeHistory changeHistory;
+    private final UntouchedMethodCheck untouchedMethodCheck = new UntouchedMethodCheck();
     //the parent's model that the last backward step read, for what the track loop carries after the step
     private UMLModel lastLeftModel;
 
@@ -71,8 +72,8 @@ public class MethodTrackerImpl extends BaseTracker implements MethodTracker {
 
                     if (carried != null) {
                         String parentCommitId = gitRepository.getParentId(commitId);
-                        UntouchedMethodCheck.Carried skipped = "0".equals(parentCommitId) ? null : UntouchedMethodCheck.skip(carried,
-                                UntouchedMethodCheck.content(repository, commitId, currentMethodFilePath), UntouchedMethodCheck.content(repository, parentCommitId, currentMethodFilePath));
+                        UntouchedMethodCheck.Carried skipped = "0".equals(parentCommitId) ? null : untouchedMethodCheck.skip(carried,
+                                untouchedMethodCheck.content(repository, commitId, currentMethodFilePath), untouchedMethodCheck.content(repository, parentCommitId, currentMethodFilePath));
                         if (skipped != null) {
                             //NO CHANGE, as backwardStep would find it
                             historyReport.analysedCommitsPlusPlus();
@@ -86,7 +87,7 @@ public class MethodTrackerImpl extends BaseTracker implements MethodTracker {
                         break;
                     currentMethod = step.getCurrent();
                     boolean readsParent = step.getKind() == MethodBackwardStep.Kind.NO_CHANGE || step.getKind() == MethodBackwardStep.Kind.BODY_OR_DOCUMENTATION_CHANGE;
-                    String leftContent = readsParent ? UntouchedMethodCheck.content(repository, gitRepository.getParentId(commitId), currentMethodFilePath) : null;
+                    String leftContent = readsParent ? untouchedMethodCheck.content(repository, gitRepository.getParentId(commitId), currentMethodFilePath) : null;
                     carried = UntouchedMethodCheck.carryAfter(step, currentMethodFilePath, carried, lastLeftModel, leftContent);
                 }
             }
