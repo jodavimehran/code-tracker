@@ -12,6 +12,7 @@ import org.codetracker.api.Version;
 import org.codetracker.change.Change;
 import org.codetracker.change.ChangeFactory;
 import org.codetracker.element.Method;
+import org.codetracker.util.Background;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.lib.Repository;
 import org.refactoringminer.api.Refactoring;
@@ -104,6 +105,8 @@ public class MethodTrackerImpl extends BaseTracker implements MethodTracker {
         String parentCommitId = gitRepository.getParentId(commitId);
         Version parentVersion = gitRepository.getVersion(parentCommitId);
 
+        //most steps need both versions
+        Background<UMLModel> left = "0".equals(parentCommitId) ? null : Background.start(() -> getUMLModel(parentCommitId, Collections.singleton(currentMethodFilePath)));
         UMLModel rightModel = getUMLModel(commitId, Collections.singleton(currentMethodFilePath));
         Method rightMethod = getMethod(rightModel, currentVersion, currentMethod::equalIdentifierIgnoringVersion);
         if (rightMethod == null) {
@@ -117,7 +120,7 @@ public class MethodTrackerImpl extends BaseTracker implements MethodTracker {
             changeHistory.add(leftMethod);
             return MethodBackwardStep.stop(MethodBackwardStep.Kind.INITIAL_COMMIT, Collections.singleton(leftMethod));
         }
-        UMLModel leftModel = getUMLModel(parentCommitId, Collections.singleton(currentMethodFilePath));
+        UMLModel leftModel = left.get();
         if(leftModel.getClassList().isEmpty()) {
             Set<String> filePathsBefore = new LinkedHashSet<String>();
             Set<String> filePathsCurrent = new LinkedHashSet<String>();

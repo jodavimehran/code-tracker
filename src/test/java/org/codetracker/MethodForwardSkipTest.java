@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.codetracker.api.History;
 import org.codetracker.api.Version;
@@ -31,7 +32,8 @@ public class MethodForwardSkipTest {
 
 	/** The git source, counting the files it parses by version, for the walk and for backward's steps. */
 	private static class ParseCountingGitSource extends MethodForwardGitSource {
-		final Map<String, Integer> parses = new LinkedHashMap<>();
+		//backward's step parses the two versions with two threads
+		final Map<String, Integer> parses = new ConcurrentHashMap<>();
 
 		ParseCountingGitSource(Repository repository, String startCommitId, String filePath, String methodName, int methodDeclarationLineNumber) {
 			super(repository, startCommitId, filePath, methodName, methodDeclarationLineNumber);

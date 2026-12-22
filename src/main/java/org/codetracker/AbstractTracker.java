@@ -23,6 +23,7 @@ import org.codetracker.element.Class;
 import org.codetracker.element.Comment;
 import org.codetracker.element.Import;
 import org.codetracker.element.Method;
+import org.codetracker.util.Background;
 import org.refactoringminer.api.Refactoring;
 import org.refactoringminer.api.RefactoringMinerTimedOutException;
 import org.refactoringminer.rm1.GitHistoryRefactoringMinerImpl;
@@ -332,8 +333,9 @@ public abstract class AbstractTracker {
 	        optimizeUMLModelPair(leftSideUMLModel, rightSideUMLModel, rightSideFileName, commitModel.renamedFilesHint);
 	        return Pair.of(leftSideUMLModel, rightSideUMLModel);
 	    } else {
-	        UMLModel leftSideUMLModel = GitHistoryRefactoringMinerImpl.createModel(commitModel.fileContentsBeforeTrimmed, commitModel.repositoryDirectoriesBefore);
+	        Background<UMLModel> leftSide = Background.start(() -> GitHistoryRefactoringMinerImpl.createModel(commitModel.fileContentsBeforeTrimmed, commitModel.repositoryDirectoriesBefore));
 	        UMLModel rightSideUMLModel = GitHistoryRefactoringMinerImpl.createModel(commitModel.fileContentsCurrentTrimmed, commitModel.repositoryDirectoriesCurrent);
+	        UMLModel leftSideUMLModel = leftSide.get();
 	        optimizeUMLModelPair(leftSideUMLModel, rightSideUMLModel, rightSideFileName, commitModel.renamedFilesHint);
 	        //remove from rightSideModel the classes not matching the rightSideFileNamePredicate
 	        Set<UMLClass> rightClassesToBeRemoved = new HashSet<>();
