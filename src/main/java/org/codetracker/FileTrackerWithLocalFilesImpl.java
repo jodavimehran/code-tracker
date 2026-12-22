@@ -182,14 +182,30 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 		return remaining;
 	}
 
+	/** The commits that change the start file, or an earlier path of it, up to the given commit. */
+	private List<String> getCommitsOfStartFile(String commitId) throws Exception {
+		String repoName = cloneURL.substring(cloneURL.lastIndexOf('/') + 1, cloneURL.lastIndexOf('.'));
+		String className = filePath.substring(filePath.lastIndexOf("/") + 1);
+		className = className.endsWith(".java") ? className.substring(0, className.length()-5) : className;
+		File jsonFile = new File(System.getProperty("user.dir") + "/src/test/resources/class/" + repoName + "-" + className + ".json");
+		List<String> commits = getCommits(commitId, jsonFile);
+		if (commits == null || commits.isEmpty()) {
+			throw new IOException("No commits for " + commitId + " in " + jsonFile);
+		}
+		return commits;
+	}
+
 	public void blame() throws Exception {
 		CommitModel startModel = getCommitModel(startCommitId);
 		Version startVersion = new VersionImpl(startCommitId, startModel.commitTime, startModel.authoredTime, startModel.commitAuthorName);
-		Set<String> startFileNames = Collections.singleton(filePath);
 		Map<String, String> fileContents = new LinkedHashMap<>();
-		for(String rightFileName : startFileNames) {
-			fileContents.put(rightFileName, startModel.fileContentsCurrentOriginal.get(rightFileName));
+		String startFileContent = startModel.fileContentsCurrentOriginal.get(filePath);
+		if (startFileContent == null) {
+			//the start commit does not change the file, its content is that of the latest commit that does
+			String latestCommitId = getCommitsOfStartFile(startCommitId).get(0);
+			startFileContent = getRequiredLightCommitModel(latestCommitId, filePath).fileContentsCurrentOriginal.get(filePath);
 		}
+		fileContents.put(filePath, startFileContent);
 		UMLModel umlModel = GitHistoryRefactoringMinerImpl.createModel(fileContents, startModel.repositoryDirectoriesCurrent);
 		umlModel.setPartial(true);
 		// extract program elements to be blamed
@@ -224,7 +240,6 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 		HashSet<String> analysedCommits = new HashSet<>();
 		List<String> commits = null;
 		String lastFileName = null;
-		String startFilePath = startClass.getFilePath();
 		ClassTrackerChangeHistory startClassChangeHistory = (ClassTrackerChangeHistory) programElementMap.get(startClass);
 		while (!startClassChangeHistory.isEmpty()) {
 			Class currentClass = startClassChangeHistory.poll();
@@ -236,15 +251,7 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 			final String currentClassFilePath = currentClass.getFilePath();
 			if (commits == null || !currentClass.getFilePath().equals(lastFileName)) {
 				lastFileName = currentClass.getFilePath();
-				String repoName = cloneURL.substring(cloneURL.lastIndexOf('/') + 1, cloneURL.lastIndexOf('.'));
-				String className = startFilePath.substring(startFilePath.lastIndexOf("/") + 1);
-				className = className.endsWith(".java") ? className.substring(0, className.length()-5) : className;
-				String jsonPath = System.getProperty("user.dir") + "/src/test/resources/class/" + repoName + "-" + className + ".json";
-				File jsonFile = new File(jsonPath);
-				commits = getCommits(currentClass.getVersion().getId(), jsonFile);
-				if (commits == null || commits.isEmpty()) {
-					throw new IOException("No commits for " + currentClass.getVersion().getId() + " in " + jsonPath);
-				}
+				commits = getCommitsOfStartFile(currentClass.getVersion().getId());
 				analysedCommits.clear();
 			}
 			if (analysedCommits.containsAll(commits))
