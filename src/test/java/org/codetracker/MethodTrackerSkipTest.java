@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 import org.codetracker.api.History;
@@ -36,7 +37,8 @@ public class MethodTrackerSkipTest {
 
 	/** Counts the models read, by commit. */
 	private static class CountingMethodTracker extends MethodTrackerImpl {
-		final Map<String, Integer> parsed = new LinkedHashMap<>();
+		//backward's step reads the two versions with two threads
+		final Map<String, Integer> parsed = new ConcurrentHashMap<>();
 
 		CountingMethodTracker(Repository repository, String startCommitId, String filePath, String methodName, int line) {
 			super(repository, startCommitId, filePath, methodName, line);
