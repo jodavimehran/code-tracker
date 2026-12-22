@@ -28,6 +28,7 @@ class MethodForwardGitSource implements MethodForwardWalk.Source {
     private final Map<String, Set<String>> descendants = new HashMap<>();
     /** One model per file version, read by the walk, its diffs and backward's steps. */
     private final Map<String, UMLModel> models = new HashMap<>();
+    private final UntouchedMethodCheck untouchedMethodCheck = new UntouchedMethodCheck();
 
     MethodForwardGitSource(Repository repository, String startCommitId, String filePath, String methodName, int methodDeclarationLineNumber) {
         this.repository = repository;
@@ -186,7 +187,7 @@ class MethodForwardGitSource implements MethodForwardWalk.Source {
     @Override
     public String content(String commitId, String filePath, boolean parent) throws Exception {
         String versionId = parent ? parentId(commitId) : commitId;
-        return "0".equals(versionId) ? null : UntouchedMethodCheck.content(repository, versionId, filePath);
+        return "0".equals(versionId) ? null : untouchedMethodCheck.content(repository, versionId, filePath);
     }
 
     @Override

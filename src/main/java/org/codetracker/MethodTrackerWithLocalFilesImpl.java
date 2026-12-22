@@ -20,6 +20,7 @@ import java.util.stream.Collectors;
 
 public class MethodTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles implements MethodTracker {
     private final MethodTrackerChangeHistory changeHistory;
+    private final UntouchedMethodCheck untouchedMethodCheck = new UntouchedMethodCheck();
     //the parent's model and content that the last backward step read, for what the loop carries after the step
     private UMLModel lastLeftModel;
     private String lastLeftContent;
@@ -85,7 +86,7 @@ public class MethodTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles i
                 
                 if (carried != null) {
                     CommitModel lightCommitModel = getLightCommitModel(commitId, currentMethodFilePath);
-                    UntouchedMethodCheck.Carried skipped = "0".equals(lightCommitModel.parentCommitId) ? null : UntouchedMethodCheck.skip(carried,
+                    UntouchedMethodCheck.Carried skipped = "0".equals(lightCommitModel.parentCommitId) ? null : untouchedMethodCheck.skip(carried,
                             lightCommitModel.fileContentsCurrentOriginal.get(currentMethodFilePath), lightCommitModel.fileContentsBeforeOriginal.get(currentMethodFilePath));
                     if (skipped != null) {
                         //NO CHANGE, as backwardStep would find it

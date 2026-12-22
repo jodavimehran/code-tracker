@@ -3,7 +3,9 @@ package org.codetracker;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -15,6 +17,7 @@ import org.eclipse.jgit.diff.RawText;
 import org.eclipse.jgit.diff.RawTextComparator;
 import org.codetracker.element.Method;
 import org.codetracker.util.GraftRevWalk;
+import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.revwalk.RevWalk;
@@ -30,9 +33,39 @@ import gr.uom.java.xmi.UMLPackage;
 
 /**
  * Tells, from the diff of a file alone, that a commit leaves a method unchanged, so that backward and forward tracking
- * can skip the commit without parsing it.
+ * can skip the commit without parsing it. A tracker keeps one check: consecutive commits share a version of the file, and
+ * the methods followed in a file need the diff of the same two versions, so the last versions and diffs are kept.
  */
 final class UntouchedMethodCheck {
+    private final Map<ObjectId, String> contents = new Recent<>();
+    private final Map<String, Text> texts = new Recent<>();
+    private final Map<List<String>, EditList> diffs = new Recent<>();
+
+    /** The last entries used. */
+    private static final class Recent<K, V> extends LinkedHashMap<K, V> {
+        private static final int SIZE = 8;
+
+        private Recent() {
+            super(2 * SIZE, 0.75f, true);
+        }
+
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<K, V> eldest) {
+            return size() > SIZE;
+        }
+    }
+
+    /** A version of a file, as the diff reads it. */
+    private static final class Text {
+        private final RawText lines;
+        private final boolean hasLoneCarriageReturn;
+
+        private Text(String content) {
+            this.lines = new RawText(content.getBytes(StandardCharsets.UTF_8));
+            this.hasLoneCarriageReturn = findLoneCarriageReturn(content);
+        }
+    }
+
     /** Lines {@code start} to {@code end} of a version of a file, counted from 1, both included. */
     static final class Lines {
         final int start;
@@ -70,9 +103,6 @@ final class UntouchedMethodCheck {
         }
     }
 
-    private UntouchedMethodCheck() {
-    }
-
     /**
      * What backward tracking carries to the commits after a step that parsed the method's file in {@code model}, with
      * {@code content} as its content: null if no commit may be skipped for {@code method} (see {@link #linesOf}).
@@ -107,11 +137,19 @@ final class UntouchedMethodCheck {
     }
 
     /** The content of {@code filePath} in {@code commitId}, read as RefactoringMiner reads it, or null if the commit has no such file. */
-    static String content(Repository repository, String commitId, String filePath) throws IOException {
+    String content(Repository repository, String commitId, String filePath) throws IOException {
         try (RevWalk walk = new GraftRevWalk(repository)) {
             RevCommit commit = walk.parseCommit(repository.resolve(commitId));
             try (TreeWalk treeWalk = TreeWalk.forPath(repository, filePath, commit.getTree())) {
-                return treeWalk == null ? null : new String(repository.open(treeWalk.getObjectId(0)).getBytes(), StandardCharsets.UTF_8);
+                if (treeWalk == null)
+                    return null;
+                ObjectId id = treeWalk.getObjectId(0);
+                String content = contents.get(id);
+                if (content == null) {
+                    content = new String(repository.open(id).getBytes(), StandardCharsets.UTF_8);
+                    contents.put(id, content);
+                }
+                return content;
             }
         }
     }
@@ -122,7 +160,7 @@ final class UntouchedMethodCheck {
      * the diff from the commit's first parent to the commit leaves them alone too. Returns what to carry to the next
      * commit (the parent's content and the method's lines in it), or null if the commit must be parsed.
      */
-    static Carried skip(Carried carried, String commitContent, String parentContent) {
+    Carried skip(Carried carried, String commitContent, String parentContent) {
         if (carried == null || commitContent == null || parentContent == null)
             return null;
         List<Lines> inCommit = carried.content.equals(commitContent) ? carried.lines : linesInOlder(commitContent, carried.content, carried.lines);
@@ -138,7 +176,7 @@ final class UntouchedMethodCheck {
      * {@link #linesInNewer}. Returns what to carry to the next commit (the commit's content and the method's lines in it),
      * or null if the commit must be parsed.
      */
-    static Carried skipForward(Carried carried, String parentContent, String commitContent) {
+    Carried skipForward(Carried carried, String parentContent, String commitContent) {
         if (carried == null || commitContent == null || parentContent == null)
             return null;
         List<Lines> inParent = carried.content.equals(parentContent) ? carried.lines : linesInNewer(carried.content, parentContent, carried.lines);
@@ -153,7 +191,7 @@ final class UntouchedMethodCheck {
      * word: a commit that adds a method back (such as a revert) writes its name in its declaration. Also true for a text
      * with a lone carriage return, whose lines the diff does not count as the parsers do.
      */
-    static boolean writesName(String older, String newer, Set<String> names) {
+    boolean writesName(String older, String newer, Set<String> names) {
         if (hasLoneCarriageReturn(older) || hasLoneCarriageReturn(newer))
             return true;
         if (names.isEmpty() || older.equals(newer))
@@ -180,7 +218,7 @@ final class UntouchedMethodCheck {
      * The second check catches a removal right next to the method, which seen from the older version alone is an insertion
      * outside its lines (junit4 a6368e40: a removed method leaves its annotation on the next method).
      */
-    static List<Lines> linesInNewer(String older, String newer, List<Lines> olderLines) {
+    List<Lines> linesInNewer(String older, String newer, List<Lines> olderLines) {
         List<Lines> newerLines = linesInOlder(newer, older, olderLines);
         return newerLines == null || linesInOlder(older, newer, newerLines) == null ? null : newerLines;
     }
@@ -192,7 +230,7 @@ final class UntouchedMethodCheck {
      * of the method). Also null for no lines, and for a text with a lone carriage return, which the parsers count as the
      * end of a line and the diff does not.
      */
-    static List<Lines> linesInOlder(String older, String newer, List<Lines> newerLines) {
+    List<Lines> linesInOlder(String older, String newer, List<Lines> newerLines) {
         if (newerLines.isEmpty() || hasLoneCarriageReturn(older) || hasLoneCarriageReturn(newer))
             return null;
         EditList edits = older.equals(newer) ? new EditList() : diff(older, newer);
@@ -282,16 +320,23 @@ final class UntouchedMethodCheck {
         return start;
     }
 
-    private static boolean hasLoneCarriageReturn(String text) {
+    private Text text(String content) {
+        return texts.computeIfAbsent(content, Text::new);
+    }
+
+    private boolean hasLoneCarriageReturn(String content) {
+        return text(content).hasLoneCarriageReturn;
+    }
+
+    private static boolean findLoneCarriageReturn(String text) {
         for (int i = text.indexOf('\r'); i >= 0; i = text.indexOf('\r', i + 1))
             if (i + 1 == text.length() || text.charAt(i + 1) != '\n')
                 return true;
         return false;
     }
 
-    private static EditList diff(String older, String newer) {
-        RawText a = new RawText(older.getBytes(StandardCharsets.UTF_8));
-        RawText b = new RawText(newer.getBytes(StandardCharsets.UTF_8));
-        return DiffAlgorithm.getAlgorithm(DiffAlgorithm.SupportedAlgorithm.MYERS).diff(RawTextComparator.DEFAULT, a, b);
+    EditList diff(String older, String newer) {
+        return diffs.computeIfAbsent(List.of(older, newer), versions -> DiffAlgorithm.getAlgorithm(DiffAlgorithm.SupportedAlgorithm.MYERS)
+                .diff(RawTextComparator.DEFAULT, text(older).lines, text(newer).lines));
     }
 }
