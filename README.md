@@ -15,6 +15,8 @@ This project aims to introduce CodeTracker, a refactoring-aware tool that can ge
       * [How to blame an entire file](#how-to-blame-an-entire-file)
   * [How to Track Blocks](#how-to-track-blocks)
   * [How to Track Methods](#how-to-track-methods)
+      * [How to track a method forward](#how-to-track-a-method-forward)
+      * [Large repositories](#large-repositories)
   * [How to Track Variables](#how-to-track-variables)
   * [How to Track Attributes](#how-to-track-attributes)
   * [Cross-language Tracking](#cross-language-tracking)
@@ -320,6 +322,29 @@ In the code snippet below we demonstrate how to print all changes performed in t
         System.out.println("======================================================");
     }
 ```
+
+## How to track a method forward
+`buildForward()` tracks a method from the commit that introduces it (`startCommitId`) to a later commit (`endCommitId`), and gives the same history as tracking it backward from that commit.
+```java
+MethodTracker methodTracker = CodeTracker.methodTracker()
+    .repository(repository)
+    .filePath(filePathInTheStartCommit)
+    .startCommitId(introducingCommitId)
+    .endCommitId(endCommitId)
+    .methodName(methodName)
+    .methodDeclarationLineNumber(lineInTheStartCommit)
+    .buildForward();
+History<Method> history = methodTracker.track();
+```
+If the method is deleted before `endCommitId`, the history ends with a `removed` change at the commit that deletes it. `removed` means that CodeTracker found no successor of the method in that commit.
+
+## Large repositories
+Method tracking in a repository with a long history, such as the Linux kernel, is faster with a [commit-graph](https://git-scm.com/docs/git-commit-graph) that has changed-path filters. Create it once per clone:
+```
+git config core.commitGraph true
+git commit-graph write --reachable --changed-paths
+```
+If the clone has a `.git/info/grafts` file, for example to join older history, git writes no commit-graph while the file is there. Move the file away, run the two commands, and move it back. CodeTracker then uses both the grafts and the commit-graph.
 
 # How to Track Variables
 CodeTracker can track the history of variables in git repositories.

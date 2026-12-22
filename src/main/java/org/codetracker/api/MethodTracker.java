@@ -73,7 +73,10 @@ public interface MethodTracker extends CodeTracker {
             return new MethodTrackerWithLocalFilesImpl(gitURL, startCommitId, filePath, methodName, methodDeclarationLineNumber);
         }
 
-        /** Tracks the method found at {@code startCommitId} forward, up to {@code endCommitId}. */
+        /**
+         * Tracks the method found at {@code startCommitId} forward, up to {@code endCommitId}. If the method is deleted before it,
+         * the history ends with a removed change at the commit in which no successor of the method was found.
+         */
         public MethodTracker buildForward() {
             checkInput();
             return new MethodForwardTrackerImpl(repository, startCommitId, endCommitId, filePath, methodName, methodDeclarationLineNumber);
