@@ -40,6 +40,10 @@ import java.util.function.Predicate;
  * end commit. A lineage that a later merge drops (backward follows the merge's other parent) therefore never reaches it.
  * The history is then built by running backward's steps of those lineages, newest first, as backward does. When the method has
  * several descendants in the end commit (for example, pushed down into several subclasses), the history is a tree.
+ * <p>
+ * When no lineage reaches the end commit because the method was deleted before it, the history is backward's from right before
+ * the deletion, and ends with a removal at the commit that deletes the method. A removal means that no successor of the method
+ * was found in that commit: a move that backward's step does not match is also reported as one.
  */
 final class MethodForwardWalk {
 
@@ -52,6 +56,11 @@ final class MethodForwardWalk {
         String firstDeletion(String startCommitId, String endCommitId, String filePath) throws Exception;
 
         String parentId(String commitId) throws Exception;
+
+        /** The parents of a merge other than its first; empty for other commits, and when the source does not know them. */
+        default List<String> otherParentIds(String commitId) throws Exception {
+            return Collections.emptyList();
+        }
 
         Version version(String commitId) throws Exception;
 
@@ -172,12 +181,30 @@ final class MethodForwardWalk {
     /** The prefix of the keys under which the chase carries the lines of watched methods, which no lineage key has. */
     private static final String WATCHED = "\u0000watched ";
 
+    /** A commit without a successor of a method that its first parent has, in the file that the lineage {@code entry} entered at a commit. */
+    private static final class Removal {
+        private final String commitId;
+        private final Method method;
+        private final Lineage entry;
+        private final String sinceCommitId;
+
+        private Removal(String commitId, Method method, Lineage entry, String sinceCommitId) {
+            this.commitId = commitId;
+            this.method = method;
+            this.entry = entry;
+            this.sinceCommitId = sinceCommitId;
+        }
+    }
+
     /** The lineages of one file after its list: those still in the file, and those that left it at a commit. */
     private static final class Chase {
         private final Map<String, Lineage> inFile = new LinkedHashMap<>();
         private final List<Lineage> moved = new ArrayList<>();
+        private final List<Removal> removals = new ArrayList<>();
         /** The present lineages whose method was last seen before a skipped commit, with the last commit skipped. */
         private final Map<String, String> skippedSince = new HashMap<>();
+        /** The file at the last commit stepped, skipped or not; null when that commit does not have it. */
+        private String content;
     }
 
     private final Source source;
@@ -187,6 +214,10 @@ final class MethodForwardWalk {
     private final Map<String, RecordedStep> steps = new HashMap<>();
     private final Map<String, UMLModel> models = new HashMap<>();
     private final Map<String, List<Method>> successors = new HashMap<>();
+    /** The keys of {@link #successors} without any because backward follows another parent of the merge, which is not a removal. */
+    private final Set<String> inNonFirstParent = new HashSet<>();
+    /** The removals met while following the files, in that order. */
+    private final List<Removal> removals = new ArrayList<>();
     private final UntouchedMethodCheck untouchedMethodCheck = new UntouchedMethodCheck();
 
     MethodForwardWalk(Source source, String endCommitId, MethodTrackerChangeHistory changeHistory) {
@@ -207,9 +238,31 @@ final class MethodForwardWalk {
             throw new IllegalStateException("backward does not introduce " + start.getName() + " in the start commit " + startCommitId + ": " + introduction.getKind());
         Lineage entry = new Lineage(start, true, new Link(startCommitId, start, null));
         List<Lineage> ends = followFile(entry, startCommitId);
-        if (ends.isEmpty())
-            throw new IllegalStateException("no lineage of " + start.getName() + " reaches the end commit " + endCommitId);
-        return history(ends);
+        return ends.isEmpty() ? removedHistory(start) : history(ends);
+    }
+
+    /** The history up to the last removal: of the lineage that backward's own list of the file, from the parent of the removal, gives. */
+    private History<Method> removedHistory(Method start) throws Exception {
+        List<Removal> newestFirst = new ArrayList<>(removals);
+        Collections.reverse(newestFirst);
+        Map<String, Long> times = new HashMap<>();
+        for (Removal removal : newestFirst)
+            times.put(removal.commitId, source.version(removal.commitId).getTime());
+        newestFirst.sort((first, second) -> Long.compare(times.get(second.commitId), times.get(first.commitId)));
+        for (Removal removal : newestFirst) {
+            String filePath = removal.entry.method.getFilePath();
+            Chase chase = exactChase(removal.entry, removal.sinceCommitId, removal.commitId);
+            Lineage lineage = chase.inFile.get(Lineage.key(removal.method));
+            if (lineage == null || !lineage.present)
+                continue;
+            Method last = seenLast(lineage, chase, filePath).method;
+            Method before = Method.of(last.getUmlOperation(), source.version(source.parentId(removal.commitId)));
+            write(before, lineage.links, new HashSet<>());
+            changeHistory.get().connectRelatedNodes();
+            changeHistory.get().handleRemoved(before, Method.of(last.getUmlOperation(), source.version(removal.commitId)));
+            return new HistoryImpl<>(changeHistory.get().getCompleteGraph(), historyReport);
+        }
+        throw new IllegalStateException("no lineage of " + start.getName() + " reaches the end commit " + endCommitId + " or a commit that deletes it");
     }
 
     /**
@@ -221,6 +274,7 @@ final class MethodForwardWalk {
     private List<Lineage> followFile(Lineage entry, String sinceCommitId) throws Exception {
         String filePath = entry.method.getFilePath();
         Chase chase = chase(entry, sinceCommitId, source.log(endCommitId, filePath, sinceCommitId), true);
+        removals.addAll(chase.removals);
         if (chase.moved.isEmpty() && chase.inFile.values().stream().noneMatch(lineage -> lineage.present)) {
             String deletion = source.firstDeletion(sinceCommitId, endCommitId, filePath);
             if (deletion != null) {
@@ -230,6 +284,7 @@ final class MethodForwardWalk {
                     if (!commitId.equals(deletion))
                         list.add(commitId);
                 chase = chase(entry, sinceCommitId, list, true);
+                removals.addAll(chase.removals);
             }
         }
         List<Lineage> ends = new ArrayList<>();
@@ -252,14 +307,18 @@ final class MethodForwardWalk {
      */
     private Lineage exactLineageInFile(Lineage entry, String sinceCommitId, Link moveLink) throws Exception {
         MethodBackwardStep move = step(moveLink.method, moveLink.commitId);
-        String filePath = entry.method.getFilePath();
-        Chase chase = chase(entry, sinceCommitId, source.log(source.parentId(moveLink.commitId), filePath, sinceCommitId), false);
+        Chase chase = exactChase(entry, sinceCommitId, moveLink.commitId);
         for (Method left : move.getLeftMethods()) {
             Lineage lineage = chase.inFile.get(Lineage.key(left));
             if (lineage != null && lineage.present)
                 return lineage;
         }
         return null;
+    }
+
+    /** The lineages of the file right before the commit where the method leaves it, on backward's own list of the file from there. */
+    private Chase exactChase(Lineage entry, String sinceCommitId, String leavingCommitId) throws Exception {
+        return chase(entry, sinceCommitId, source.log(source.parentId(leavingCommitId), entry.method.getFilePath(), sinceCommitId), false);
     }
 
     /**
@@ -274,10 +333,11 @@ final class MethodForwardWalk {
         chase.inFile.put(entry.key(), list.isEmpty() ? new Lineage(entry.method, false, entry.links) : entry);
         //the lines of the present lineages' methods in the last version read, so that the commits that touch none of them are not parsed
         Map<String, UntouchedMethodCheck.Carried> carried = new HashMap<>();
+        chase.content = source.content(sinceCommitId, filePath, false);
         UMLModel entryModel = models.get(sinceCommitId + "|" + filePath);
         if (entryModel != null && !list.isEmpty()) {
             Method inEntryModel = AbstractTracker.getMethod(entryModel, source.version(sinceCommitId), entry.method::equalIdentifierIgnoringVersion);
-            UntouchedMethodCheck.Carried lines = inEntryModel == null ? null : UntouchedMethodCheck.carry(inEntryModel, entryModel, source.content(sinceCommitId, filePath, false));
+            UntouchedMethodCheck.Carried lines = inEntryModel == null ? null : UntouchedMethodCheck.carry(inEntryModel, entryModel, chase.content);
             if (lines != null)
                 carried.put(entry.key(), lines);
         }
@@ -286,6 +346,7 @@ final class MethodForwardWalk {
             if (commitId.equals(sinceCommitId))
                 continue;
             Map<String, UntouchedMethodCheck.Carried> skipped = skip(chase, carried, commitId, filePath);
+            chase.content = source.content(commitId, filePath, false);
             if (skipped != null) {
                 //NO CHANGE for every lineage, as the models would give
                 carried = skipped;
@@ -326,7 +387,10 @@ final class MethodForwardWalk {
                 else {
                     //CHANGED, MOVED OR REMOVED BY THE COMMIT
                     keep(next, new Lineage(lineage.method, false, lineage.links));
-                    for (Method successor : successors(inParent, commitId, rightModel, leftModel)) {
+                    List<Method> successors = successors(inParent, commitId, rightModel, leftModel);
+                    if (successors.isEmpty() && !inNonFirstParent.contains(successorsKey(inParent, commitId)) && !removedBefore(chase, inParent, commitId))
+                        chase.removals.add(new Removal(commitId, inParent, entry, sinceCommitId));
+                    for (Method successor : successors) {
                         Lineage changed = new Lineage(successor, true, new Link(commitId, successor, lineage.links));
                         if (successor.getFilePath().equals(filePath))
                             keep(next, changed);
@@ -343,6 +407,19 @@ final class MethodForwardWalk {
                 break;
         }
         return chase;
+    }
+
+    /**
+     * Whether the commit is a merge that only brings an earlier removal of the same method, made on the side branch: another
+     * parent of the merge already lacks it. The removal is then credited to the commit of the side branch.
+     */
+    private boolean removedBefore(Chase chase, Method method, String commitId) throws Exception {
+        if (chase.removals.stream().noneMatch(removal -> Lineage.key(removal.method).equals(Lineage.key(method))))
+            return false;
+        for (String parentId : source.otherParentIds(commitId))
+            if (AbstractTracker.getMethod(source.model(parentId, method.getFilePath()), source.version(parentId), method::equalIdentifierIgnoringVersion) == null)
+                return true;
+        return false;
     }
 
     /**
@@ -364,7 +441,9 @@ final class MethodForwardWalk {
      * every present lineage's method and every watched method (both ways, {@link UntouchedMethodCheck#skipForward}), and writes
      * no name of a lineage that is not present. Such a lineage comes back only where the commit has its method (backward's step
      * then follows it, for example into the other parent of a merge), which the commit can give only by changing the lines of a
-     * method with its name, watched since the last parsed commit, or by writing its name. Null if the commit must be parsed.
+     * method with its name, watched since the last parsed commit, or by writing its name. The parent may already have the method
+     * when it is not the last commit stepped, but one of another branch that did not remove it: then the diff between these two
+     * writes the name. Null if the commit must be parsed.
      */
     private Map<String, UntouchedMethodCheck.Carried> skip(Chase chase, Map<String, UntouchedMethodCheck.Carried> carried, String commitId, String filePath) throws Exception {
         for (Lineage lineage : chase.inFile.values())
@@ -374,6 +453,8 @@ final class MethodForwardWalk {
         String commitContent = source.content(commitId, filePath, false);
         String parentContent = source.content(commitId, filePath, true);
         if (commitContent == null || parentContent == null || untouchedMethodCheck.writesName(parentContent, commitContent, notPresentNames))
+            return null;
+        if (!notPresentNames.isEmpty() && (chase.content == null || untouchedMethodCheck.writesName(chase.content, parentContent, notPresentNames)))
             return null;
         Map<String, UntouchedMethodCheck.Carried> skipped = new HashMap<>();
         for (Map.Entry<String, UntouchedMethodCheck.Carried> lines : carried.entrySet()) {
@@ -451,13 +532,17 @@ final class MethodForwardWalk {
      * (step 3, or the list before the file's deletion) over the same commits.
      */
     private List<Method> successors(Method leftMethod, String commitId, UMLModel rightModel, UMLModel leftModel) throws Exception {
-        String key = commitId + "|" + Lineage.key(leftMethod);
+        String key = successorsKey(leftMethod, commitId);
         List<Method> result = successors.get(key);
         if (result == null) {
             result = proposeSuccessors(leftMethod, commitId, rightModel, leftModel);
             successors.put(key, result);
         }
         return result;
+    }
+
+    private static String successorsKey(Method leftMethod, String commitId) {
+        return commitId + "|" + Lineage.key(leftMethod);
     }
 
     /**
@@ -474,8 +559,10 @@ final class MethodForwardWalk {
         if (!verified.isEmpty())
             return verified;
         //A MERGE WHOSE NON-FIRST PARENT HAS THE METHOD OF THE FILE, before the commit model, which a merge can make huge (linux 53a2ebaa)
-        if (inNonFirstParent(inFile, commitId))
+        if (inNonFirstParent(inFile, commitId)) {
+            inNonFirstParent.add(successorsKey(leftMethod, commitId));
             return Collections.emptyList();
+        }
         //THE SAME SIGNATURE IN A FILE THE COMMIT ADDS: the method moved, while its old file may get a lookalike (junit4 078e45b)
         AbstractTracker.CommitModel commitModel = source.commitModel(commitId);
         String name = leftMethod.getUmlOperation().getName();
@@ -505,8 +592,10 @@ final class MethodForwardWalk {
         if (!verified.isEmpty())
             return verified;
         //A MERGE WHOSE NON-FIRST PARENT HAS A METHOD THE DIFF OF THE FILE PROPOSES
-        if (inNonFirstParent(proposedInFile, commitId))
+        if (inNonFirstParent(proposedInFile, commitId)) {
+            inNonFirstParent.add(successorsKey(leftMethod, commitId));
             return Collections.emptyList();
+        }
         //THE DIFF OF THE COMMIT, keeping the classes of the file the method's file became, as backward keeps those of the method's file
         String rightFilePath = commitModel.renamedFilesHint.getOrDefault(filePath, filePath);
         Pair<UMLModel, UMLModel> modelPair = AbstractTracker.getUMLModelPair(commitModel, rightFilePath, fileName -> true, false);
@@ -683,19 +772,23 @@ final class MethodForwardWalk {
     private History<Method> history(List<Lineage> ends) throws Exception {
         Version endVersion = source.version(endCommitId);
         Set<String> run = new HashSet<>();
-        for (Lineage end : ends) {
-            changeHistory.get().addNode(Method.of(end.method.getUmlOperation(), endVersion));
-            for (Link link = end.links; link != null; link = link.previous) {
-                if (run.add(link.commitId + "|" + Lineage.key(link.method))) {
-                    RecordedStep recorded = recordedStep(link.method, link.commitId);
-                    for (Consumer<org.codetracker.ChangeHistory<Method>> write : recorded.graph.writes)
-                        write.accept(changeHistory.get());
-                    count(recorded.report);
-                }
-            }
-        }
+        for (Lineage end : ends)
+            write(Method.of(end.method.getUmlOperation(), endVersion), end.links, run);
         changeHistory.get().connectRelatedNodes();
         return new HistoryImpl<>(changeHistory.get().getCompleteGraph(), historyReport);
+    }
+
+    /** Writes the last method of a lineage and backward's steps of its links that are not in {@code run} yet. */
+    private void write(Method last, Link links, Set<String> run) throws Exception {
+        changeHistory.get().addNode(last);
+        for (Link link = links; link != null; link = link.previous) {
+            if (run.add(link.commitId + "|" + Lineage.key(link.method))) {
+                RecordedStep recorded = recordedStep(link.method, link.commitId);
+                for (Consumer<org.codetracker.ChangeHistory<Method>> write : recorded.graph.writes)
+                    write.accept(changeHistory.get());
+                count(recorded.report);
+            }
+        }
     }
 
     /** Adds the counts of a step's report to the history's report, as if the step had been run on it. */
