@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import org.eclipse.jgit.diff.DiffAlgorithm;
 import org.eclipse.jgit.diff.Edit;
@@ -37,6 +38,9 @@ import gr.uom.java.xmi.UMLPackage;
  * the methods followed in a file need the diff of the same two versions, so the last versions and diffs are kept.
  */
 final class UntouchedMethodCheck {
+    /** A declaration of a namespace, not the word alone, which comments of C headers have; a comment line that starts with the word also counts. */
+    private static final Pattern NAMESPACE = Pattern.compile("(?m)(?:^|[;{}\"])[ \\t]*(?:inline\\s+)?namespace\\b|\\bnamespace\\b[^;{}()]*\\{");
+
     private final Map<ObjectId, String> contents = new Recent<>();
     private final Map<String, Text> texts = new Recent<>();
     private final Map<List<String>, EditList> diffs = new Recent<>();
@@ -59,6 +63,7 @@ final class UntouchedMethodCheck {
     private static final class Text {
         private final RawText lines;
         private final boolean hasLoneCarriageReturn;
+        private Boolean hasNamespace;
 
         private Text(String content) {
             this.lines = new RawText(content.getBytes(StandardCharsets.UTF_8));
@@ -96,22 +101,31 @@ final class UntouchedMethodCheck {
     static final class Carried {
         final String content;
         final List<Lines> lines;
+        /** Whether the file is a C/C++ header, in which a namespace can change the identity of a function without touching its lines. */
+        private final boolean header;
 
         Carried(String content, List<Lines> lines) {
+            this(content, lines, false);
+        }
+
+        private Carried(String content, List<Lines> lines, boolean header) {
             this.content = content;
             this.lines = lines;
+            this.header = header;
         }
     }
 
     /**
      * What backward tracking carries to the commits after a step that parsed the method's file in {@code model}, with
-     * {@code content} as its content: null if no commit may be skipped for {@code method} (see {@link #linesOf}).
+     * {@code content} as its content: null if no commit may be skipped for {@code method} (see {@link #linesOf}), also when
+     * its file is a header with a namespace.
      */
     static Carried carry(Method method, UMLModel model, String content) {
         if (content == null)
             return null;
         List<Lines> lines = linesOf(method, model);
-        return lines == null ? null : new Carried(content, lines);
+        boolean header = isHeader(method.getFilePath());
+        return lines == null || (header && NAMESPACE.matcher(content).find()) ? null : new Carried(content, lines, header);
     }
 
     /**
@@ -161,13 +175,13 @@ final class UntouchedMethodCheck {
      * commit (the parent's content and the method's lines in it), or null if the commit must be parsed.
      */
     Carried skip(Carried carried, String commitContent, String parentContent) {
-        if (carried == null || commitContent == null || parentContent == null)
+        if (carried == null || commitContent == null || parentContent == null || (carried.header && (hasNamespace(commitContent) || hasNamespace(parentContent))))
             return null;
         List<Lines> inCommit = carried.content.equals(commitContent) ? carried.lines : linesInOlder(commitContent, carried.content, carried.lines);
         if (inCommit == null)
             return null;
         List<Lines> inParent = linesInOlder(parentContent, commitContent, inCommit);
-        return inParent == null ? null : new Carried(parentContent, inParent);
+        return inParent == null ? null : new Carried(parentContent, inParent, carried.header);
     }
 
     /**
@@ -177,13 +191,13 @@ final class UntouchedMethodCheck {
      * or null if the commit must be parsed.
      */
     Carried skipForward(Carried carried, String parentContent, String commitContent) {
-        if (carried == null || commitContent == null || parentContent == null)
+        if (carried == null || commitContent == null || parentContent == null || (carried.header && (hasNamespace(commitContent) || hasNamespace(parentContent))))
             return null;
         List<Lines> inParent = carried.content.equals(parentContent) ? carried.lines : linesInNewer(carried.content, parentContent, carried.lines);
         if (inParent == null)
             return null;
         List<Lines> inCommit = linesInNewer(parentContent, commitContent, inParent);
-        return inCommit == null ? null : new Carried(commitContent, inCommit);
+        return inCommit == null ? null : new Carried(commitContent, inCommit, carried.header);
     }
 
     /**
@@ -254,21 +268,23 @@ final class UntouchedMethodCheck {
      * The lines that the identity of {@code method} depends on, in the version of {@code model}: the method's lines,
      * with its comments and javadoc, the package declaration and, for each class that encloses the method, its lines
      * before its first member. Null when no commit may be skipped for the method: a method without a body (its parse
-     * may not locate it whole, RefactoringMiner #1273), a method of an anonymous class, and a file in a language other
-     * than Java and C, whose identities may depend on lines that this check does not know (such as namespaces).
+     * may not locate it whole, RefactoringMiner #1273), a method of an anonymous class, a method of a class in a header,
+     * and a file in a language other than Java and C, whose identities may depend on lines that this check does not know
+     * (such as namespaces). The functions of a header are followed like those of a C file.
      */
     static List<Lines> linesOf(Method method, UMLModel model) {
         if (!(method.getUmlOperation() instanceof UMLOperation))
             return null;
         UMLOperation operation = (UMLOperation) method.getUmlOperation();
         String filePath = operation.getLocationInfo().getFilePath();
-        if (!(filePath.endsWith(".java") || filePath.endsWith(".c")) || operation.getBody() == null)
+        boolean header = isHeader(filePath);
+        if (!(filePath.endsWith(".java") || filePath.endsWith(".c") || header) || operation.getBody() == null)
             return null;
         UMLClass owner = null;
         for (UMLClass clazz : model.getClassList())
             if (clazz.getOperations().contains(operation))
                 owner = clazz;
-        if (owner == null)
+        if (owner == null || (header && !owner.isModule()))
             return null;
         List<Lines> lines = new ArrayList<>();
         lines.add(new Lines(firstLine(operation), operation.getLocationInfo().getEndLine()));
@@ -286,6 +302,10 @@ final class UntouchedMethodCheck {
                 lines.add(declaration(clazz, model));
         }
         return lines;
+    }
+
+    private static boolean isHeader(String filePath) {
+        return filePath.endsWith(".h");
     }
 
     private static int firstLine(UMLOperation operation) {
@@ -326,6 +346,13 @@ final class UntouchedMethodCheck {
 
     private boolean hasLoneCarriageReturn(String content) {
         return text(content).hasLoneCarriageReturn;
+    }
+
+    private boolean hasNamespace(String content) {
+        Text text = text(content);
+        if (text.hasNamespace == null)
+            text.hasNamespace = NAMESPACE.matcher(content).find();
+        return text.hasNamespace;
     }
 
     private static boolean findLoneCarriageReturn(String text) {

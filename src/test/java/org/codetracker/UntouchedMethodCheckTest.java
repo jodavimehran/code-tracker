@@ -343,6 +343,50 @@ public class UntouchedMethodCheckTest {
 		assertSame(edits, check.diff(OLDER, newer));
 	}
 
+	private static final String HEADER = String.join("\n",
+			"/* tasks of a namespace */",          // 1
+			"int limit;",                         // 2
+			"",                                   // 3
+			"static inline int total(int a)",     // 4
+			"{",                                  // 5
+			"\treturn a;",                        // 6
+			"}",                                  // 7
+			"");
+
+	private static UntouchedMethodCheck.Carried carry(String path, String content, String methodName) throws Exception {
+		UMLModel model = GitHistoryRefactoringMinerImpl.createModel(Collections.singletonMap(path, content), Collections.emptySet());
+		for (UMLClass clazz : model.getClassList())
+			for (UMLOperation operation : clazz.getOperations())
+				if (operation.getName().equals(methodName))
+					return UntouchedMethodCheck.carry(Method.of(operation, new VersionImpl("1", 0, 0, "")), model, content);
+		throw new IllegalArgumentException(methodName);
+	}
+
+	@Test
+	public void functionOfAHeaderIsCarriedAndSkipped() throws Exception {
+		UntouchedMethodCheck.Carried carried = carry("a.h", HEADER, "total");
+		assertEquals(lines(4, 7), carried.lines);
+		String other = replace(HEADER, "int limit;", "int limit;\nint other;");
+		assertEquals(lines(5, 8), check.skipForward(carried, HEADER, other).lines);
+		assertEquals(lines(5, 8), check.skip(carried, HEADER, other).lines);
+	}
+
+	@Test
+	public void headerWithANamespaceIsNeverSkipped() throws Exception {
+		//the namespace leaves the lines of the function alone
+		String namespace = replace(HEADER, "int limit;\n", "int limit;\nnamespace ns\n{\n") + "}\n";
+		assertNull(carry("a.h", namespace, "total"));
+		UntouchedMethodCheck.Carried carried = carry("a.h", HEADER, "total");
+		assertNull(check.skipForward(carried, HEADER, namespace));
+		assertNull(check.skip(carried, HEADER, namespace));
+		assertNull(check.skip(carried, namespace, HEADER));
+	}
+
+	@Test
+	public void methodOfAClassInAHeaderHasNoLines() throws Exception {
+		assertNull(linesOf("a.h", "class K {\npublic:\n    int get() { return 1; }\n};\n", "get"));
+	}
+
 	private static List<UntouchedMethodCheck.Lines> linesOf(String path, String content, String methodName) throws Exception {
 		UMLModel model = GitHistoryRefactoringMinerImpl.createModel(Collections.singletonMap(path, content), new HashSet<>(Collections.singletonList("src")));
 		for (UMLClass clazz : model.getClassList())
