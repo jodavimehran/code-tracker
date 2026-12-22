@@ -22,8 +22,9 @@ import org.eclipse.jgit.util.SystemReader;
  * A RevWalk that applies the parents listed in .git/info/grafts, which JGit ignores, like the git command line does.
  * The grafted commits are parsed and their parents are replaced as soon as the walk is created (and again after dispose()),
  * so that every later access to their parents, including the direct reads of TreeRevFilter and the parent rewriting of
- * path-limited walks, sees the grafted parents. Without a graft file, it behaves exactly like RevWalk, and reads the
- * commits from the repository's commit-graph, if there is one and core.commitGraph is set.
+ * path-limited walks, sees the grafted parents. All other commits are read as RevWalk reads them: from the repository's
+ * commit-graph, if there is one and core.commitGraph is set. git writes no commit-graph while there is a graft file, so
+ * the file must be moved away while the graph is written.
  */
 public class GraftRevWalk extends RevWalk {
 	static {
@@ -82,17 +83,17 @@ public class GraftRevWalk extends RevWalk {
 
 	@Override
 	protected RevCommit createCommit(AnyObjectId id) {
-		return hasGrafts() ? new GraftedCommit(id) : super.createCommit(id);
+		return isGrafted(id) ? new GraftedCommit(id) : super.createCommit(id);
 	}
 
 	@Override
 	protected RevCommit createCommit(AnyObjectId id, int priority) {
-		return hasGrafts() ? new GraftedCommit(id, priority) : super.createCommit(id, priority);
+		return isGrafted(id) ? new GraftedCommit(id, priority) : super.createCommit(id, priority);
 	}
 
-	/** Whether any parents are replaced; only then the commits must not come from the commit-graph, which has the original ones. */
-	private boolean hasGrafts() {
-		return grafts != null && !grafts.isEmpty();
+	/** Whether the parents of the commit are replaced; only then it must not come from the commit-graph, which has the original ones. */
+	private boolean isGrafted(AnyObjectId id) {
+		return grafts != null && grafts.containsKey(id);
 	}
 
 	@Override

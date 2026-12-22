@@ -10,7 +10,10 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
+import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.lib.RepositoryCache;
 import org.eclipse.jgit.lib.StoredConfig;
@@ -113,13 +116,30 @@ public class GraftRevWalkTest {
 	}
 
 	@Test
-	public void commitGraphIsNotUsedWithGrafts() throws Exception {
+	public void commitGraphIsUsedWithGraftsExceptForTheGraftedCommits() throws Exception {
 		try (GraftTestRepository r = new GraftTestRepository(dir)) {
 			writeCommitGraph(r);
 			r.writeGrafts(r.b.getName() + " " + r.a.getName() + "\n");
 			try (Repository repository = reopen(r); GraftRevWalk walk = new GraftRevWalk(repository)) {
-				assertNull(walk.parseCommit(r.c).getChangedPathFilter(walk));
+				assertNotNull(walk.parseCommit(r.c).getChangedPathFilter(walk));
+				//the commit-graph has the original parents of b
+				assertNull(walk.parseCommit(r.b).getChangedPathFilter(walk));
 				assertEquals(r.a, walk.parseCommit(r.b).getParent(0));
+			}
+		}
+	}
+
+	@Test
+	public void walkOverTheCommitGraphCrossesTheGraft() throws Exception {
+		try (GraftTestRepository r = new GraftTestRepository(dir)) {
+			writeCommitGraph(r);
+			r.writeGrafts(r.b.getName() + " " + r.a.getName() + "\n");
+			try (Repository repository = reopen(r); GraftRevWalk walk = new GraftRevWalk(repository)) {
+				walk.markStart(walk.parseCommit(r.c));
+				List<ObjectId> commits = new ArrayList<>();
+				for (RevCommit commit : walk)
+					commits.add(commit.getId());
+				assertEquals(List.of(r.c.getId(), r.b.getId(), r.a.getId()), commits);
 			}
 		}
 	}
