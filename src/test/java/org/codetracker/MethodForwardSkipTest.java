@@ -257,6 +257,29 @@ public class MethodForwardSkipTest {
 	}
 
 	@Test
+	public void mergeWhoseOtherParentChangedTheSignatureNeedsNoCommitModel() throws Exception {
+		try (MethodTrackerSkipTest.TestRepository r = new MethodTrackerSkipTest.TestRepository(dir)) {
+			String path = "src/p/A.java";
+			String c1 = r.commit(path, javaClass(method("m", "a();"), method("n", "x();")), "introduce m and n");
+			String main = r.git.getRepository().getBranch();
+			r.git.branchCreate().setName("side").call();
+			r.commit(path, javaClass(method("m", "a();"), method("n", "y();")), "change n on master");
+			r.git.checkout().setName("side").call();
+			r.commit(path, javaClass(method("m", "a();").replace("m()", "m(int i)"), method("n", "x();")), "add a parameter to m on side");
+			r.git.checkout().setName(main).call();
+			MergeResult merge = r.git.merge().include(r.git.getRepository().resolve("side")).setMessage("merge side").call();
+			assertTrue(merge.getMergeStatus().isSuccessful(), merge.toString());
+			String c4 = merge.getNewHead().getName();
+			Tracked forward = forward(r.git.getRepository(), c1, c4, path, "m", 4);
+			History<Method> backward = new MethodTrackerImpl(r.git.getRepository(), c4, path, "m", 4).track();
+
+			//at the merge only the diff of the file relates the first parent's m() to m(int), which backward follows to the side parent
+			assertFalse(forward.source.commitModels.containsKey(c4), "commit models " + forward.source.commitModels);
+			assertEquals(graph(backward), graph(forward.history));
+		}
+	}
+
+	@Test
 	public void commitOfABranchOlderThanTheStartIsNotInTheList() throws Exception {
 		try (MethodTrackerSkipTest.TestRepository r = new MethodTrackerSkipTest.TestRepository(dir)) {
 			String path = "src/p/A.java";

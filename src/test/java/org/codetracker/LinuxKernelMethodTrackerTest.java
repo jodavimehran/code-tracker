@@ -31,7 +31,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.refactoringminer.util.GitServiceImpl;
 
 /**
- * Tracks 11 functions of the Linux kernel backward, and then forward from the commit that introduces them. Both
+ * Tracks 12 functions of the Linux kernel backward, and then forward from the commit that introduces them. Both
  * directions must give the same history. When a function has several definitions in the end commit (under #ifdef), forward
  * follows all of them, and only the branch of the function tracked backward is compared.
  * <p>
@@ -84,7 +84,8 @@ public class LinuxKernelMethodTrackerTest {
 		"kernel/unwind/deferred.c, 639214f65b1db87c6992eadf93079ff0d8768c2d, unwind_deferred_cancel, 299, 2dffa355f6c279e7d2e574abf9446c41a631c9e5, 5",
 		"kernel/rcu/srcutree.c, 56eb8be144c2bdb3a96a0d4365777fc64c65c5d4, srcu_readers_active, 575, dad81a2026841b5e2651aab58a7398c13cc05847, 6",
 		"kernel/printk/printk.c, bee43904dc774b35bb159693ff3f3ff222590bb1, devkmsg_write, 723, 7e5b58bcbcb3d7518389c1d82fb6e926f5a9f72c, 15",
-		"kernel/module/main.c, d593e0cabdf6428560f311af0657642979b2c8ad, symbol_put_addr, 816, aa65be3f456be1ac4359f7fffeb7b4ae3c149419, 8"
+		"kernel/module/main.c, d593e0cabdf6428560f311af0657642979b2c8ad, symbol_put_addr, 816, aa65be3f456be1ac4359f7fffeb7b4ae3c149419, 8",
+		"kernel/fork.c, 9fd99788f3e5a129908c242bb29946077ca46611, copy_process, 1967, 9fb720106e1e94ded2fb229512c0349a1aba7b51, 410"
 	})
 	public void forwardEqualsBackward(String file, String commit, String function, int line, String introducedIn, int changes) throws Exception {
 		assumeTrue(repository != null, "There is no clone of the Linux kernel in " + CLONE);
