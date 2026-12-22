@@ -10,6 +10,7 @@ import org.codetracker.api.Version;
 import org.codetracker.change.Change;
 import org.codetracker.change.ChangeFactory;
 import org.codetracker.element.Method;
+import org.codetracker.util.Background;
 import org.refactoringminer.api.Refactoring;
 import org.refactoringminer.api.RefactoringType;
 import org.refactoringminer.rm1.GitHistoryRefactoringMinerImpl;
@@ -124,10 +125,11 @@ public class MethodTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles i
         Version currentVersion = new VersionImpl(commitId, 0, 0, "");
         Version parentVersion = new VersionImpl(parentCommitId, 0, 0, "");
 
-        UMLModel leftModel = lightModel(lightCommitModel, commitId, currentMethodFilePath, true);
+        Background<UMLModel> left = Background.start(() -> lightModel(lightCommitModel, commitId, currentMethodFilePath, true));
+        UMLModel rightModel = lightModel(lightCommitModel, commitId, currentMethodFilePath, false);
+        UMLModel leftModel = left.get();
         lastLeftModel = leftModel;
         lastLeftContent = lightCommitModel.fileContentsBeforeOriginal.get(currentMethodFilePath);
-        UMLModel rightModel = lightModel(lightCommitModel, commitId, currentMethodFilePath, false);
         Method rightMethod = getMethod(rightModel, currentVersion, currentMethod::equalIdentifierIgnoringVersion);
         if (rightMethod == null) {
             return MethodBackwardStep.goOn(MethodBackwardStep.Kind.ABSENT, currentMethod, null);

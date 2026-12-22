@@ -23,6 +23,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** What forward method tracking reads from a git repository, with backward's online step ({@link MethodTrackerImpl}). */
 class MethodForwardGitSource implements MethodForwardWalk.Source {
@@ -30,7 +31,7 @@ class MethodForwardGitSource implements MethodForwardWalk.Source {
     private final MethodTrackerImpl backward;
     private final Map<String, Set<String>> descendants = new HashMap<>();
     /** One model per file version, read by the walk, its diffs and backward's steps. */
-    private final Map<String, UMLModel> models = new HashMap<>();
+    private final Map<String, UMLModel> models = new ConcurrentHashMap<>();
     private final UntouchedMethodCheck untouchedMethodCheck = new UntouchedMethodCheck();
 
     MethodForwardGitSource(Repository repository, String startCommitId, String filePath, String methodName, int methodDeclarationLineNumber) {
