@@ -2,6 +2,7 @@ package org.codetracker;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.IOException;
 import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -13,7 +14,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
+import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Pair;
 import org.codetracker.api.CodeElement;
@@ -239,6 +242,9 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 				String jsonPath = System.getProperty("user.dir") + "/src/test/resources/class/" + repoName + "-" + className + ".json";
 				File jsonFile = new File(jsonPath);
 				commits = getCommits(currentClass.getVersion().getId(), jsonFile);
+				if (commits == null || commits.isEmpty()) {
+					throw new IOException("No commits for " + currentClass.getVersion().getId() + " in " + jsonPath);
+				}
 				analysedCommits.clear();
 			}
 			if (analysedCommits.containsAll(commits))
@@ -248,13 +254,11 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 					continue;
 				analysedCommits.add(commitId);
 
-				CommitModel lightCommitModel = getLightCommitModel(commitId, currentClassFilePath);
+				CommitModel lightCommitModel = getRequiredLightCommitModel(commitId, currentClassFilePath);
 				String parentCommitId = lightCommitModel.parentCommitId;
 				Version currentVersion = new VersionImpl(commitId, lightCommitModel.commitTime, lightCommitModel.authoredTime, lightCommitModel.commitAuthorName);
 				Version parentVersion = new VersionImpl(parentCommitId, 0, 0, "");
 
-				UMLModel leftModel = GitHistoryRefactoringMinerImpl.createModel(lightCommitModel.fileContentsBeforeOriginal, lightCommitModel.repositoryDirectoriesBefore);
-				leftModel.setPartial(true);
 				UMLModel rightModel = GitHistoryRefactoringMinerImpl.createModel(lightCommitModel.fileContentsCurrentOriginal, lightCommitModel.repositoryDirectoriesCurrent);
 				rightModel.setPartial(true);
 				Class rightClass = getClass(rightModel, currentVersion, currentClass::equalIdentifierIgnoringVersion);
@@ -286,6 +290,28 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 						}
 					}
 					break;
+				}
+
+				//NO CHANGE IN A NON-FIRST PARENT OF A MERGE COMMIT
+				//the file content was brought in by the merged branch, its history continues in the commits of that branch
+				if (fileUnchangedOnlyInNonFirstParent(commitId, rightClass.getFilePath())) {
+					continue;
+				}
+				UMLModel leftModel = GitHistoryRefactoringMinerImpl.createModel(lightCommitModel.fileContentsBeforeOriginal, lightCommitModel.repositoryDirectoriesBefore);
+				leftModel.setPartial(true);
+				if(leftModel.getClassList().isEmpty()) {
+					Set<String> filePathsBefore = new LinkedHashSet<String>();
+					Set<String> filePathsCurrent = new LinkedHashSet<String>();
+					Map<String, String> renamedFilesHint = new HashMap<String, String>();
+					populateFileSets(commitId, filePathsBefore, filePathsCurrent, renamedFilesHint);
+					String noExtension = FilenameUtils.removeExtension(rightClass.getFilePath());
+					Set<String> matchingNames = filePathsBefore.stream().filter(path -> path.startsWith(noExtension + ".")).collect(Collectors.toSet());
+					if(matchingNames.size() > 0) {
+						Map<String, String> matchingContents = new LinkedHashMap<>(getCommitModel(commitId).fileContentsBeforeOriginal);
+						matchingContents.keySet().retainAll(matchingNames);
+						leftModel = GitHistoryRefactoringMinerImpl.createModel(matchingContents, lightCommitModel.repositoryDirectoriesBefore);
+						leftModel.setPartial(true);
+					}
 				}
 
 				Class leftClass = getClass(leftModel, parentVersion, rightClass::equalIdentifierIgnoringVersion);
