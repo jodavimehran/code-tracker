@@ -563,6 +563,16 @@ final class MethodForwardWalk {
             inNonFirstParent.add(successorsKey(leftMethod, commitId));
             return Collections.emptyList();
         }
+        //A MERGE WHOSE NON-FIRST PARENT HAS A METHOD THE DIFF OF THE FILE PROPOSES, for example with another signature (linux b2aaf8f7)
+        String filePath = leftMethod.getFilePath();
+        UMLModel freshLeft = source.parentModel(commitId, filePath);
+        UMLModel freshRight = source.model(commitId, filePath);
+        List<Method> proposedInFile = proposed(leftMethod, freshLeft.diff(freshRight), freshRight, version);
+        List<Method> verifiedInFile = verify(leftMethod, commitId, proposedInFile);
+        if (verifiedInFile.isEmpty() && inNonFirstParent(proposedInFile, commitId)) {
+            inNonFirstParent.add(successorsKey(leftMethod, commitId));
+            return Collections.emptyList();
+        }
         //THE SAME SIGNATURE IN A FILE THE COMMIT ADDS: the method moved, while its old file may get a lookalike (junit4 078e45b)
         AbstractTracker.CommitModel commitModel = source.commitModel(commitId);
         String name = leftMethod.getUmlOperation().getName();
@@ -576,13 +586,8 @@ final class MethodForwardWalk {
         if (!verified.isEmpty())
             return verified;
         //THE DIFF OF THE FILE
-        String filePath = leftMethod.getFilePath();
-        UMLModel freshLeft = source.parentModel(commitId, filePath);
-        UMLModel freshRight = source.model(commitId, filePath);
-        List<Method> proposedInFile = proposed(leftMethod, freshLeft.diff(freshRight), freshRight, version);
-        verified = verify(leftMethod, commitId, proposedInFile);
-        if (!verified.isEmpty())
-            return verified;
+        if (!verifiedInFile.isEmpty())
+            return verifiedInFile;
         //FILES MOVED UNCHANGED TO ANOTHER SOURCE FOLDER, LEFT OUT OF THE DIFF OF THE COMMIT
         verified = verify(leftMethod, commitId, movedSourceFolder(leftMethod, commitModel, commitId, version));
         if (!verified.isEmpty())
@@ -591,11 +596,6 @@ final class MethodForwardWalk {
         verified = verify(leftMethod, commitId, renamedModule(leftMethod, commitModel, commitId, version));
         if (!verified.isEmpty())
             return verified;
-        //A MERGE WHOSE NON-FIRST PARENT HAS A METHOD THE DIFF OF THE FILE PROPOSES
-        if (inNonFirstParent(proposedInFile, commitId)) {
-            inNonFirstParent.add(successorsKey(leftMethod, commitId));
-            return Collections.emptyList();
-        }
         //THE DIFF OF THE COMMIT, keeping the classes of the file the method's file became, as backward keeps those of the method's file
         String rightFilePath = commitModel.renamedFilesHint.getOrDefault(filePath, filePath);
         Pair<UMLModel, UMLModel> modelPair = AbstractTracker.getUMLModelPair(commitModel, rightFilePath, fileName -> true, false);
