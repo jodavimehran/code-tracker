@@ -10,13 +10,13 @@ import org.codetracker.api.MethodTracker;
 import org.codetracker.api.Version;
 import org.codetracker.element.Method;
 import org.refactoringminer.api.Refactoring;
-import org.refactoringminer.rm1.GitHistoryRefactoringMinerImpl;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Forward method tracking on the oracle cache, as {@link MethodTrackerWithLocalFilesImpl} does backward: commits come from
@@ -50,12 +50,13 @@ public class MethodForwardTrackerWithLocalFilesImpl implements MethodTracker {
      * candidates and again to build the history, and each run would load the whole commit. Backward's step adds the moved
      * class to a commit's source folder moves; each read gives them back as loaded, so every step sees what a fresh load gives.
      */
-    private static final class CachingBackward extends MethodTrackerWithLocalFilesImpl {
+    static final class CachingBackward extends MethodTrackerWithLocalFilesImpl {
         private final Map<String, CommitModel> commitModels = new HashMap<>();
         private final Map<String, List<Integer>> movedClassCounts = new HashMap<>();
         private final Map<String, CommitModel> lightCommitModels = new HashMap<>();
+        private final Map<List<Object>, UMLModel> lightModels = new ConcurrentHashMap<>();
 
-        private CachingBackward(String cloneURL, String startCommitId, String filePath, String methodName, int methodDeclarationLineNumber) {
+        CachingBackward(String cloneURL, String startCommitId, String filePath, String methodName, int methodDeclarationLineNumber) {
             super(cloneURL, startCommitId, filePath, methodName, methodDeclarationLineNumber);
         }
 
@@ -101,6 +102,23 @@ public class MethodForwardTrackerWithLocalFilesImpl implements MethodTracker {
                 lightCommitModels.put(key, commitModel);
             }
             return commitModel;
+        }
+
+        /**
+         * One model per file version, read by the walk, its diffs and backward's steps, also by the commit after the version,
+         * whose parent it is. The directories are part of the key: a cache entry has those that RefactoringMiner listed for the
+         * commit, which may differ between the two commits, and a diff looks up moved classes in them.
+         */
+        @Override
+        protected UMLModel lightModel(CommitModel lightCommitModel, String commitId, String filePath, boolean parent) throws Exception {
+            List<Object> key = List.of(parent ? lightCommitModel.parentCommitId : commitId, filePath,
+                    parent ? lightCommitModel.repositoryDirectoriesBefore : lightCommitModel.repositoryDirectoriesCurrent);
+            UMLModel model = lightModels.get(key);
+            if (model == null) {
+                model = super.lightModel(lightCommitModel, commitId, filePath, parent);
+                lightModels.put(key, model);
+            }
+            return model;
         }
     }
 
@@ -179,17 +197,13 @@ public class MethodForwardTrackerWithLocalFilesImpl implements MethodTracker {
         @Override
         public UMLModel model(String commitId, String filePath) throws Exception {
             AbstractTracker.CommitModel commitModel = cached(commitId, filePath);
-            UMLModel model = GitHistoryRefactoringMinerImpl.createModel(commitModel.fileContentsCurrentOriginal, commitModel.repositoryDirectoriesCurrent);
-            model.setPartial(true);
-            return model;
+            return backward.lightModel(commitModel, commitId, filePath, false);
         }
 
         @Override
         public UMLModel parentModel(String commitId, String filePath) throws Exception {
             AbstractTracker.CommitModel commitModel = cached(commitId, filePath);
-            UMLModel model = GitHistoryRefactoringMinerImpl.createModel(commitModel.fileContentsBeforeOriginal, commitModel.repositoryDirectoriesBefore);
-            model.setPartial(true);
-            return model;
+            return backward.lightModel(commitModel, commitId, filePath, true);
         }
 
         @Override

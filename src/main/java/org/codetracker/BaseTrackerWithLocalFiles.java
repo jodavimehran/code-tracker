@@ -22,6 +22,9 @@ import java.util.regex.Matcher;
 public abstract class BaseTrackerWithLocalFiles extends AbstractTracker {
     protected final String cloneURL;
     private static final String REPOS = System.getProperty("user.dir") + "/oracle/commits";
+    //the last light commit model read: a tracker may read a commit to tell whether to skip it, and again to step it
+    private List<String> lastLightCommitModelKey;
+    private CommitModel lastLightCommitModel;
 
     public BaseTrackerWithLocalFiles(String cloneURL, String startCommitId, String filePath) {
         super(startCommitId, filePath);
@@ -56,6 +59,15 @@ public abstract class BaseTrackerWithLocalFiles extends AbstractTracker {
     }
 
     public CommitModel getLightCommitModel(String commitId, String currentMethodFilePath) throws Exception {
+        List<String> key = List.of(commitId, currentMethodFilePath);
+        if (lastLightCommitModel == null || !key.equals(lastLightCommitModelKey)) {
+            lastLightCommitModel = readLightCommitModel(commitId, currentMethodFilePath);
+            lastLightCommitModelKey = key;
+        }
+        return lastLightCommitModel;
+    }
+
+    private CommitModel readLightCommitModel(String commitId, String currentMethodFilePath) throws Exception {
     	File rootFolder = new File(REPOS);
     	final String systemFileSeparator = Matcher.quoteReplacement(File.separator);
     	String repoName = cloneURL.substring(cloneURL.lastIndexOf('/') + 1, cloneURL.lastIndexOf('.'));
