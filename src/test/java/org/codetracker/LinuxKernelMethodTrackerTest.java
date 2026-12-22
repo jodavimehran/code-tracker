@@ -46,9 +46,10 @@ import org.refactoringminer.util.GitServiceImpl;
 @Execution(ExecutionMode.SAME_THREAD)
 public class LinuxKernelMethodTrackerTest {
 	private static final File CLONE = new File(System.getProperty("linux.repository", System.getProperty("user.dir") + "/tmp/torvalds/linux"));
-	/** Linux-2.6.12-rc2, the first commit of the kernel's git repository; it has a parent only through the grafts. */
-	private static final String FIRST_COMMIT = "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2";
-	private static final String RECENT_COMMIT = "262ef8e55b7ccd435619c1946249131d0f5b72db";
+	/** Checks the grafts of the clone: Linux-2.6.12-rc2, the first commit of the kernel's git repository, has a parent only through them. */
+	private static final String GRAFTED_COMMIT = "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2";
+	/** Checks the commit-graph of the clone: any commit that is in it has a changed-path filter. */
+	private static final String COMMIT_IN_COMMIT_GRAPH = "262ef8e55b7ccd435619c1946249131d0f5b72db";
 	private static Repository repository;
 
 	@BeforeAll
@@ -57,9 +58,9 @@ public class LinuxKernelMethodTrackerTest {
 			return;
 		repository = new GitServiceImpl().openRepository(CLONE.getPath());
 		try (GraftRevWalk walk = new GraftRevWalk(repository)) {
-			assertTrue(walk.parseCommit(ObjectId.fromString(FIRST_COMMIT)).getParentCount() > 0,
+			assertTrue(walk.parseCommit(ObjectId.fromString(GRAFTED_COMMIT)).getParentCount() > 0,
 					CLONE + " has no .git/info/grafts that joins the history before 2005");
-			RevCommit commit = walk.parseCommit(ObjectId.fromString(RECENT_COMMIT));
+			RevCommit commit = walk.parseCommit(ObjectId.fromString(COMMIT_IN_COMMIT_GRAPH));
 			assertNotNull(commit.getChangedPathFilter(walk),
 					CLONE + " has no commit-graph with changed-path filters, see \"Large repositories\" in README.md");
 		}
