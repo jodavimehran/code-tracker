@@ -38,7 +38,10 @@ public interface MethodTracker extends CodeTracker {
             return this;
         }
 
-        /** The commit where forward tracking ends; only used by {@link #buildForward()} and {@link #buildForwardWithLocalFiles()}. */
+        /**
+         * The commit where forward tracking ends; only used by {@link #buildForward()}, where it is optional and defaults to the
+         * {@code HEAD} of the repository when the tracker is built, and by {@link #buildForwardWithLocalFiles()}, which needs it.
+         */
         public Builder endCommitId(String endCommitId) {
             this.endCommitId = endCommitId;
             return this;
