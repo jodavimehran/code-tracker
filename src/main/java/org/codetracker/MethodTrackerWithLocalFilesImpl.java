@@ -106,6 +106,14 @@ public class MethodTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles i
         return new HistoryImpl<>(changeHistory.get().getCompleteGraph(), historyReport);
     }
 
+    /** The file at the commit, or at its first parent, from the commit's light model; a model without classes when that version does not have it. */
+    protected UMLModel lightModel(CommitModel lightCommitModel, String commitId, String filePath, boolean parent) throws Exception {
+        UMLModel model = parent ? GitHistoryRefactoringMinerImpl.createModel(lightCommitModel.fileContentsBeforeOriginal, lightCommitModel.repositoryDirectoriesBefore)
+                : GitHistoryRefactoringMinerImpl.createModel(lightCommitModel.fileContentsCurrentOriginal, lightCommitModel.repositoryDirectoriesCurrent);
+        model.setPartial(true);
+        return model;
+    }
+
     /**
      * Backward tracking's step at one commit: looks up {@code currentMethod} in {@code commitId} and links it to its
      * versions in the commit's parent, recording the changes in {@code changeHistory}.
@@ -116,12 +124,10 @@ public class MethodTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles i
         Version currentVersion = new VersionImpl(commitId, 0, 0, "");
         Version parentVersion = new VersionImpl(parentCommitId, 0, 0, "");
 
-        UMLModel leftModel = GitHistoryRefactoringMinerImpl.createModel(lightCommitModel.fileContentsBeforeOriginal, lightCommitModel.repositoryDirectoriesBefore);
-        leftModel.setPartial(true);
+        UMLModel leftModel = lightModel(lightCommitModel, commitId, currentMethodFilePath, true);
         lastLeftModel = leftModel;
         lastLeftContent = lightCommitModel.fileContentsBeforeOriginal.get(currentMethodFilePath);
-        UMLModel rightModel = GitHistoryRefactoringMinerImpl.createModel(lightCommitModel.fileContentsCurrentOriginal, lightCommitModel.repositoryDirectoriesCurrent);
-        rightModel.setPartial(true);
+        UMLModel rightModel = lightModel(lightCommitModel, commitId, currentMethodFilePath, false);
         Method rightMethod = getMethod(rightModel, currentVersion, currentMethod::equalIdentifierIgnoringVersion);
         if (rightMethod == null) {
             return MethodBackwardStep.goOn(MethodBackwardStep.Kind.ABSENT, currentMethod, null);
