@@ -37,6 +37,8 @@ public class MethodForwardTrackerWithLocalFilesImpl implements MethodTracker {
     private final MethodTrackerWithLocalFilesImpl backward;
 
     public MethodForwardTrackerWithLocalFilesImpl(String cloneURL, String startCommitId, String endCommitId, String filePath, String methodName, int methodDeclarationLineNumber) {
+        if (endCommitId == null)
+            throw new IllegalArgumentException("The local cache has no HEAD: forward tracking with local files needs an end commit");
         this.cloneURL = cloneURL;
         this.startCommitId = startCommitId;
         this.endCommitId = endCommitId;
