@@ -179,4 +179,34 @@ public abstract class BaseTrackerWithLocalFiles extends AbstractTracker {
             }
         }
     }
+
+    /** The light commit model of a commit that the tracker cannot do without. */
+    protected CommitModel getRequiredLightCommitModel(String commitId, String filePath) throws Exception {
+        CommitModel lightCommitModel = getLightCommitModel(commitId, filePath);
+        if (lightCommitModel == null)
+            throw new IOException("Commit " + commitId + " of " + cloneURL + " is missing from the cache " + REPOS);
+        return lightCommitModel;
+    }
+
+    /**
+     * Local counterpart of {@link BaseTracker#fileUnchangedOnlyInNonFirstParent}. It compares the cached file contents, because
+     * the per-parent cache entries do not list all files that differ from that parent.
+     */
+    protected boolean fileUnchangedOnlyInNonFirstParent(String commitId, String filePath) throws IOException {
+        String repoName = cloneURL.substring(cloneURL.lastIndexOf('/') + 1, cloneURL.lastIndexOf('.'));
+        final ObjectMapper mapper = new ObjectMapper();
+        for (int i = 1; ; i++) {
+            File jsonFile = new File(REPOS, repoName + "-" + commitId + "-parent-" + i + ".json");
+            if (!jsonFile.exists())
+                return false;
+            //the entry of the commit lists the files that differ from its first parent
+            if (i == 1 && !mapper.readValue(new File(REPOS, repoName + "-" + commitId + ".json"), ChangedFileInfo.class).getFilesCurrent().contains(filePath))
+                return false;
+            String parentCommitId = mapper.readValue(jsonFile, ChangedFileInfo.class).getParentCommitId();
+            File inParent = new File(new File(REPOS, repoName + "-" + parentCommitId), filePath);
+            File inCommit = new File(new File(REPOS, repoName + "-" + commitId), filePath);
+            if (inParent.exists() && FileUtils.contentEquals(inParent, inCommit))
+                return true;
+        }
+    }
 }
