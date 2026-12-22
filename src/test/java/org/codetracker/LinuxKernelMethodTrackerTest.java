@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
@@ -34,6 +36,10 @@ import org.refactoringminer.util.GitServiceImpl;
  * Tracks 12 functions of the Linux kernel backward, and then forward from the commit that introduces them. Both
  * directions must give the same history. When a function has several definitions in the end commit (under #ifdef), forward
  * follows all of them, and only the branch of the function tracked backward is compared.
+ * <p>
+ * CodeTracker ends the history of a function extracted from another one at the extraction, and keeps an evolution hook to the
+ * source function. The test follows the hooks: it also tracks the source function in both directions, from the parent of the
+ * extraction. The last column has the name, introducing commit and number of changes of the functions reached this way.
  * <p>
  * It runs only locally, because it needs a complete clone of the kernel whose .git/info/grafts joins the history before
  * 2005, and which has a commit-graph with changed-path filters ("Large repositories" in README.md). The clone is
@@ -74,21 +80,38 @@ public class LinuxKernelMethodTrackerTest {
 
 	@ParameterizedTest(name = "{2}")
 	@CsvSource({
-		"kernel/fork.c, 262ef8e55b7ccd435619c1946249131d0f5b72db, alloc_thread_stack_node, 329, b69c49b78457f681ecfb3147bd968434ee6559c1, 34",
-		"kernel/audit.c, f26d04331360d42dbd6b58448bd98e4edbfbe1c5, kauditd_retry_skb, 616, c6480207fdf7b61de216ee23e93eac0a6878fa74, 2",
-		"kernel/sched/core.c, 04e49d926f438134b6453505aa206e70f8cf4cb1, raw_spin_rq_lock_nested, 636, 39d371b7c0c299d489041884d005aacc4bba8c15, 4",
-		"kernel/dma/mapping.c, ed7fc3cbb38ffdca7a189e15982ce96acab4684c, dma_unmap_phys, 216, f7326196a781622b33bfbdabb00f5e72b5fb5679, 2",
-		"kernel/power/hibernate.c, 23f62d7ab25bd1a7dbbb89cfcd429df7735855af, resume_target_kernel, 455, c654a54849a3c0000f1f0c28cb207ddfe2fd07e0, 36",
-		"kernel/sched/clock.c, 0f613bfa8268a89be25f2b6b58fc6fe8ccd9a2ba, sched_clock_local, 263, b04a0f4c1651a553ee1a03dc70297d66ec74db5c, 28",
-		"kernel/trace/trace_sched_switch.c, 2cc621fd2e9b8494df06de459c14738cf76add91, tracing_saved_tgids_open, 499, 99c621d704cf1c4eb74c3c42e674edf3df64f92d, 3",
-		"kernel/unwind/deferred.c, 639214f65b1db87c6992eadf93079ff0d8768c2d, unwind_deferred_cancel, 299, 2dffa355f6c279e7d2e574abf9446c41a631c9e5, 5",
-		"kernel/rcu/srcutree.c, 56eb8be144c2bdb3a96a0d4365777fc64c65c5d4, srcu_readers_active, 575, dad81a2026841b5e2651aab58a7398c13cc05847, 6",
-		"kernel/printk/printk.c, bee43904dc774b35bb159693ff3f3ff222590bb1, devkmsg_write, 723, 7e5b58bcbcb3d7518389c1d82fb6e926f5a9f72c, 15",
-		"kernel/module/main.c, d593e0cabdf6428560f311af0657642979b2c8ad, symbol_put_addr, 816, aa65be3f456be1ac4359f7fffeb7b4ae3c149419, 8",
-		"kernel/fork.c, 9fd99788f3e5a129908c242bb29946077ca46611, copy_process, 1967, 9fb720106e1e94ded2fb229512c0349a1aba7b51, 410"
+		"kernel/fork.c, 262ef8e55b7ccd435619c1946249131d0f5b72db, alloc_thread_stack_node, 329, b69c49b78457f681ecfb3147bd968434ee6559c1, 34,",
+		"kernel/audit.c, f26d04331360d42dbd6b58448bd98e4edbfbe1c5, kauditd_retry_skb, 616, c6480207fdf7b61de216ee23e93eac0a6878fa74, 2,",
+		"kernel/sched/core.c, 04e49d926f438134b6453505aa206e70f8cf4cb1, raw_spin_rq_lock_nested, 636, 39d371b7c0c299d489041884d005aacc4bba8c15, 4,",
+		"kernel/dma/mapping.c, ed7fc3cbb38ffdca7a189e15982ce96acab4684c, dma_unmap_phys, 216, f7326196a781622b33bfbdabb00f5e72b5fb5679, 2, dma_unmap_page_attrs d3fa60d7bfdc9a0ff1a524bdef96b3db1fd62022 11",
+		"kernel/power/hibernate.c, 23f62d7ab25bd1a7dbbb89cfcd429df7735855af, resume_target_kernel, 455, c654a54849a3c0000f1f0c28cb207ddfe2fd07e0, 36,",
+		"kernel/sched/clock.c, 0f613bfa8268a89be25f2b6b58fc6fe8ccd9a2ba, sched_clock_local, 263, b04a0f4c1651a553ee1a03dc70297d66ec74db5c, 28, __rq_clock 20d315d42aed95423a7203e1d7e84086004b5a00 1",
+		"kernel/trace/trace_sched_switch.c, 2cc621fd2e9b8494df06de459c14738cf76add91, tracing_saved_tgids_open, 499, 99c621d704cf1c4eb74c3c42e674edf3df64f92d, 3,",
+		"kernel/unwind/deferred.c, 639214f65b1db87c6992eadf93079ff0d8768c2d, unwind_deferred_cancel, 299, 2dffa355f6c279e7d2e574abf9446c41a631c9e5, 5,",
+		"kernel/rcu/srcutree.c, 56eb8be144c2bdb3a96a0d4365777fc64c65c5d4, srcu_readers_active, 575, dad81a2026841b5e2651aab58a7398c13cc05847, 6,",
+		"kernel/printk/printk.c, bee43904dc774b35bb159693ff3f3ff222590bb1, devkmsg_write, 723, 7e5b58bcbcb3d7518389c1d82fb6e926f5a9f72c, 15,",
+		"kernel/module/main.c, d593e0cabdf6428560f311af0657642979b2c8ad, symbol_put_addr, 816, aa65be3f456be1ac4359f7fffeb7b4ae3c149419, 8,",
+		"kernel/fork.c, 9fd99788f3e5a129908c242bb29946077ca46611, copy_process, 1967, 9fb720106e1e94ded2fb229512c0349a1aba7b51, 410, do_fork 9417d4148f0ddc5ee2cc1114ce97c71c5e4cb4b7 140"
 	})
-	public void forwardEqualsBackward(String file, String commit, String function, int line, String introducedIn, int changes) throws Exception {
+	public void forwardEqualsBackward(String file, String commit, String function, int line, String introducedIn, int changes, String hooks) throws Exception {
 		assumeTrue(repository != null, "There is no clone of the Linux kernel in " + CLONE);
+		List<String> tracked = new ArrayList<>();
+		Optional<Method> source = track(file, commit, function, line, tracked);
+		while (source.isPresent()) {
+			Method method = source.get();
+			source = track(method.getFilePath(), method.getVersion().getId(), method.getUmlOperation().getName(), method.getLocation().getStartLine(), tracked);
+		}
+		String expected = function + " " + introducedIn + " " + changes + (hooks == null ? "" : "; " + hooks);
+		assertEquals(expected, String.join("; ", tracked));
+	}
+
+	/**
+	 * Tracks a function backward, and then forward from the commit that introduces it, and checks that both histories are the
+	 * same. Adds its name, introducing commit and number of changes to the tracked functions.
+	 *
+	 * @return the function it was extracted from, in the parent of the introducing commit, if its introduction has an evolution hook
+	 */
+	private static Optional<Method> track(String file, String commit, String function, int line, List<String> tracked) throws Exception {
 		long start = System.nanoTime();
 		History<Method> backward = CodeTracker.methodTracker().repository(repository).filePath(file).startCommitId(commit)
 				.methodName(function).methodDeclarationLineNumber(line).build().track();
@@ -97,7 +120,7 @@ public class LinuxKernelMethodTrackerTest {
 		List<History.HistoryInfo<Method>> introductions = backward.getHistoryInfoList().stream()
 				.filter(info -> info.getChangeList().stream().anyMatch(change -> change.getType() == Change.Type.INTRODUCED))
 				.collect(Collectors.toList());
-		assertEquals(1, introductions.size());
+		assertEquals(1, introductions.size(), function);
 		Method introduced = introductions.get(0).getElementAfter();
 		String introducingCommit = introductions.get(0).getCommitId();
 
@@ -107,13 +130,15 @@ public class LinuxKernelMethodTrackerTest {
 				.methodDeclarationLineNumber(introduced.getLocation().getStartLine()).buildForward().track();
 		System.out.printf("%s: backward %.1f s, forward %.1f s%n", function, (middle - start) / 1e9, (System.nanoTime() - forwardStart) / 1e9);
 
-		MethodHistoryInfo tracked = new MethodHistoryInfo();
-		tracked.setFilePath(file);
-		tracked.setStartCommitId(commit);
-		tracked.setFunctionName(function);
-		tracked.setFunctionStartLine(line);
-		assertEquals(graph(backward), graph(MethodForwardOracleTest.branch(forward, tracked)));
-		assertEquals(introducedIn + " " + changes, introducingCommit + " " + backward.getHistoryInfoList().size());
+		MethodHistoryInfo end = new MethodHistoryInfo();
+		end.setFilePath(file);
+		end.setStartCommitId(commit);
+		end.setFunctionName(function);
+		end.setFunctionStartLine(line);
+		assertEquals(graph(backward), graph(MethodForwardOracleTest.branch(forward, end)));
+		tracked.add(function + " " + introducingCommit + " " + backward.getHistoryInfoList().size());
+		return introductions.get(0).getChangeList().stream().filter(change -> change.getEvolutionHook().isPresent())
+				.map(change -> (Method) change.getEvolutionHook().get().getElementBefore()).findFirst();
 	}
 
 	/** The nodes of a history with their lines, and its edges with their changes, which have no fixed order. */
