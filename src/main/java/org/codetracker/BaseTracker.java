@@ -13,9 +13,7 @@ import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.revwalk.RevWalk;
 import org.eclipse.jgit.revwalk.filter.RevFilter;
 import org.eclipse.jgit.treewalk.TreeWalk;
-import org.eclipse.jgit.treewalk.filter.AndTreeFilter;
-import org.eclipse.jgit.treewalk.filter.PathFilterGroup;
-import org.eclipse.jgit.treewalk.filter.TreeFilter;
+import org.eclipse.jgit.treewalk.filter.ChangedPathTreeFilter;
 import org.eclipse.jgit.lib.ObjectId;
 import org.codetracker.api.Version;
 import org.refactoringminer.api.Refactoring;
@@ -42,7 +40,7 @@ public abstract class BaseTracker extends AbstractTracker {
         //the same walk as git.log().add(startCommitId).addPath(filePath).setRevFilter(RevFilter.ALL), but following the grafts in .git/info/grafts
         List<String> list = new ArrayList<>();
         try (RevWalk walk = new GraftRevWalk(repository)) {
-            walk.setTreeFilter(AndTreeFilter.create(PathFilterGroup.createFromStrings(filePath), TreeFilter.ANY_DIFF));
+            walk.setTreeFilter(ChangedPathTreeFilter.create(filePath));
             walk.setRevFilter(RevFilter.ALL);
             walk.markStart(walk.parseCommit(repository.resolve(startCommitId)));
             for (RevCommit revCommit : walk) {

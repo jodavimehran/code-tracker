@@ -10,9 +10,7 @@ import org.eclipse.jgit.revwalk.RevSort;
 import org.eclipse.jgit.revwalk.RevWalk;
 import org.eclipse.jgit.revwalk.filter.RevFilter;
 import org.eclipse.jgit.treewalk.TreeWalk;
-import org.eclipse.jgit.treewalk.filter.AndTreeFilter;
-import org.eclipse.jgit.treewalk.filter.PathFilterGroup;
-import org.eclipse.jgit.treewalk.filter.TreeFilter;
+import org.eclipse.jgit.treewalk.filter.ChangedPathTreeFilter;
 import org.refactoringminer.rm1.GitHistoryRefactoringMinerImpl;
 
 import java.util.ArrayList;
@@ -93,7 +91,7 @@ class MethodForwardGitSource implements MethodForwardWalk.Source {
     /** A walk of the commits that change the file, from the tip, with the parents git rewrites to skip the others. */
     private RevWalk fileHistory(String tipCommitId, String filePath) throws Exception {
         RevWalk walk = new GraftRevWalk(repository);
-        walk.setTreeFilter(AndTreeFilter.create(PathFilterGroup.createFromStrings(filePath), TreeFilter.ANY_DIFF));
+        walk.setTreeFilter(ChangedPathTreeFilter.create(filePath));
         walk.setRevFilter(RevFilter.ALL);
         walk.markStart(walk.parseCommit(repository.resolve(tipCommitId)));
         return walk;
