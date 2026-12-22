@@ -3,6 +3,7 @@ package org.codetracker;
 import gr.uom.java.xmi.*;
 import gr.uom.java.xmi.diff.*;
 
+import org.codetracker.util.CommitFiles;
 import org.codetracker.util.GitRepository;
 import org.codetracker.util.GraftRevWalk;
 import org.codetracker.util.IRepository;
@@ -78,10 +79,7 @@ public abstract class BaseTracker extends AbstractTracker {
     }
 
     public static UMLModel getUmlModel(Repository repository, RevCommit commit, Set<String> filePaths) throws Exception {
-        Set<String> repositoryDirectories = new LinkedHashSet<>();
-        Map<String, String> fileContents = new LinkedHashMap<>();
-        GitHistoryRefactoringMinerImpl.populateFileContents(repository, commit, filePaths, fileContents, repositoryDirectories);
-        return GitHistoryRefactoringMinerImpl.createModel(fileContents, repositoryDirectories);
+        return GitHistoryRefactoringMinerImpl.createModel(CommitFiles.contents(repository, commit, filePaths), CommitFiles.directories(repository, commit));
     }
 
     protected UMLModel getUMLModel(String commitId, Set<String> fileNames) throws Exception {
