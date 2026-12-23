@@ -1,5 +1,6 @@
 package org.codetracker;
 
+import java.io.IOException;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -20,6 +21,7 @@ import org.codetracker.element.Attribute;
 import org.codetracker.element.Class;
 import org.codetracker.element.Comment;
 import org.codetracker.element.Method;
+import org.codetracker.util.Background;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.lib.Repository;
 import org.refactoringminer.api.Refactoring;
@@ -45,6 +47,7 @@ import gr.uom.java.xmi.diff.UMLModelDiff;
 
 public class CommentTrackerImpl extends BaseTracker implements CommentTracker {
     private final CommentTrackerChangeHistory changeHistory;
+    private final UntouchedMethodCheck untouchedMethodCheck = new UntouchedMethodCheck();
     
     public CommentTrackerImpl(Repository repository, String startCommitId, String filePath,
             String methodName, int methodDeclarationLineNumber,
@@ -80,6 +83,10 @@ public class CommentTrackerImpl extends BaseTracker implements CommentTracker {
             HashSet<String> analysedCommits = new HashSet<>();
             List<String> commits = null;
             String lastFileName = null;
+            //what the last step read of the parent
+            UMLModel lastLeftModel = null;
+            String lastParentCommitId = null;
+            String lastPath = null;
             while (!changeHistory.isEmpty()) {
                 History.HistoryInfo<Comment> blame = changeHistory.blameReturn();
                 if (blame != null) return blame;
@@ -96,6 +103,11 @@ public class CommentTrackerImpl extends BaseTracker implements CommentTracker {
                 }
                 if (analysedCommits.containsAll(commits))
                     continue;
+                final String currentCommentFilePath = currentComment.getFilePath();
+                //the lines of the comment and its container in the last version read, so that the commits that do not touch them are not parsed;
+                //after a NO CHANGE or a change, the last step read the version of the comment that it queued
+                UntouchedMethodCheck.Carried carried = lastLeftModel != null && lastParentCommitId.equals(currentComment.getVersion().getId()) && lastPath.equals(currentCommentFilePath) ?
+                        UntouchedMethodCheck.carry(currentComment, lastLeftModel, untouchedMethodCheck.content(repository, lastParentCommitId, lastPath)) : null;
                 for (String commitId : commits) {
                     if (analysedCommits.contains(commitId))
                         continue;
@@ -104,6 +116,19 @@ public class CommentTrackerImpl extends BaseTracker implements CommentTracker {
                     Version currentVersion = gitRepository.getVersion(commitId);
                     String parentCommitId = gitRepository.getParentId(commitId);
                     Version parentVersion = gitRepository.getVersion(parentCommitId);
+                    if (carried != null) {
+                        UntouchedMethodCheck.Carried skipped = "0".equals(parentCommitId) ? null : untouchedMethodCheck.skip(carried,
+                                untouchedMethodCheck.content(repository, commitId, currentCommentFilePath), untouchedMethodCheck.content(repository, parentCommitId, currentCommentFilePath));
+                        if (skipped != null) {
+                            //NO CHANGE, as the step would find it
+                            historyReport.analysedCommitsPlusPlus();
+                            historyReport.step2PlusPlus();
+                            carried = skipped;
+                            continue;
+                        }
+                    }
+                    //most steps need both versions
+                    Background<UMLModel> left = "0".equals(parentCommitId) ? null : Background.start(() -> getUMLModel(parentCommitId, Collections.singleton(currentCommentFilePath)));
                     if (currentComment.getOperation().isPresent()) {
                         if (currentComment.getOperation().get() instanceof UMLOperation || currentComment.getOperation().get() instanceof UMLInitializer) {
                             Method currentMethod = Method.of(currentComment.getOperation().get(), currentVersion);
@@ -129,7 +154,7 @@ public class CommentTrackerImpl extends BaseTracker implements CommentTracker {
                                 changeHistory.add(leftComment);
                                 break;
                             }
-                            UMLModel leftModel = getUMLModel(parentCommitId, Collections.singleton(currentMethod.getFilePath()));
+                            UMLModel leftModel = left.get();
                             if(leftModel.getClassList().isEmpty()) {
                                 Set<String> filePathsBefore = new LinkedHashSet<String>();
                                 Set<String> filePathsCurrent = new LinkedHashSet<String>();
@@ -141,6 +166,9 @@ public class CommentTrackerImpl extends BaseTracker implements CommentTracker {
                                     leftModel = getUMLModel(parentCommitId, matchingNames);
                                 }
                             }
+                            lastLeftModel = leftModel;
+                            lastParentCommitId = parentCommitId;
+                            lastPath = currentCommentFilePath;
                             //NO CHANGE
                             Method leftMethod = getMethod(leftModel, parentVersion, rightMethod::equalIdentifierIgnoringVersion);
                             if (leftMethod != null) {
@@ -165,6 +193,7 @@ public class CommentTrackerImpl extends BaseTracker implements CommentTracker {
                                     break;
                                 }
                                 historyReport.step2PlusPlus();
+                                carried = carryLeft(leftMethod.findComment(equalComment), leftModel, parentCommitId, currentCommentFilePath);
                                 continue;
                             }
 
@@ -207,6 +236,7 @@ public class CommentTrackerImpl extends BaseTracker implements CommentTracker {
                                     break;
                                 }
                             }
+                            carried = null;
                             UMLModelDiff umlModelDiffLocal = leftModel.diff(rightModel);
                             {
                                 //Local Refactoring
@@ -389,7 +419,10 @@ public class CommentTrackerImpl extends BaseTracker implements CommentTracker {
                                 changeHistory.add(leftComment);
                                 break;
                             }
-                            UMLModel leftModel = getUMLModel(parentCommitId, Collections.singleton(currentAttribute.getFilePath()));
+                            UMLModel leftModel = left.get();
+                            lastLeftModel = leftModel;
+                            lastParentCommitId = parentCommitId;
+                            lastPath = currentCommentFilePath;
                             //NO CHANGE
                             Attribute leftAttribute = getAttribute(leftModel, parentVersion, rightAttribute::equalIdentifierIgnoringVersion);
                             if (leftAttribute != null) {
@@ -399,6 +432,7 @@ public class CommentTrackerImpl extends BaseTracker implements CommentTracker {
                                 if (matched) {
                                     break;
                                 }
+                                carried = carryLeft(leftAttribute.findComment(equalComment), leftModel, parentCommitId, currentCommentFilePath);
                                 continue;
                             }
 
@@ -408,6 +442,7 @@ public class CommentTrackerImpl extends BaseTracker implements CommentTracker {
                                 continue;
                             }
                             
+                            carried = null;
                             UMLModelDiff umlModelDiffLocal = leftModel.diff(rightModel);
                             {
                                 //Local Refactoring
@@ -588,7 +623,10 @@ public class CommentTrackerImpl extends BaseTracker implements CommentTracker {
                             changeHistory.add(leftComment);
                             break;
                         }
-                        UMLModel leftModel = getUMLModel(parentCommitId, Collections.singleton(currentClass.getFilePath()));
+                        UMLModel leftModel = left.get();
+                        lastLeftModel = leftModel;
+                        lastParentCommitId = parentCommitId;
+                        lastPath = currentCommentFilePath;
                         //NO CHANGE
                         Class leftClass = getClass(leftModel, parentVersion, rightClass::equalIdentifierIgnoringVersion);
                         if (leftClass != null) {
@@ -606,6 +644,7 @@ public class CommentTrackerImpl extends BaseTracker implements CommentTracker {
                             historyReport.step2PlusPlus();
                             continue;
                         }
+                        carried = null;
                         UMLModelDiff umlModelDiffLocal = leftModel.diff(rightModel);
                         {
                             //Local Refactoring
@@ -701,5 +740,10 @@ public class CommentTrackerImpl extends BaseTracker implements CommentTracker {
             }
         }
         return null;
+    }
+
+    /** What to carry to the next commits when the loop goes on with the same comment, which {@code left} is in the parent; null if the parent does not have it. */
+    private UntouchedMethodCheck.Carried carryLeft(Comment left, UMLModel leftModel, String parentCommitId, String filePath) throws IOException {
+        return left != null && left.getFilePath().equals(filePath) ? UntouchedMethodCheck.carry(left, leftModel, untouchedMethodCheck.content(repository, parentCommitId, filePath)) : null;
     }
 }

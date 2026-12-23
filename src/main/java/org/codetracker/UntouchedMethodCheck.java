@@ -16,7 +16,11 @@ import org.eclipse.jgit.diff.Edit;
 import org.eclipse.jgit.diff.EditList;
 import org.eclipse.jgit.diff.RawText;
 import org.eclipse.jgit.diff.RawTextComparator;
+import org.codetracker.api.Version;
+import org.codetracker.element.Annotation;
 import org.codetracker.element.Attribute;
+import org.codetracker.element.Class;
+import org.codetracker.element.Comment;
 import org.codetracker.element.Method;
 import org.codetracker.util.GraftRevWalk;
 import org.eclipse.jgit.lib.ObjectId;
@@ -25,6 +29,7 @@ import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.revwalk.RevWalk;
 import org.eclipse.jgit.treewalk.TreeWalk;
 
+import gr.uom.java.xmi.LocationInfo;
 import gr.uom.java.xmi.UMLAnnotation;
 import gr.uom.java.xmi.UMLAttribute;
 import gr.uom.java.xmi.UMLClass;
@@ -33,16 +38,20 @@ import gr.uom.java.xmi.UMLEnumConstant;
 import gr.uom.java.xmi.UMLModel;
 import gr.uom.java.xmi.UMLOperation;
 import gr.uom.java.xmi.UMLPackage;
+import gr.uom.java.xmi.VariableDeclarationContainer;
 
 /**
- * Tells, from the diff of a file alone, that a commit leaves a method (or an attribute, in backward tracking) unchanged,
- * so that backward and forward tracking can skip the commit without parsing it. A tracker keeps one check: consecutive
- * commits share a version of the file, and the methods followed in a file need the diff of the same two versions, so the
- * last versions and diffs are kept.
+ * Tells, from the diff of a file alone, that a commit leaves a method (or an attribute, a comment or an annotation, in
+ * backward tracking) unchanged, so that backward and forward tracking can skip the commit without parsing it. A tracker
+ * keeps one check: consecutive commits share a version of the file, and the methods followed in a file need the diff of
+ * the same two versions, so the last versions and diffs are kept.
  */
 final class UntouchedMethodCheck {
     /** A declaration of a namespace, not the word alone, which comments of C headers have; a comment line that starts with the word also counts. */
     private static final Pattern NAMESPACE = Pattern.compile("(?m)(?:^|[;{}\"])[ \\t]*(?:inline\\s+)?namespace\\b|\\bnamespace\\b[^;{}()]*\\{");
+
+    /** The words that declare a type of Java. */
+    private static final Set<String> TYPE_KEYWORDS = Set.of("class", "interface", "enum", "record");
 
     private final Map<ObjectId, String> contents = new Recent<>();
     private final Map<String, Text> texts = new Recent<>();
@@ -100,24 +109,27 @@ final class UntouchedMethodCheck {
         }
     }
 
-    /** The content of a version of the file of the tracked method or attribute, and its lines in it. */
+    /** The content of a version of the file of the tracked element, and its lines in it. */
     static final class Carried {
         final String content;
         final List<Lines> lines;
         /** Whether the file is a C/C++ header, in which a namespace can change the identity of a function without touching its lines. */
         private final boolean header;
-        /** The name of a global variable of C, which another definition can also have, i.e., under an #ifdef; null otherwise. */
-        private final String globalVariable;
+        /**
+         * The words that no changed line may have: the name of a global variable of C, which another definition can also have,
+         * i.e., under an #ifdef, or the keywords of types for the header of a file, which is a comment of its first type.
+         */
+        private final Set<String> words;
 
         Carried(String content, List<Lines> lines) {
-            this(content, lines, false, null);
+            this(content, lines, false, Set.of());
         }
 
-        private Carried(String content, List<Lines> lines, boolean header, String globalVariable) {
+        private Carried(String content, List<Lines> lines, boolean header, Set<String> words) {
             this.content = content;
             this.lines = lines;
             this.header = header;
-            this.globalVariable = globalVariable;
+            this.words = words;
         }
     }
 
@@ -127,17 +139,74 @@ final class UntouchedMethodCheck {
      * its file is a header with a namespace.
      */
     static Carried carry(Method method, UMLModel model, String content) {
-        return content == null ? null : carry(linesOf(method, model), content, isHeader(method.getFilePath()), null);
+        return content == null ? null : carry(linesOf(method, model), content, isHeader(method.getFilePath()), Set.of());
     }
 
     /** The same for an attribute (see {@link #linesOf(Attribute, UMLModel)}). */
     static Carried carry(Attribute attribute, UMLModel model, String content) {
-        String globalVariable = isJava(attribute.getFilePath()) ? null : attribute.getUmlAttribute().getName();
+        Set<String> globalVariable = isJava(attribute.getFilePath()) ? Set.of() : Set.of(attribute.getUmlAttribute().getName());
         return content == null ? null : carry(linesOf(attribute, model), content, isHeader(attribute.getFilePath()), globalVariable);
     }
 
-    private static Carried carry(List<Lines> lines, String content, boolean header, String globalVariable) {
-        return lines == null || (header && NAMESPACE.matcher(content).find()) ? null : new Carried(content, lines, header, globalVariable);
+    /**
+     * The same for a comment or a javadoc, whose identity has the identity of its container, its text and its position among
+     * the comments of the container: the lines of its method or attribute, with the line above them, since a comment in it
+     * would also be of the method or attribute; the package declaration and the declaration of its class for the javadoc of
+     * the class; and also the lines up to the package declaration for the header of the file. Null when no commit may be
+     * skipped for the comment: one outside these lines, such as a comment of a class that is not of a member, whose position
+     * changes with the other comments of the class, and one whose method or attribute is never skipped.
+     */
+    static Carried carry(Comment comment, UMLModel model, String content) {
+        if (comment.getOperation().isPresent()) {
+            Carried carried = carry(comment.getOperation().get(), comment.getVersion(), model, content);
+            if (carried == null)
+                return null;
+            List<Lines> lines = new ArrayList<>(carried.lines);
+            lines.set(0, new Lines(Math.max(1, lines.get(0).start - 1), lines.get(0).end));
+            return inside(comment.getLocation(), new Carried(content, lines, carried.header, carried.words));
+        }
+        if (content == null || !comment.getClazz().isPresent() || comment.getClazz().get().getComments().contains(comment.getComment()))
+            return null;
+        Class clazz = Class.of(comment.getClazz().get(), comment.getVersion());
+        List<Lines> lines = linesOf(clazz, model);
+        Carried declaration = inside(comment.getLocation(), carry(lines, content, false, Set.of()));
+        if (lines == null || declaration != null)
+            return declaration;
+        Optional<UMLPackage> packageDeclaration = clazz.getUmlClass() instanceof UMLClass ? ((UMLClass) clazz.getUmlClass()).getPackageDeclaration() : Optional.empty();
+        if (!packageDeclaration.isPresent())
+            return null;
+        lines.add(new Lines(1, packageDeclaration.get().getLocationInfo().getEndLine()));
+        return inside(comment.getLocation(), carry(lines, content, false, TYPE_KEYWORDS));
+    }
+
+    /**
+     * The same for an annotation, whose identity has the identity of its container, its text and its position among the
+     * annotations of the container: the lines of its method or attribute, or the package declaration and the declaration of
+     * its class.
+     */
+    static Carried carry(Annotation annotation, UMLModel model, String content) {
+        if (annotation.getOperation().isPresent())
+            return inside(annotation.getLocation(), carry(annotation.getOperation().get(), annotation.getVersion(), model, content));
+        if (content == null || !annotation.getClazz().isPresent())
+            return null;
+        return inside(annotation.getLocation(), carry(linesOf(Class.of(annotation.getClazz().get(), annotation.getVersion()), model), content, false, Set.of()));
+    }
+
+    private static Carried carry(VariableDeclarationContainer container, Version version, UMLModel model, String content) {
+        return container instanceof UMLAttribute ? carry(Attribute.of((UMLAttribute) container, version), model, content) : carry(Method.of(container, version), model, content);
+    }
+
+    /** {@code carried} if one of its ranges has all the lines of {@code location}, and null otherwise. */
+    private static Carried inside(LocationInfo location, Carried carried) {
+        if (carried != null)
+            for (Lines lines : carried.lines)
+                if (lines.start <= location.getStartLine() && location.getEndLine() <= lines.end)
+                    return carried;
+        return null;
+    }
+
+    private static Carried carry(List<Lines> lines, String content, boolean header, Set<String> words) {
+        return lines == null || (header && NAMESPACE.matcher(content).find()) ? null : new Carried(content, lines, header, words);
     }
 
     /**
@@ -183,20 +252,20 @@ final class UntouchedMethodCheck {
     /**
      * Whether backward tracking may skip a commit, recording it as a NO CHANGE without parsing: the commit's version
      * has the method's carried lines (the diff from the commit's content to the carried content leaves them alone), and
-     * the diff from the commit's first parent to the commit leaves them alone too. For a global variable of C, neither
-     * diff may have its name in a changed line, which could be another definition of it. Returns what to carry to the next
-     * commit (the parent's content and the method's lines in it), or null if the commit must be parsed.
+     * the diff from the commit's first parent to the commit leaves them alone too. Neither diff may have one of the
+     * carried words in a changed line, which could be another definition of a global variable of C, or another type. Returns
+     * what to carry to the next commit (the parent's content and the method's lines in it), or null if the commit must be parsed.
      */
     Carried skip(Carried carried, String commitContent, String parentContent) {
         if (carried == null || commitContent == null || parentContent == null || (carried.header && (hasNamespace(commitContent) || hasNamespace(parentContent))))
             return null;
-        if (carried.globalVariable != null && (changesName(commitContent, carried.content, carried.globalVariable) || changesName(parentContent, commitContent, carried.globalVariable)))
+        if (changesWord(commitContent, carried.content, carried.words) || changesWord(parentContent, commitContent, carried.words))
             return null;
         List<Lines> inCommit = carried.content.equals(commitContent) ? carried.lines : linesInOlder(commitContent, carried.content, carried.lines);
         if (inCommit == null)
             return null;
         List<Lines> inParent = linesInOlder(parentContent, commitContent, inCommit);
-        return inParent == null ? null : new Carried(parentContent, inParent, carried.header, carried.globalVariable);
+        return inParent == null ? null : new Carried(parentContent, inParent, carried.header, carried.words);
     }
 
     /**
@@ -212,7 +281,7 @@ final class UntouchedMethodCheck {
         if (inParent == null)
             return null;
         List<Lines> inCommit = linesInNewer(parentContent, commitContent, inParent);
-        return inCommit == null ? null : new Carried(commitContent, inCommit, carried.header, carried.globalVariable);
+        return inCommit == null ? null : new Carried(commitContent, inCommit, carried.header, carried.words);
     }
 
     /**
@@ -241,10 +310,9 @@ final class UntouchedMethodCheck {
         return false;
     }
 
-    /** Whether a line that the diff of the two versions inserts, removes or changes has {@code name} as a word. */
-    private boolean changesName(String older, String newer, String name) {
-        Set<String> names = Set.of(name);
-        return writesName(older, newer, names) || writesName(newer, older, names);
+    /** Whether a line that the diff of the two versions inserts, removes or changes has one of {@code words} as a word. */
+    private boolean changesWord(String older, String newer, Set<String> words) {
+        return writesName(older, newer, words) || writesName(newer, older, words);
     }
 
     /**
@@ -351,6 +419,30 @@ final class UntouchedMethodCheck {
         List<Lines> lines = new ArrayList<>();
         lines.add(new Lines(Math.min(start, endOfPreviousMember(owner, start, model) + 1), umlAttribute.getLocationInfo().getEndLine()));
         addContainers(lines, owner, filePath, model);
+        return lines;
+    }
+
+    /**
+     * The lines that the identity of a class of Java depends on, in the version of {@code model}: the package declaration and,
+     * for the class and each class that encloses it, its lines before its first member, with its javadoc and annotations.
+     * Null when no commit may be skipped for the class: a class that is not in the model exactly once, such as an anonymous
+     * class, and a class in another language.
+     */
+    private static List<Lines> linesOf(Class clazz, UMLModel model) {
+        if (!isJava(clazz.getFilePath()))
+            return null;
+        UMLClass owner = null;
+        for (UMLClass other : model.getClassList()) {
+            if (Class.of(other, clazz.getVersion()).equalIdentifierIgnoringVersion(clazz)) {
+                if (owner != null)
+                    return null;
+                owner = other;
+            }
+        }
+        if (owner == null)
+            return null;
+        List<Lines> lines = new ArrayList<>();
+        addContainers(lines, owner, clazz.getFilePath(), model);
         return lines;
     }
 
