@@ -16,6 +16,7 @@ import org.codetracker.api.Version;
 import org.codetracker.change.ChangeFactory;
 import org.codetracker.change.Change.Type;
 import org.codetracker.element.Attribute;
+import org.codetracker.util.Background;
 import org.refactoringminer.api.Refactoring;
 import org.refactoringminer.api.RefactoringType;
 import org.refactoringminer.rm1.GitHistoryRefactoringMinerImpl;
@@ -28,6 +29,7 @@ import gr.uom.java.xmi.diff.UMLModelDiff;
 
 public class AttributeTrackerWithLocalFiles extends BaseTrackerWithLocalFiles implements AttributeTracker {
 	private final AttributeTrackerChangeHistory changeHistory;
+	private final UntouchedMethodCheck untouchedMethodCheck = new UntouchedMethodCheck();
 
 	public AttributeTrackerWithLocalFiles(String cloneURL, String startCommitId, String filePath, String attributeName, int attributeDeclarationLineNumber) {
 		super(cloneURL, startCommitId, filePath);
@@ -58,6 +60,11 @@ public class AttributeTrackerWithLocalFiles extends BaseTrackerWithLocalFiles im
         HashSet<String> analysedCommits = new HashSet<>();
         List<String> commits = null;
         String lastFileName = null;
+        //what the last step read of the parent
+        UMLModel lastLeftModel = null;
+        String lastLeftContent = null;
+        String lastParentCommitId = null;
+        String lastPath = null;
         while (!changeHistory.isEmpty()) {
             Attribute currentAttribute = changeHistory.poll();
             if (currentAttribute.isAdded()) {
@@ -78,6 +85,10 @@ public class AttributeTrackerWithLocalFiles extends BaseTrackerWithLocalFiles im
             }
             if (commits == null || analysedCommits.containsAll(commits))
                 break;
+            //the lines of the attribute in the last version read, so that the commits that do not touch them are not parsed;
+            //after a change, the last step read the version of the attribute that it queued
+            UntouchedMethodCheck.Carried carried = lastLeftModel != null && lastParentCommitId.equals(currentAttribute.getVersion().getId()) && lastPath.equals(currentAttributeFilePath) ?
+                    UntouchedMethodCheck.carry(currentAttribute, lastLeftModel, lastLeftContent) : null;
             for (String commitId : commits) {
                 if (analysedCommits.contains(commitId))
                     continue;
@@ -89,10 +100,23 @@ public class AttributeTrackerWithLocalFiles extends BaseTrackerWithLocalFiles im
                 Version currentVersion = new VersionImpl(commitId, 0, 0, "");
                 Version parentVersion = new VersionImpl(parentCommitId, 0, 0, "");
             	
-            	UMLModel leftModel = GitHistoryRefactoringMinerImpl.createModel(lightCommitModel.fileContentsBeforeOriginal, lightCommitModel.repositoryDirectoriesBefore);
-            	leftModel.setPartial(true);
+                String leftContent = lightCommitModel.fileContentsBeforeOriginal.get(currentAttributeFilePath);
+                if (carried != null) {
+                    UntouchedMethodCheck.Carried skipped = "0".equals(parentCommitId) ? null : untouchedMethodCheck.skip(carried,
+                            lightCommitModel.fileContentsCurrentOriginal.get(currentAttributeFilePath), leftContent);
+                    if (skipped != null) {
+                        //NO CHANGE, as the step would find it
+                        historyReport.analysedCommitsPlusPlus();
+                        historyReport.step2PlusPlus();
+                        carried = skipped;
+                        continue;
+                    }
+                }
+            	Background<UMLModel> left = Background.start(() -> GitHistoryRefactoringMinerImpl.createModel(lightCommitModel.fileContentsBeforeOriginal, lightCommitModel.repositoryDirectoriesBefore));
             	UMLModel rightModel = GitHistoryRefactoringMinerImpl.createModel(lightCommitModel.fileContentsCurrentOriginal, lightCommitModel.repositoryDirectoriesCurrent);
             	rightModel.setPartial(true);
+            	UMLModel leftModel = left.get();
+            	leftModel.setPartial(true);
 
                 Attribute rightAttribute = getAttribute(rightModel, currentVersion, currentAttribute::equalIdentifierIgnoringVersion);
                 if (rightAttribute == null) {
@@ -106,6 +130,10 @@ public class AttributeTrackerWithLocalFiles extends BaseTrackerWithLocalFiles im
                     changeHistory.add(leftAttribute);
                     break;
                 }
+                lastLeftModel = leftModel;
+                lastLeftContent = leftContent;
+                lastParentCommitId = parentCommitId;
+                lastPath = currentAttributeFilePath;
                 //NO CHANGE
                 Attribute leftAttribute = getAttribute(leftModel, parentVersion, rightAttribute::equalIdentifierIgnoringVersion);
                 if (leftAttribute != null) {
@@ -127,9 +155,11 @@ public class AttributeTrackerWithLocalFiles extends BaseTrackerWithLocalFiles im
 						changeHistory.get().addChange(leftAttribute, rightAttribute, ChangeFactory.forAttribute(Type.INITIALIZER_REMOVED));
 						changeHistory.add(leftAttribute);
 					}
+                    carried = leftAttribute.getFilePath().equals(currentAttributeFilePath) ? UntouchedMethodCheck.carry(leftAttribute, leftModel, leftContent) : null;
                     continue;
                 }
 
+                carried = null;
                 String extractedClassFilePath = null;
                 //Local Refactoring
                 UMLModelDiff umlModelDiffLocal = leftModel.diff(rightModel);
