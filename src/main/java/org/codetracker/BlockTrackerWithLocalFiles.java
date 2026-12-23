@@ -16,6 +16,7 @@ import org.codetracker.api.History;
 import org.codetracker.api.Version;
 import org.codetracker.element.Block;
 import org.codetracker.element.Method;
+import org.codetracker.util.Background;
 import org.refactoringminer.api.Refactoring;
 import org.refactoringminer.api.RefactoringType;
 import org.refactoringminer.rm1.GitHistoryRefactoringMinerImpl;
@@ -35,6 +36,7 @@ import gr.uom.java.xmi.diff.UMLModelDiff;
 
 public class BlockTrackerWithLocalFiles extends BaseTrackerWithLocalFiles implements BlockTracker {
 	private final BlockTrackerChangeHistory changeHistory;
+    private final UntouchedMethodCheck untouchedMethodCheck = new UntouchedMethodCheck();
 
     public BlockTrackerWithLocalFiles(String cloneURL, String startCommitId, String filePath,
                             String methodName, int methodDeclarationLineNumber,
@@ -70,6 +72,11 @@ public class BlockTrackerWithLocalFiles extends BaseTrackerWithLocalFiles implem
         HashSet<String> analysedCommits = new HashSet<>();
         List<String> commits = null;
         String lastFileName = null;
+        //what the last step read of the parent
+        UMLModel lastLeftModel = null;
+        String lastLeftContent = null;
+        String lastParentCommitId = null;
+        String lastPath = null;
         while (!changeHistory.isEmpty()) {
             Block currentBlock = changeHistory.poll();
             if (currentBlock.isAdded()) {
@@ -90,6 +97,10 @@ public class BlockTrackerWithLocalFiles extends BaseTrackerWithLocalFiles implem
             }
             if (analysedCommits.containsAll(commits))
                 break;
+            //the lines of the block's method in the last version read, so that the commits that do not touch them are not parsed;
+            //after a change, the last step read the version of the block that it queued
+            UntouchedMethodCheck.Carried carried = lastLeftModel != null && lastParentCommitId.equals(currentBlock.getVersion().getId()) && lastPath.equals(currentMethodFilePath) ?
+                    UntouchedMethodCheck.carry(Method.of(currentBlock.getOperation(), currentBlock.getVersion()), lastLeftModel, lastLeftContent) : null;
             for (String commitId : commits) {
                 if (analysedCommits.contains(commitId))
                     continue;
@@ -100,10 +111,23 @@ public class BlockTrackerWithLocalFiles extends BaseTrackerWithLocalFiles implem
                 Version currentVersion = new VersionImpl(commitId, 0, 0, "");
                 Version parentVersion = new VersionImpl(parentCommitId, 0, 0, "");
             	
-            	UMLModel leftModel = GitHistoryRefactoringMinerImpl.createModel(lightCommitModel.fileContentsBeforeOriginal, lightCommitModel.repositoryDirectoriesBefore);
-            	leftModel.setPartial(true);
+                String leftContent = lightCommitModel.fileContentsBeforeOriginal.get(currentMethodFilePath);
+                if (carried != null) {
+                    UntouchedMethodCheck.Carried skipped = "0".equals(parentCommitId) ? null : untouchedMethodCheck.skip(carried,
+                            lightCommitModel.fileContentsCurrentOriginal.get(currentMethodFilePath), leftContent);
+                    if (skipped != null) {
+                        //NO CHANGE, as the step would find it
+                        historyReport.analysedCommitsPlusPlus();
+                        historyReport.step2PlusPlus();
+                        carried = skipped;
+                        continue;
+                    }
+                }
+            	Background<UMLModel> left = Background.start(() -> GitHistoryRefactoringMinerImpl.createModel(lightCommitModel.fileContentsBeforeOriginal, lightCommitModel.repositoryDirectoriesBefore));
             	UMLModel rightModel = GitHistoryRefactoringMinerImpl.createModel(lightCommitModel.fileContentsCurrentOriginal, lightCommitModel.repositoryDirectoriesCurrent);
             	rightModel.setPartial(true);
+            	UMLModel leftModel = left.get();
+            	leftModel.setPartial(true);
                 Method currentMethod = Method.of(currentBlock.getOperation(), currentVersion);
                 Method rightMethod = getMethod(rightModel, currentVersion, currentMethod::equalIdentifierIgnoringVersion);
                 if (rightMethod == null) {
@@ -126,12 +150,18 @@ public class BlockTrackerWithLocalFiles extends BaseTrackerWithLocalFiles implem
                     changeHistory.add(leftBlock);
                     break;
                 }
+                lastLeftModel = leftModel;
+                lastLeftContent = leftContent;
+                lastParentCommitId = parentCommitId;
+                lastPath = currentMethodFilePath;
                 //NO CHANGE
                 Method leftMethod = getMethod(leftModel, parentVersion, rightMethod::equalIdentifierIgnoringVersion);
                 if (leftMethod != null) {
                     historyReport.step2PlusPlus();
+                    carried = leftMethod.getFilePath().equals(currentMethodFilePath) ? UntouchedMethodCheck.carry(leftMethod, leftModel, leftContent) : null;
                     continue;
                 }
+                carried = null;
                 //CHANGE BODY OR DOCUMENT
                 leftMethod = getMethod(leftModel, parentVersion, rightMethod::equalIdentifierIgnoringVersionAndDocumentAndBody);
                 //check if there is another method in leftModel with identical bodyHashCode to the rightMethod
