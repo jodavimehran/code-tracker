@@ -11,8 +11,12 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.function.Function;
 
+import org.codetracker.element.Annotation;
 import org.codetracker.element.Attribute;
+import org.codetracker.element.Class;
+import org.codetracker.element.Comment;
 import org.codetracker.element.Method;
 import org.eclipse.jgit.diff.EditList;
 import org.junit.jupiter.api.Test;
@@ -586,5 +590,149 @@ public class UntouchedMethodCheckTest {
 		//and it is checked at the next commit too
 		UntouchedMethodCheck.Carried next = check.skip(carried, C_GLOBALS, unrelated);
 		assertNull(check.skip(next, unrelated, replace(mention, "return 3", "return 4")));
+	}
+
+	private static final String JAVA_DOCUMENTED = String.join("\n",
+			"/* the header */",                // 1
+			"package p;",                      // 2
+			"",                                // 3
+			"import java.util.List;",          // 4
+			"",                                // 5
+			"/** Documents A. */",             // 6
+			"@Deprecated",                     // 7
+			"public class A {",                // 8
+			"    int x = 1;",                  // 9
+			"",                                // 10
+			"    // alone in the class",       // 11
+			"",                                // 12
+			"    // the limit",                // 13
+			"    @Deprecated",                 // 14
+			"    int limit = 2;",              // 15
+			"",                                // 16
+			"    // above m",                  // 17
+			"    @SuppressWarnings(\"a\")",    // 18
+			"    void m() {",                  // 19
+			"        // inside m",             // 20
+			"        x++;",                    // 21
+			"    }",                           // 22
+			"",                                // 23
+			"    void n() {",                  // 24
+			"        x--;",                    // 25
+			"    }",                           // 26
+			"}",                               // 27
+			"// after A",                      // 28
+			"");
+
+	/** What {@code find} returns for the first class, method, attribute or enum constant of the model for which it is not null. */
+	private static <T> T find(UMLModel model, Function<Class, T> inClass, Function<Method, T> inMethod, Function<Attribute, T> inAttribute) {
+		VersionImpl version = new VersionImpl("1", 0, 0, "");
+		for (UMLClass clazz : model.getClassList()) {
+			T found = inClass.apply(Class.of(clazz, version));
+			for (UMLOperation operation : clazz.getOperations())
+				found = found != null ? found : inMethod.apply(Method.of(operation, version));
+			for (UMLAttribute attribute : clazz.getAttributes())
+				found = found != null ? found : inAttribute.apply(Attribute.of(attribute, version));
+			if (found != null)
+				return found;
+		}
+		throw new IllegalArgumentException("not found");
+	}
+
+	private static UntouchedMethodCheck.Carried carryComment(String path, String content, String text) throws Exception {
+		UMLModel model = model(path, content);
+		Comment comment = find(model, c -> c.findComment(x -> x.getComment().getText().contains(text)), m -> m.findComment(x -> x.getComment().getText().contains(text)),
+				a -> a.findComment(x -> x.getComment().getText().contains(text)));
+		return UntouchedMethodCheck.carry(comment, model, content);
+	}
+
+	private static UntouchedMethodCheck.Carried carryAnnotation(String content, int line) throws Exception {
+		UMLModel model = model("src/p/A.java", content);
+		Annotation annotation = find(model, c -> c.findAnnotation(x -> x.getLocation().getStartLine() == line), m -> m.findAnnotation(x -> x.getLocation().getStartLine() == line),
+				a -> a.findAnnotation(x -> x.getLocation().getStartLine() == line));
+		return UntouchedMethodCheck.carry(annotation, model, content);
+	}
+
+	/** The parent differs from the commit, JAVA_DOCUMENTED, by one replacement. */
+	private boolean skips(UntouchedMethodCheck.Carried carried, String from, String to) {
+		return check.skip(carried, JAVA_DOCUMENTED, replace(JAVA_DOCUMENTED, from, to)) != null;
+	}
+
+	@Test
+	public void commentsAndAnnotationsOfAMethodFollowItsLines() throws Exception {
+		for (UntouchedMethodCheck.Carried carried : Arrays.asList(carryComment("src/p/A.java", JAVA_DOCUMENTED, "above m"), carryComment("src/p/A.java", JAVA_DOCUMENTED, "inside m"), carryAnnotation(JAVA_DOCUMENTED, 18))) {
+			assertTrue(skips(carried, "x--;", "x = 0;"));
+			assertTrue(skips(carried, "limit = 2", "limit = 3"));
+			assertFalse(skips(carried, "x++;", "x = 0;"));
+			assertFalse(skips(carried, "// above m", "// before m"));
+			assertFalse(skips(carried, "package p", "package r"));
+		}
+	}
+
+	@Test
+	public void commentsAndAnnotationsOfAnAttributeFollowItsLines() throws Exception {
+		for (UntouchedMethodCheck.Carried carried : Arrays.asList(carryComment("src/p/A.java", JAVA_DOCUMENTED, "the limit"), carryAnnotation(JAVA_DOCUMENTED, 14))) {
+			assertTrue(skips(carried, "x--;", "x = 0;"));
+			assertFalse(skips(carried, "limit = 2", "limit = 3"));
+			assertFalse(skips(carried, "// the limit", "// a limit"));
+			assertFalse(skips(carried, "class A", "class B"));
+		}
+	}
+
+	@Test
+	public void editOfTheLineAboveACommentIsParsed() throws Exception {
+		//a comment right above the comments of a method is also of the method, and changes the positions of the others
+		assertFalse(skips(carryComment("src/p/A.java", JAVA_DOCUMENTED, "above m"), "\n\n    // above m", "\n    // one more\n    // above m"));
+		assertFalse(skips(carryComment("src/p/A.java", JAVA_DOCUMENTED, "inside m"), "\n\n    // above m", "\n    // one more\n    // above m"));
+	}
+
+	@Test
+	public void javadocAndAnnotationOfAClassFollowItsDeclaration() throws Exception {
+		for (UntouchedMethodCheck.Carried carried : Arrays.asList(carryComment("src/p/A.java", JAVA_DOCUMENTED, "Documents A"), carryAnnotation(JAVA_DOCUMENTED, 7))) {
+			assertTrue(skips(carried, "x++;", "x = 0;"));
+			assertTrue(skips(carried, "java.util.List", "java.util.Map"));
+			assertTrue(skips(carried, "the header", "a header"));
+			assertFalse(skips(carried, "Documents A", "Describes A"));
+			assertFalse(skips(carried, "@Deprecated\npublic", "public"));
+			assertFalse(skips(carried, "public class A", "class A"));
+			assertFalse(skips(carried, "package p", "package r"));
+		}
+	}
+
+	@Test
+	public void headerOfAFileFollowsTheLinesUpToThePackage() throws Exception {
+		UntouchedMethodCheck.Carried carried = carryComment("src/p/A.java", JAVA_DOCUMENTED, "the header");
+		assertTrue(skips(carried, "x++;", "x = 0;"));
+		assertTrue(skips(carried, "java.util.List", "java.util.Map"));
+		assertFalse(skips(carried, "the header", "a header"));
+		assertFalse(skips(carried, "/* the header */", "/* one more */\n/* the header */"));
+		assertFalse(skips(carried, "package p", "package r"));
+		assertFalse(skips(carried, "public class A", "class A"));
+	}
+
+	@Test
+	public void headerOfAFileIsParsedWhenAnotherTypeAppears() throws Exception {
+		//the header is a comment of the first type of the file, which was another one in the parent
+		UntouchedMethodCheck.Carried carried = carryComment("src/p/A.java", JAVA_DOCUMENTED, "the header");
+		for (String type : Arrays.asList("class B {\n}", "interface B {\n}", "enum B {\n}", "record B(int x) {\n}"))
+			assertFalse(skips(carried, "import java.util.List;\n", "import java.util.List;\n\n" + type + "\n"), type);
+	}
+
+	@Test
+	public void commentsOutsideTheMembersOfAClassAreNeverSkipped() throws Exception {
+		assertNull(carryComment("src/p/A.java", JAVA_DOCUMENTED, "alone in the class"));
+		assertNull(carryComment("src/p/A.java", JAVA_DOCUMENTED, "after A"));
+	}
+
+	@Test
+	public void javadocOfAMethodWithoutBodyIsNeverSkipped() throws Exception {
+		assertNull(carryComment("src/p/I.java", "package p;\n\ninterface I {\n    /** Documents k. */\n    void k();\n}\n", "Documents k"));
+	}
+
+	@Test
+	public void commentOfACFunctionFollowsItsLines() throws Exception {
+		String content = "#include <a.h>\n\n/* sums */\nint total(int a)\n{\n\treturn a;\n}\n\nint other(int a)\n{\n\treturn 1;\n}\n";
+		UntouchedMethodCheck.Carried carried = carryComment("src/a.c", content, "sums");
+		assertTrue(check.skip(carried, content, replace(content, "return 1", "return 2")) != null);
+		assertNull(check.skip(carried, content, replace(content, "sums", "adds")));
 	}
 }
