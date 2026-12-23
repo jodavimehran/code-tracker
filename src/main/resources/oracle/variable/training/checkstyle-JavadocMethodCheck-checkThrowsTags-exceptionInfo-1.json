@@ -11,6 +11,17 @@
   "startCommitId": "119fd4fb33bef9f5c66fc950396669af842c21a3",
   "expectedChanges": [
     {
+      "parentCommitId": "9eafaedfc010a179c284df98162c4d3ab8ab2645",
+      "commitId": "de022d2434e58dd633fd50a7f9bb50565a8767b5",
+      "commitTime": 1473337840,
+      "changeType": "type change",
+      "elementFileBefore": "src/main/java/com/puppycrawl/tools/checkstyle/checks/javadoc/JavadocMethodCheck.java",
+      "elementNameBefore": "src/main/java/com.puppycrawl.tools.checkstyle.checks.javadoc.JavadocMethodCheck#checkThrowsTags(List, List, boolean)$exceptionInfo:ExceptionInfo(917)",
+      "elementFileAfter": "src/main/java/com/puppycrawl/tools/checkstyle/checks/javadoc/JavadocMethodCheck.java",
+      "elementNameAfter": "src/main/java/com.puppycrawl.tools.checkstyle.checks.javadoc.JavadocMethodCheck#checkThrowsTags(List, List, boolean)$exceptionInfo:Inferred(915)",
+      "comment": "Change Variable Type exceptionInfo : ExceptionInfo to exceptionInfo : Inferred in method private checkThrowsTags(tags List<JavadocTag>, throwsList List<ExceptionInfo>, reportExpectedTags boolean) : void from class com.puppycrawl.tools.checkstyle.checks.javadoc.JavadocMethodCheck"
+    },
+    {
       "parentCommitId": "25badc206f9b8fdce3391992cec951235250a3d2",
       "commitId": "aab0718232e060bd8f289770ab81780b3a2705a2",
       "commitTime": 1449446571,

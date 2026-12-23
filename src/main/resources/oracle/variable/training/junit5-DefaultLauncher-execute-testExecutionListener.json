@@ -11,6 +11,17 @@
   "startCommitId": "77cfe71e7f787c59626198e25350545f41e968bd",
   "expectedChanges": [
     {
+      "parentCommitId": "948841c03c646c98866d0121bc3c89ad4ddbf277",
+      "commitId": "2f3440e0f221255a83b28c42cf77407bde92a8b4",
+      "commitTime": 1529690124,
+      "changeType": "type change",
+      "elementFileBefore": "junit-platform-launcher/src/main/java/org/junit/platform/launcher/core/DefaultLauncher.java",
+      "elementNameBefore": "junit-platform-launcher/src/main/java/org.junit.platform.launcher.core.DefaultLauncher#execute(Root, ConfigurationParameters, TestExecutionListener[])$testExecutionListener:TestExecutionListener(146)",
+      "elementFileAfter": "junit-platform-launcher/src/main/java/org/junit/platform/launcher/core/DefaultLauncher.java",
+      "elementNameAfter": "junit-platform-launcher/src/main/java/org.junit.platform.launcher.core.DefaultLauncher#execute(Root, ConfigurationParameters, TestExecutionListener[])$testExecutionListener:Inferred(145)",
+      "comment": "Change Variable Type testExecutionListener : TestExecutionListener to testExecutionListener : Inferred in method private execute(root Root, configurationParameters ConfigurationParameters, listeners TestExecutionListener...) : void from class org.junit.platform.launcher.core.DefaultLauncher"
+    },
+    {
       "parentCommitId": "2faf053a85fd24cb6f65e7b1258d7c507587866c",
       "commitId": "5b99f734253c15189a88cd5704ec30ded2f24694",
       "commitTime": 1446199734,
