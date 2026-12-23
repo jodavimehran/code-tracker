@@ -14,8 +14,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiPredicate;
@@ -107,43 +105,15 @@ public abstract class BaseTrackerWithLocalFiles extends AbstractTracker {
 		return null;
     }
 
-    private static void readFiles(File folder, List<String> filePaths, Map<String, String> fileContents) throws IOException {
-        try {
-            filePaths.parallelStream().forEach(filePath -> {
-                try {
-                    fileContents.put(filePath, FileUtils.readFileToString(new File(folder, filePath), StandardCharsets.UTF_8));
-                } catch (IOException e) {
-                    throw new UncheckedIOException(e);
-                }
-            });
-        } catch (UncheckedIOException e) {
-            throw e.getCause();
-        }
-    }
-
     public CommitModel getCommitModel(String commitId) throws Exception {
     	Set<String> repositoryDirectoriesBefore = ConcurrentHashMap.newKeySet();
 		Set<String> repositoryDirectoriesCurrent = ConcurrentHashMap.newKeySet();
 		Map<String, String> fileContentsBefore = new ConcurrentHashMap<String, String>();
 		Map<String, String> fileContentsCurrent = new ConcurrentHashMap<String, String>();
 		Map<String, String> renamedFilesHint = new ConcurrentHashMap<String, String>();
-		String repoName = cloneURL.substring(cloneURL.lastIndexOf('/') + 1, cloneURL.lastIndexOf('.'));
-		File jsonFile = new File(REPOS, repoName + "-" + commitId + ".json");
-		ChangedFileInfo info;
-		if (jsonFile.exists()) {
-			//as RefactoringMiner reads its cache entry, but with several threads: a commit may have thousands of files
-			info = new ObjectMapper().readValue(jsonFile, ChangedFileInfo.class);
-			repositoryDirectoriesBefore.addAll(info.getRepositoryDirectoriesBefore());
-			repositoryDirectoriesCurrent.addAll(info.getRepositoryDirectoriesCurrent());
-			renamedFilesHint.putAll(info.getRenamedFilesHint());
-			readFiles(new File(REPOS, repoName + "-" + info.getParentCommitId()), info.getFilesBefore(), fileContentsBefore);
-			readFiles(new File(REPOS, repoName + "-" + info.getCurrentCommitId()), info.getFilesCurrent(), fileContentsCurrent);
-		}
-		else {
-			GitHistoryRefactoringMinerImpl miner = new GitHistoryRefactoringMinerImpl();
-			info = miner.populateWithGitHubAPIAndSaveFiles(cloneURL, commitId, 
-					fileContentsBefore, fileContentsCurrent, renamedFilesHint, repositoryDirectoriesBefore, repositoryDirectoriesCurrent, new File(REPOS));
-		}
+		GitHistoryRefactoringMinerImpl miner = new GitHistoryRefactoringMinerImpl();
+		ChangedFileInfo info = miner.populateWithGitHubAPIAndSaveFiles(cloneURL, commitId, 
+				fileContentsBefore, fileContentsCurrent, renamedFilesHint, repositoryDirectoriesBefore, repositoryDirectoriesCurrent, new File(REPOS));
 
         Map<String, String> fileContentsBeforeTrimmed = new HashMap<>(fileContentsBefore);
         Map<String, String> fileContentsCurrentTrimmed = new HashMap<>(fileContentsCurrent);
