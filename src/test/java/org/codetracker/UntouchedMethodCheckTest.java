@@ -6,16 +6,19 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 
+import org.codetracker.element.Attribute;
 import org.codetracker.element.Method;
 import org.eclipse.jgit.diff.EditList;
 import org.junit.jupiter.api.Test;
 import org.refactoringminer.rm1.GitHistoryRefactoringMinerImpl;
 
+import gr.uom.java.xmi.UMLAttribute;
 import gr.uom.java.xmi.UMLClass;
 import gr.uom.java.xmi.UMLModel;
 import gr.uom.java.xmi.UMLOperation;
@@ -434,5 +437,154 @@ public class UntouchedMethodCheckTest {
 	@Test
 	public void otherLanguagesAreNeverSkipped() throws Exception {
 		assertNull(linesOf("src/k.cpp", CPP, "get"));
+	}
+
+	private static final String JAVA_ATTRIBUTES = String.join("\n",
+			"package p;",                      // 1
+			"",                                // 2
+			"import q.Q;",                     // 3
+			"",                                // 4
+			"class A {",                       // 5
+			"    void m() {",                  // 6
+			"    }",                           // 7
+			"",                                // 8
+			"    /** The limits. */",          // 9
+			"    @Deprecated",                 // 10
+			"    private static",              // 11
+			"        final int first = 1,",    // 12
+			"        second =",                // 13
+			"            2;",                  // 14
+			"    int third = 3;",              // 15
+			"    Object o = new Object() {",   // 16
+			"        int hidden = 4;",         // 17
+			"    };",                          // 18
+			"    enum E {",                    // 19
+			"        ONE(1),",                 // 20
+			"        TWO(2);",                 // 21
+			"        E(int i) {}",             // 22
+			"    }",                           // 23
+			"    int last = 5;",               // 24
+			"}",                               // 25
+			"");
+
+	private static final String C_GLOBALS = String.join("\n",
+			"int before(void) { return 1; }",  // 1
+			"",                                // 2
+			"/* the limit */",                 // 3
+			"static int",                      // 4
+			"limit = 1;",                      // 5
+			"",                                // 6
+			"int other = 2;",                  // 7
+			"",                                // 8
+			"int after(void) { return 3; }",   // 9
+			"");
+
+	private static UMLModel model(String path, String content) throws Exception {
+		return GitHistoryRefactoringMinerImpl.createModel(Collections.singletonMap(path, content), new HashSet<>(Collections.singletonList("src")));
+	}
+
+	private static Attribute attribute(UMLModel model, String name) {
+		for (UMLClass clazz : model.getClassList()) {
+			for (UMLAttribute attribute : clazz.getAttributes())
+				if (attribute.getName().equals(name))
+					return Attribute.of(attribute, new VersionImpl("1", 0, 0, ""));
+			for (UMLAttribute constant : clazz.getEnumConstants())
+				if (constant.getName().equals(name))
+					return Attribute.of(constant, new VersionImpl("1", 0, 0, ""));
+		}
+		throw new IllegalArgumentException(name);
+	}
+
+	/** Checks that the lines of an attribute are exactly {@code expected}. */
+	private static void assertAttributeLines(String path, String content, String name, Integer... expected) throws Exception {
+		UMLModel model = model(path, content);
+		List<UntouchedMethodCheck.Lines> lines = UntouchedMethodCheck.linesOf(attribute(model, name), model);
+		List<Integer> covered = new ArrayList<>();
+		for (int line = 1; line <= content.split("\n", -1).length; line++)
+			if (covers(lines, line))
+				covered.add(line);
+		assertEquals(Arrays.asList(expected), covered, name);
+	}
+
+	private static UntouchedMethodCheck.Carried carryAttribute(String path, String content, String name) throws Exception {
+		UMLModel model = model(path, content);
+		return UntouchedMethodCheck.carry(attribute(model, name), model, content);
+	}
+
+	@Test
+	public void attributeLinesReachUpToThePreviousMember() throws Exception {
+		assertAttributeLines("src/p/A.java", JAVA_ATTRIBUTES, "first", 1, 5, 8, 9, 10, 11, 12);
+		assertAttributeLines("src/p/A.java", JAVA_ATTRIBUTES, "third", 1, 5, 15);
+		//the previous member is an enum
+		assertAttributeLines("src/p/A.java", JAVA_ATTRIBUTES, "last", 1, 5, 24);
+	}
+
+	@Test
+	public void attributeOfASplitDeclarationHasItsModifiersAndType() throws Exception {
+		assertAttributeLines("src/p/A.java", JAVA_ATTRIBUTES, "second", 1, 5, 8, 9, 10, 11, 12, 13, 14);
+	}
+
+	@Test
+	public void enumConstantHasTheDeclarationsOfItsClasses() throws Exception {
+		assertAttributeLines("src/p/A.java", JAVA_ATTRIBUTES, "TWO", 1, 5, 19, 21);
+	}
+
+	@Test
+	public void attributeOfAnAnonymousClassHasNoLines() throws Exception {
+		UMLModel model = model("src/p/A.java", JAVA_ATTRIBUTES);
+		for (UMLClass clazz : model.getClassList())
+			for (UMLAttribute attribute : clazz.getAttributes())
+				if (attribute.getName().equals("o")) {
+					UMLAttribute hidden = attribute.getAnonymousClassList().get(0).getAttributes().get(0);
+					assertEquals("hidden", hidden.getName());
+					assertNull(UntouchedMethodCheck.linesOf(Attribute.of(hidden, new VersionImpl("1", 0, 0, "")), model));
+					return;
+				}
+		throw new IllegalArgumentException("o");
+	}
+
+	@Test
+	public void globalVariableOfCHasItsTypeAndComment() throws Exception {
+		assertAttributeLines("src/a.c", C_GLOBALS, "limit", 2, 3, 4, 5);
+	}
+
+	@Test
+	public void globalVariableDefinedTwiceHasNoLines() throws Exception {
+		String twice = "#ifdef X\nint limit = 1;\n#else\nint limit = 2;\n#endif\n";
+		UMLModel model = model("src/a.c", twice);
+		assertEquals(2, model.getClassList().stream().flatMap(c -> c.getAttributes().stream()).filter(a -> a.getName().equals("limit")).count());
+		assertNull(UntouchedMethodCheck.linesOf(attribute(model, "limit"), model));
+	}
+
+	@Test
+	public void attributeOfAnotherLanguageHasNoLines() throws Exception {
+		UMLModel model = model("src/k.cpp", "class K {\npublic:\n    int size = 1;\n};\n");
+		assertNull(UntouchedMethodCheck.linesOf(attribute(model, "size"), model));
+	}
+
+	@Test
+	public void commitThatLeavesTheAttributeIsSkipped() throws Exception {
+		UntouchedMethodCheck.Carried carried = carryAttribute("src/p/A.java", JAVA_ATTRIBUTES, "third");
+		//Java has one attribute with a name in a class, so a use of the name does not matter
+		String parent = replace(JAVA_ATTRIBUTES, "    void m() {\n", "    void m() {\n        third++;\n");
+		assertTrue(covers(check.skip(carried, JAVA_ATTRIBUTES, parent).lines, 16));
+		assertNull(check.skip(carried, JAVA_ATTRIBUTES, replace(JAVA_ATTRIBUTES, "third = 3", "third = 4")));
+		assertNull(check.skip(carried, JAVA_ATTRIBUTES, replace(JAVA_ATTRIBUTES, "package p", "package r")));
+	}
+
+	@Test
+	public void commitThatMentionsAGlobalVariableOfCIsParsed() throws Exception {
+		UntouchedMethodCheck.Carried carried = carryAttribute("src/a.c", C_GLOBALS, "limit");
+		String unrelated = replace(C_GLOBALS, "return 3", "return 4");
+		String mention = replace(C_GLOBALS, "int other = 2;", "int other = 2;\n\nextern int limit;");
+		String partOfAName = replace(C_GLOBALS, "return 3", "return limits");
+		assertEquals(carried.lines, check.skip(carried, C_GLOBALS, unrelated).lines);
+		assertEquals(carried.lines, check.skip(carried, C_GLOBALS, partOfAName).lines);
+		//the name is in a line that the commit removes, or that it adds
+		assertNull(check.skip(carried, C_GLOBALS, mention));
+		assertNull(check.skip(carried, mention, C_GLOBALS));
+		//and it is checked at the next commit too
+		UntouchedMethodCheck.Carried next = check.skip(carried, C_GLOBALS, unrelated);
+		assertNull(check.skip(next, unrelated, replace(mention, "return 3", "return 4")));
 	}
 }

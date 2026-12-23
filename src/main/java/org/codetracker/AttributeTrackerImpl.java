@@ -11,6 +11,7 @@ import org.codetracker.api.History;
 import org.codetracker.api.Version;
 import org.codetracker.api.History.HistoryInfo;
 import org.codetracker.element.Attribute;
+import org.codetracker.util.Background;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.lib.Repository;
 import org.refactoringminer.api.Refactoring;
@@ -21,6 +22,7 @@ import java.util.stream.Collectors;
 
 public class AttributeTrackerImpl extends BaseTracker implements AttributeTracker {
     private final AttributeTrackerChangeHistory changeHistory;
+    private final UntouchedMethodCheck untouchedMethodCheck = new UntouchedMethodCheck();
 
     public AttributeTrackerImpl(Repository repository, String startCommitId, String filePath, String attributeName, int attributeDeclarationLineNumber) {
         super(repository, startCommitId, filePath);
@@ -45,12 +47,17 @@ public class AttributeTrackerImpl extends BaseTracker implements AttributeTracke
             HashSet<String> analysedCommits = new HashSet<>();
             List<String> commits = null;
             String lastFileName = null;
+            //what the last step read of the parent
+            UMLModel lastLeftModel = null;
+            String lastParentCommitId = null;
+            String lastPath = null;
             while (!changeHistory.isEmpty()) {
                 Attribute currentAttribute = changeHistory.poll();
                 if (currentAttribute.isAdded() || currentAttribute.getVersion().getId().equals("0")) {
                     commits = null;
                     continue;
                 }
+                final String currentAttributeFilePath = currentAttribute.getFilePath();
                 if (commits == null || !currentAttribute.getFilePath().equals(lastFileName)) {
                     lastFileName = currentAttribute.getFilePath();
                     commits = getCommits(repository, currentAttribute.getVersion().getId(), lastFileName, git);
@@ -63,6 +70,10 @@ public class AttributeTrackerImpl extends BaseTracker implements AttributeTracke
                 }
                 if (commits == null || analysedCommits.containsAll(commits))
                     break;
+                //the lines of the attribute in the last version read, so that the commits that do not touch them are not parsed;
+                //after a change, the last step read the version of the attribute that it queued
+                UntouchedMethodCheck.Carried carried = lastLeftModel != null && lastParentCommitId.equals(currentAttribute.getVersion().getId()) && lastPath.equals(currentAttributeFilePath) ?
+                        UntouchedMethodCheck.carry(currentAttribute, lastLeftModel, untouchedMethodCheck.content(repository, lastParentCommitId, lastPath)) : null;
                 for (String commitId : commits) {
                     if (analysedCommits.contains(commitId))
                         continue;
@@ -72,9 +83,21 @@ public class AttributeTrackerImpl extends BaseTracker implements AttributeTracke
                     Version currentVersion = gitRepository.getVersion(commitId);
                     String parentCommitId = gitRepository.getParentId(commitId);
                     Version parentVersion = gitRepository.getVersion(parentCommitId);
+                    if (carried != null) {
+                        UntouchedMethodCheck.Carried skipped = "0".equals(parentCommitId) ? null : untouchedMethodCheck.skip(carried,
+                                untouchedMethodCheck.content(repository, commitId, currentAttributeFilePath), untouchedMethodCheck.content(repository, parentCommitId, currentAttributeFilePath));
+                        if (skipped != null) {
+                            //NO CHANGE, as the step would find it
+                            historyReport.analysedCommitsPlusPlus();
+                            historyReport.step2PlusPlus();
+                            carried = skipped;
+                            continue;
+                        }
+                    }
 
-
-                    UMLModel rightModel = getUMLModel(commitId, Collections.singleton(currentAttribute.getFilePath()));
+                    //most steps need both versions
+                    Background<UMLModel> left = "0".equals(parentCommitId) ? null : Background.start(() -> getUMLModel(parentCommitId, Collections.singleton(currentAttributeFilePath)));
+                    UMLModel rightModel = getUMLModel(commitId, Collections.singleton(currentAttributeFilePath));
                     Attribute rightAttribute = getAttribute(rightModel, currentVersion, currentAttribute::equalIdentifierIgnoringVersion);
                     if (rightAttribute == null) {
                         continue;
@@ -87,7 +110,7 @@ public class AttributeTrackerImpl extends BaseTracker implements AttributeTracke
                         changeHistory.add(leftAttribute);
                         break;
                     }
-                    UMLModel leftModel = getUMLModel(parentCommitId, Collections.singleton(rightAttribute.getFilePath()));
+                    UMLModel leftModel = left.get();
                     if(leftModel.getClassList().isEmpty()) {
                         Set<String> filePathsBefore = new LinkedHashSet<String>();
                         Set<String> filePathsCurrent = new LinkedHashSet<String>();
@@ -99,12 +122,17 @@ public class AttributeTrackerImpl extends BaseTracker implements AttributeTracke
                             leftModel = getUMLModel(parentCommitId, matchingNames);
                         }
                     }
+                    lastLeftModel = leftModel;
+                    lastParentCommitId = parentCommitId;
+                    lastPath = currentAttributeFilePath;
                     //NO CHANGE
                     Attribute leftAttribute = getAttribute(leftModel, parentVersion, rightAttribute::equalIdentifierIgnoringVersion);
                     if (leftAttribute != null) {
                         historyReport.step2PlusPlus();
                         //check if initializer changed
                         changeHistory.checkInitializerChange(rightAttribute, leftAttribute);
+                        carried = leftAttribute.getFilePath().equals(currentAttributeFilePath) ?
+                                UntouchedMethodCheck.carry(leftAttribute, leftModel, untouchedMethodCheck.content(repository, parentCommitId, currentAttributeFilePath)) : null;
                         continue;
                     }
 
@@ -114,6 +142,7 @@ public class AttributeTrackerImpl extends BaseTracker implements AttributeTracke
                         continue;
                     }
 
+                    carried = null;
                     String extractedClassFilePath = null;
                     //Local Refactoring
                     UMLModelDiff umlModelDiffLocal = leftModel.diff(rightModel);

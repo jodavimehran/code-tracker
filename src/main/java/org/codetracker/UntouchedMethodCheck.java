@@ -16,6 +16,7 @@ import org.eclipse.jgit.diff.Edit;
 import org.eclipse.jgit.diff.EditList;
 import org.eclipse.jgit.diff.RawText;
 import org.eclipse.jgit.diff.RawTextComparator;
+import org.codetracker.element.Attribute;
 import org.codetracker.element.Method;
 import org.codetracker.util.GraftRevWalk;
 import org.eclipse.jgit.lib.ObjectId;
@@ -24,6 +25,7 @@ import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.revwalk.RevWalk;
 import org.eclipse.jgit.treewalk.TreeWalk;
 
+import gr.uom.java.xmi.UMLAnnotation;
 import gr.uom.java.xmi.UMLAttribute;
 import gr.uom.java.xmi.UMLClass;
 import gr.uom.java.xmi.UMLComment;
@@ -33,9 +35,10 @@ import gr.uom.java.xmi.UMLOperation;
 import gr.uom.java.xmi.UMLPackage;
 
 /**
- * Tells, from the diff of a file alone, that a commit leaves a method unchanged, so that backward and forward tracking
- * can skip the commit without parsing it. A tracker keeps one check: consecutive commits share a version of the file, and
- * the methods followed in a file need the diff of the same two versions, so the last versions and diffs are kept.
+ * Tells, from the diff of a file alone, that a commit leaves a method (or an attribute, in backward tracking) unchanged,
+ * so that backward and forward tracking can skip the commit without parsing it. A tracker keeps one check: consecutive
+ * commits share a version of the file, and the methods followed in a file need the diff of the same two versions, so the
+ * last versions and diffs are kept.
  */
 final class UntouchedMethodCheck {
     /** A declaration of a namespace, not the word alone, which comments of C headers have; a comment line that starts with the word also counts. */
@@ -97,21 +100,24 @@ final class UntouchedMethodCheck {
         }
     }
 
-    /** The content of a version of the tracked method's file, and the method's lines in it. */
+    /** The content of a version of the file of the tracked method or attribute, and its lines in it. */
     static final class Carried {
         final String content;
         final List<Lines> lines;
         /** Whether the file is a C/C++ header, in which a namespace can change the identity of a function without touching its lines. */
         private final boolean header;
+        /** The name of a global variable of C, which another definition can also have, i.e., under an #ifdef; null otherwise. */
+        private final String globalVariable;
 
         Carried(String content, List<Lines> lines) {
-            this(content, lines, false);
+            this(content, lines, false, null);
         }
 
-        private Carried(String content, List<Lines> lines, boolean header) {
+        private Carried(String content, List<Lines> lines, boolean header, String globalVariable) {
             this.content = content;
             this.lines = lines;
             this.header = header;
+            this.globalVariable = globalVariable;
         }
     }
 
@@ -121,11 +127,17 @@ final class UntouchedMethodCheck {
      * its file is a header with a namespace.
      */
     static Carried carry(Method method, UMLModel model, String content) {
-        if (content == null)
-            return null;
-        List<Lines> lines = linesOf(method, model);
-        boolean header = isHeader(method.getFilePath());
-        return lines == null || (header && NAMESPACE.matcher(content).find()) ? null : new Carried(content, lines, header);
+        return content == null ? null : carry(linesOf(method, model), content, isHeader(method.getFilePath()), null);
+    }
+
+    /** The same for an attribute (see {@link #linesOf(Attribute, UMLModel)}). */
+    static Carried carry(Attribute attribute, UMLModel model, String content) {
+        String globalVariable = isJava(attribute.getFilePath()) ? null : attribute.getUmlAttribute().getName();
+        return content == null ? null : carry(linesOf(attribute, model), content, isHeader(attribute.getFilePath()), globalVariable);
+    }
+
+    private static Carried carry(List<Lines> lines, String content, boolean header, String globalVariable) {
+        return lines == null || (header && NAMESPACE.matcher(content).find()) ? null : new Carried(content, lines, header, globalVariable);
     }
 
     /**
@@ -171,17 +183,20 @@ final class UntouchedMethodCheck {
     /**
      * Whether backward tracking may skip a commit, recording it as a NO CHANGE without parsing: the commit's version
      * has the method's carried lines (the diff from the commit's content to the carried content leaves them alone), and
-     * the diff from the commit's first parent to the commit leaves them alone too. Returns what to carry to the next
+     * the diff from the commit's first parent to the commit leaves them alone too. For a global variable of C, neither
+     * diff may have its name in a changed line, which could be another definition of it. Returns what to carry to the next
      * commit (the parent's content and the method's lines in it), or null if the commit must be parsed.
      */
     Carried skip(Carried carried, String commitContent, String parentContent) {
         if (carried == null || commitContent == null || parentContent == null || (carried.header && (hasNamespace(commitContent) || hasNamespace(parentContent))))
             return null;
+        if (carried.globalVariable != null && (changesName(commitContent, carried.content, carried.globalVariable) || changesName(parentContent, commitContent, carried.globalVariable)))
+            return null;
         List<Lines> inCommit = carried.content.equals(commitContent) ? carried.lines : linesInOlder(commitContent, carried.content, carried.lines);
         if (inCommit == null)
             return null;
         List<Lines> inParent = linesInOlder(parentContent, commitContent, inCommit);
-        return inParent == null ? null : new Carried(parentContent, inParent, carried.header);
+        return inParent == null ? null : new Carried(parentContent, inParent, carried.header, carried.globalVariable);
     }
 
     /**
@@ -197,7 +212,7 @@ final class UntouchedMethodCheck {
         if (inParent == null)
             return null;
         List<Lines> inCommit = linesInNewer(parentContent, commitContent, inParent);
-        return inCommit == null ? null : new Carried(commitContent, inCommit, carried.header);
+        return inCommit == null ? null : new Carried(commitContent, inCommit, carried.header, carried.globalVariable);
     }
 
     /**
@@ -224,6 +239,12 @@ final class UntouchedMethodCheck {
             }
         }
         return false;
+    }
+
+    /** Whether a line that the diff of the two versions inserts, removes or changes has {@code name} as a word. */
+    private boolean changesName(String older, String newer, String name) {
+        Set<String> names = Set.of(name);
+        return writesName(older, newer, names) || writesName(newer, older, names);
     }
 
     /**
@@ -278,7 +299,7 @@ final class UntouchedMethodCheck {
         UMLOperation operation = (UMLOperation) method.getUmlOperation();
         String filePath = operation.getLocationInfo().getFilePath();
         boolean header = isHeader(filePath);
-        if (!(filePath.endsWith(".java") || filePath.endsWith(".c") || header) || operation.getBody() == null)
+        if (!(isJava(filePath) || filePath.endsWith(".c") || header) || operation.getBody() == null)
             return null;
         UMLClass owner = null;
         for (UMLClass clazz : model.getClassList())
@@ -288,6 +309,76 @@ final class UntouchedMethodCheck {
             return null;
         List<Lines> lines = new ArrayList<>();
         lines.add(new Lines(firstLine(operation), operation.getLocationInfo().getEndLine()));
+        addContainers(lines, owner, filePath, model);
+        return lines;
+    }
+
+    /**
+     * The lines that the identity and the initializer of an attribute (or an enum constant) depend on, in the version of
+     * {@code model}: from the end of the previous member of its class to the end of the attribute, since RefactoringMiner
+     * locates only the name and the initializer of an attribute, and its modifiers, type, annotations and comments may be
+     * in lines above, also shared with other attributes, i.e., int a = 1, b = 2; and the package declaration and the
+     * declarations of its classes, as for a method. Null when no commit may be skipped for the attribute: an attribute of
+     * an anonymous class, a member of a struct, union, enum or class in C and headers, a global variable that the file
+     * defines more than once, and a file in a language other than Java and C.
+     */
+    static List<Lines> linesOf(Attribute attribute, UMLModel model) {
+        UMLAttribute umlAttribute = attribute.getUmlAttribute();
+        String filePath = attribute.getFilePath();
+        boolean java = isJava(filePath);
+        if (!(java || filePath.endsWith(".c") || isHeader(filePath)))
+            return null;
+        UMLClass owner = null;
+        int definitions = 0;
+        for (UMLClass clazz : model.getClassList()) {
+            for (UMLAttribute other : attributes(clazz)) {
+                //two definitions of a global variable may differ in their types and modifiers
+                if (other.getName().equals(umlAttribute.getName()) && (java ? Attribute.of(other, attribute.getVersion()).equalIdentifierIgnoringVersion(attribute) : clazz.isModule())) {
+                    owner = clazz;
+                    definitions++;
+                }
+            }
+        }
+        if (definitions != 1 || !attributes(owner).contains(umlAttribute))
+            return null;
+        int start = firstLine(umlAttribute);
+        if (umlAttribute.getType() != null && umlAttribute.getType().getLocationInfo() != null)
+            start = Math.min(start, umlAttribute.getType().getLocationInfo().getStartLine());
+        for (UMLAnnotation annotation : umlAttribute.getAnnotations())
+            start = Math.min(start, annotation.getLocationInfo().getStartLine());
+        for (UMLComment comment : umlAttribute.getComments())
+            start = Math.min(start, comment.getLocationInfo().getStartLine());
+        List<Lines> lines = new ArrayList<>();
+        lines.add(new Lines(Math.min(start, endOfPreviousMember(owner, start, model) + 1), umlAttribute.getLocationInfo().getEndLine()));
+        addContainers(lines, owner, filePath, model);
+        return lines;
+    }
+
+    private static List<UMLAttribute> attributes(UMLClass clazz) {
+        List<UMLAttribute> attributes = new ArrayList<>(clazz.getAttributes());
+        attributes.addAll(clazz.getEnumConstants());
+        return attributes;
+    }
+
+    /** The last line of the last member of a class that ends before {@code line}, or the line before the class if there is none. */
+    private static int endOfPreviousMember(UMLClass clazz, int line, UMLModel model) {
+        List<Integer> ends = new ArrayList<>();
+        for (UMLOperation operation : clazz.getOperations())
+            ends.add(operation.getLocationInfo().getEndLine());
+        for (UMLAttribute attribute : attributes(clazz))
+            ends.add(attribute.getLocationInfo().getEndLine());
+        for (UMLClass inner : model.getClassList())
+            if (isInside(inner, clazz))
+                ends.add(inner.getLocationInfo().getEndLine());
+        int previous = clazz.isModule() ? 0 : clazz.getLocationInfo().getStartLine() - 1;
+        for (int end : ends)
+            if (end < line)
+                previous = Math.max(previous, end);
+        return previous;
+    }
+
+    /** Adds the lines of the package declaration and of the declarations of {@code owner} and of the classes that enclose it. */
+    private static void addContainers(List<Lines> lines, UMLClass owner, String filePath, UMLModel model) {
         for (UMLClass clazz : model.getClassList()) {
             if (!clazz.getLocationInfo().getFilePath().equals(filePath) || !(clazz == owner || owner.getName().startsWith(clazz.getName() + ".")))
                 continue;
@@ -301,7 +392,14 @@ final class UntouchedMethodCheck {
             if (!clazz.isModule())
                 lines.add(declaration(clazz, model));
         }
-        return lines;
+    }
+
+    private static boolean isInside(UMLClass inner, UMLClass clazz) {
+        return inner.getName().startsWith(clazz.getName() + ".") && inner.getLocationInfo().getFilePath().equals(clazz.getLocationInfo().getFilePath());
+    }
+
+    private static boolean isJava(String filePath) {
+        return filePath.endsWith(".java");
     }
 
     private static boolean isHeader(String filePath) {
@@ -328,7 +426,7 @@ final class UntouchedMethodCheck {
         for (UMLEnumConstant constant : clazz.getEnumConstants())
             firstMember = Math.min(firstMember, firstLine(constant));
         for (UMLClass inner : model.getClassList())
-            if (inner.getName().startsWith(clazz.getName() + ".") && inner.getLocationInfo().getFilePath().equals(clazz.getLocationInfo().getFilePath()))
+            if (isInside(inner, clazz))
                 firstMember = Math.min(firstMember, inner.getLocationInfo().getStartLine());
         return new Lines(start, Math.max(start, firstMember - 1));
     }
