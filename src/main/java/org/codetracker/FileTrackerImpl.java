@@ -450,8 +450,8 @@ public class FileTrackerImpl extends BaseTracker {
 						}
 					}
 					{
-						Pair<UMLModel, UMLModel> umlModelPairAll = getUMLModelPair(commitModel, rightClass, s -> true, false);
-						UMLModelDiff umlModelDiffAll = umlModelPairAll.getLeft().diff(umlModelPairAll.getRight());
+						UMLModelDiff umlModelDiffAll = RelevantFiles.diff(commitModel, rightClass);
+						Pair<UMLModel, UMLModel> umlModelPairAll = Pair.of(umlModelDiffAll.getParentModel(), umlModelDiffAll.getChildModel());
 
 						List<Refactoring> refactorings = umlModelPairAll.getLeft().getClassList().isEmpty() ?
 								Collections.emptyList() :
