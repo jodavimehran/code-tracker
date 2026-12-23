@@ -13,6 +13,7 @@ import org.refactoringminer.api.RefactoringType;
 import org.codetracker.api.*;
 import org.codetracker.element.Method;
 import org.codetracker.element.Variable;
+import org.codetracker.util.Background;
 
 import java.util.*;
 import java.util.function.Predicate;
@@ -20,6 +21,7 @@ import java.util.stream.Collectors;
 
 public class VariableTrackerImpl extends BaseTracker implements VariableTracker {
     private final VariableTrackerChangeHistory changeHistory;
+    private final UntouchedMethodCheck untouchedMethodCheck = new UntouchedMethodCheck();
 
     public VariableTrackerImpl(Repository repository, String startCommitId, String filePath, String methodName, int methodDeclarationLineNumber, String variableName, int variableDeclarationLineNumber) {
         super(repository, startCommitId, filePath);
@@ -50,12 +52,17 @@ public class VariableTrackerImpl extends BaseTracker implements VariableTracker 
             HashSet<String> analysedCommits = new HashSet<>();
             List<String> commits = null;
             String lastFileName = null;
+            //what the last step read of the parent
+            UMLModel lastLeftModel = null;
+            String lastParentCommitId = null;
+            String lastPath = null;
             while (!changeHistory.isEmpty()) {
                 Variable currentVariable = changeHistory.poll();
                 if (currentVariable.isAdded()) {
                     commits = null;
                     continue;
                 }
+                final String currentMethodFilePath = currentVariable.getFilePath();
                 if (commits == null || !currentVariable.getFilePath().equals(lastFileName)) {
                     lastFileName = currentVariable.getFilePath();
                     commits = getCommits(repository, currentVariable.getVersion().getId(), currentVariable.getFilePath(), git);
@@ -64,6 +71,10 @@ public class VariableTrackerImpl extends BaseTracker implements VariableTracker 
                 }
                 if (analysedCommits.containsAll(commits))
                     break;
+                //the lines of the variable's method in the last version read, so that the commits that do not touch them are not parsed;
+                //after a change, the last step read the version of the variable that it queued
+                UntouchedMethodCheck.Carried carried = lastLeftModel != null && lastParentCommitId.equals(currentVariable.getVersion().getId()) && lastPath.equals(currentMethodFilePath) ?
+                        UntouchedMethodCheck.carry(Method.of(currentVariable.getOperation(), currentVariable.getVersion()), lastLeftModel, untouchedMethodCheck.content(repository, lastParentCommitId, lastPath)) : null;
                 for (String commitId : commits) {
                     if (analysedCommits.contains(commitId))
                         continue;
@@ -74,9 +85,21 @@ public class VariableTrackerImpl extends BaseTracker implements VariableTracker 
                     String parentCommitId = gitRepository.getParentId(commitId);
                     Version parentVersion = gitRepository.getVersion(parentCommitId);
 
+                    if (carried != null) {
+                        UntouchedMethodCheck.Carried skipped = "0".equals(parentCommitId) ? null : untouchedMethodCheck.skip(carried,
+                                untouchedMethodCheck.content(repository, commitId, currentMethodFilePath), untouchedMethodCheck.content(repository, parentCommitId, currentMethodFilePath));
+                        if (skipped != null) {
+                            //NO CHANGE, as the step would find it
+                            historyReport.analysedCommitsPlusPlus();
+                            historyReport.step2PlusPlus();
+                            carried = skipped;
+                            continue;
+                        }
+                    }
                     Method currentMethod = Method.of(currentVariable.getOperation(), currentVersion);
-
-                    UMLModel rightModel = getUMLModel(commitId, Collections.singleton(currentMethod.getFilePath()));
+                    //most steps need both versions
+                    Background<UMLModel> left = "0".equals(parentCommitId) ? null : Background.start(() -> getUMLModel(parentCommitId, Collections.singleton(currentMethodFilePath)));
+                    UMLModel rightModel = getUMLModel(commitId, Collections.singleton(currentMethodFilePath));
                     Method rightMethod = getMethod(rightModel, currentVersion, currentMethod::equalIdentifierIgnoringVersion);
                     if (rightMethod == null) {
                         continue;
@@ -99,7 +122,7 @@ public class VariableTrackerImpl extends BaseTracker implements VariableTracker 
                         changeHistory.add(leftVariable);
                         break;
                     }
-                    UMLModel leftModel = getUMLModel(parentCommitId, Collections.singleton(currentMethod.getFilePath()));
+                    UMLModel leftModel = left.get();
                     if(leftModel.getClassList().isEmpty()) {
                         Set<String> filePathsBefore = new LinkedHashSet<String>();
                         Set<String> filePathsCurrent = new LinkedHashSet<String>();
@@ -112,10 +135,15 @@ public class VariableTrackerImpl extends BaseTracker implements VariableTracker 
                         }
                     }
 
+                    lastLeftModel = leftModel;
+                    lastParentCommitId = parentCommitId;
+                    lastPath = currentMethodFilePath;
                     //NO CHANGE
                     Method leftMethod = getMethod(leftModel, parentVersion, rightMethod::equalIdentifierIgnoringVersion);
                     if (leftMethod != null) {
                         historyReport.step2PlusPlus();
+                        carried = leftMethod.getFilePath().equals(currentMethodFilePath) ?
+                                UntouchedMethodCheck.carry(leftMethod, leftModel, untouchedMethodCheck.content(repository, parentCommitId, currentMethodFilePath)) : null;
                         continue;
                     }
 
@@ -124,6 +152,7 @@ public class VariableTrackerImpl extends BaseTracker implements VariableTracker 
                         historyReport.step2PlusPlus();
                         continue;
                     }
+                    carried = null;
                     //CHANGE BODY OR DOCUMENT
                     leftMethod = getMethod(leftModel, parentVersion, rightMethod::equalIdentifierIgnoringVersionAndDocumentAndBody);
                     if (leftMethod != null) {
