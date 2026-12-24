@@ -17,6 +17,7 @@ import org.codetracker.api.ImportTracker;
 import org.codetracker.api.Version;
 import org.codetracker.element.Class;
 import org.codetracker.element.Import;
+import org.codetracker.util.Background;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.lib.Repository;
 import org.refactoringminer.api.Refactoring;
@@ -31,6 +32,7 @@ import gr.uom.java.xmi.diff.UMLModelDiff;
 
 public class ImportTrackerImpl extends BaseTracker implements ImportTracker {
     private final ImportTrackerChangeHistory changeHistory;
+    private final UntouchedMethodCheck untouchedMethodCheck = new UntouchedMethodCheck();
 
     public ImportTrackerImpl(Repository repository, String startCommitId, String filePath, String className, int classDeclarationLineNumber,
             CodeElementType codeElementType, int importStartLineNumber, int importEndLineNumber) {
@@ -57,6 +59,10 @@ public class ImportTrackerImpl extends BaseTracker implements ImportTracker {
             HashSet<String> analysedCommits = new HashSet<>();
             List<String> commits = null;
             String lastFileName = null;
+            //what the last step read of the parent
+            UMLModel lastLeftModel = null;
+            String lastParentCommitId = null;
+            String lastPath = null;
             while (!changeHistory.isEmpty()) {
                 History.HistoryInfo<Import> blame = changeHistory.blameReturn();
                 if (blame != null) return blame;
@@ -73,6 +79,11 @@ public class ImportTrackerImpl extends BaseTracker implements ImportTracker {
                 }
                 if (analysedCommits.containsAll(commits))
                     continue;
+                final String currentImportFilePath = currentImport.getFilePath();
+                //the lines of the import and its class in the last version read, so that the commits that do not touch them are not parsed;
+                //after a change, the last step read the version of the import that it queued
+                UntouchedMethodCheck.Carried carried = lastLeftModel != null && lastParentCommitId.equals(currentImport.getVersion().getId()) && lastPath.equals(currentImportFilePath) ?
+                        UntouchedMethodCheck.carry(currentImport, lastLeftModel, untouchedMethodCheck.content(repository, lastParentCommitId, lastPath)) : null;
                 for (String commitId : commits) {
                     if (analysedCommits.contains(commitId))
                         continue;
@@ -81,7 +92,20 @@ public class ImportTrackerImpl extends BaseTracker implements ImportTracker {
                     Version currentVersion = gitRepository.getVersion(commitId);
                     String parentCommitId = gitRepository.getParentId(commitId);
                     Version parentVersion = gitRepository.getVersion(parentCommitId);
+                    if (carried != null) {
+                        UntouchedMethodCheck.Carried skipped = "0".equals(parentCommitId) ? null : untouchedMethodCheck.skip(carried,
+                                untouchedMethodCheck.content(repository, commitId, currentImportFilePath), untouchedMethodCheck.content(repository, parentCommitId, currentImportFilePath));
+                        if (skipped != null) {
+                            //NO CHANGE, as the step would find it
+                            historyReport.analysedCommitsPlusPlus();
+                            historyReport.step2PlusPlus();
+                            carried = skipped;
+                            continue;
+                        }
+                    }
                     Class currentClass = Class.of(currentImport.getClazz(), currentVersion);
+                    //most steps need both versions
+                    Background<UMLModel> left = "0".equals(parentCommitId) ? null : Background.start(() -> getUMLModel(parentCommitId, Collections.singleton(currentImportFilePath)));
                     UMLModel rightModel = getUMLModel(commitId, Collections.singleton(currentClass.getFilePath()));
                     Class rightClass = getClass(rightModel, currentVersion, currentClass::equalIdentifierIgnoringVersion);
                     if (rightClass == null) {
@@ -102,7 +126,7 @@ public class ImportTrackerImpl extends BaseTracker implements ImportTracker {
                         changeHistory.add(leftImport);
                         break;
                     }
-                    UMLModel leftModel = getUMLModel(parentCommitId, Collections.singleton(currentClass.getFilePath()));
+                    UMLModel leftModel = left.get();
                     if(leftModel.getClassList().isEmpty()) {
                         Set<String> filePathsBefore = new LinkedHashSet<String>();
                         Set<String> filePathsCurrent = new LinkedHashSet<String>();
@@ -114,12 +138,23 @@ public class ImportTrackerImpl extends BaseTracker implements ImportTracker {
                             leftModel = getUMLModel(parentCommitId, matchingNames);
                         }
                     }
+                    lastLeftModel = leftModel;
+                    lastParentCommitId = parentCommitId;
+                    lastPath = currentImportFilePath;
                     //NO CHANGE
                     Class leftClass = getClass(leftModel, parentVersion, rightClass::equalIdentifierIgnoringVersion);
                     if (leftClass != null) {
                         historyReport.step2PlusPlus();
                         UMLClassBaseDiff lightweightClassDiff = lightweightClassDiff(leftClass.getUmlClass(), rightClass.getUmlClass());
                         changeHistory.checkBodyOfMatchedClasses(currentVersion, parentVersion, rightImport::equalIdentifierIgnoringVersion, lightweightClassDiff);
+                        Import leftImport = leftClass.findImport(rightImport::equalIdentifierIgnoringVersion);
+                        if (leftImport == null) {
+                            //the step added or changed the import, and the older commits only give earlier changes
+                            blame = changeHistory.blameReturn();
+                            if (blame != null) return blame;
+                        }
+                        carried = leftImport != null && leftImport.getFilePath().equals(currentImportFilePath) ?
+                                UntouchedMethodCheck.carry(leftImport, leftModel, untouchedMethodCheck.content(repository, parentCommitId, currentImportFilePath)) : null;
                         continue;
                     }
 
@@ -128,6 +163,7 @@ public class ImportTrackerImpl extends BaseTracker implements ImportTracker {
                         historyReport.step2PlusPlus();
                         continue;
                     }
+                    carried = null;
                     UMLModelDiff umlModelDiffLocal = leftModel.diff(rightModel);
                     {
                         //Local Refactoring
