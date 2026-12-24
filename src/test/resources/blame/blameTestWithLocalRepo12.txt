@@ -327,7 +327,7 @@ f80cb56da src/java/org/apache/commons/lang/time/DurationFormatUtils.java       (
 4f514d5eb src/java/org/apache/commons/lang/time/DurationFormatUtils.java       (Henri Yandell      2006-12-20 06:10:26 +0000 327)             while (days < 0) {
 5fb6521ab src/java/org/apache/commons/lang/time/DurationFormatUtils.java       (Henri Yandell      2006-12-11 03:33:09 +0000 328)                 days += start.getActualMaximum(Calendar.DAY_OF_MONTH);
 f80cb56da src/java/org/apache/commons/lang/time/DurationFormatUtils.java       (Henri Yandell      2004-09-27 04:49:07 +0000 329)                 months -= 1;
-5fb6521ab src/java/org/apache/commons/lang/time/DurationFormatUtils.java       (Henri Yandell      2006-12-11 03:33:09 +0000 330)                 start.add(Calendar.MONTH, 1);
+dd23ae863 src/java/org/apache/commons/lang/time/DurationFormatUtils.java       (Henri Yandell      2006-12-13 07:09:24 +0000 330)                 start.add(Calendar.MONTH, 1);
 177d40989 src/java/org/apache/commons/lang/time/DurationFormatUtils.java       (Henri Yandell      2004-09-27 03:14:15 +0000 331)             }
                                                                                                                              332)
 177d40989 src/java/org/apache/commons/lang/time/DurationFormatUtils.java       (Henri Yandell      2004-09-27 03:14:15 +0000 333)             while (months < 0) {
@@ -371,7 +371,7 @@ f80cb56da src/java/org/apache/commons/lang/time/DurationFormatUtils.java       (
                                                                                                                              371)
 dd23ae863 src/java/org/apache/commons/lang/time/DurationFormatUtils.java       (Henri Yandell      2006-12-13 07:09:24 +0000 372)             while( start.get(Calendar.MONTH) != end.get(Calendar.MONTH) ) {
 dd23ae863 src/java/org/apache/commons/lang/time/DurationFormatUtils.java       (Henri Yandell      2006-12-13 07:09:24 +0000 373)                 days += start.getActualMaximum(Calendar.DAY_OF_MONTH);
-dd23ae863 src/java/org/apache/commons/lang/time/DurationFormatUtils.java       (Henri Yandell      2006-12-13 07:09:24 +0000 374)                 start.add(Calendar.MONTH, 1);
+5fb6521ab src/java/org/apache/commons/lang/time/DurationFormatUtils.java       (Henri Yandell      2006-12-11 03:33:09 +0000 374)                 start.add(Calendar.MONTH, 1);
 dd23ae863 src/java/org/apache/commons/lang/time/DurationFormatUtils.java       (Henri Yandell      2006-12-13 07:09:24 +0000 375)             }
                                                                                                                              376)
 f80cb56da src/java/org/apache/commons/lang/time/DurationFormatUtils.java       (Henri Yandell      2004-09-27 04:49:07 +0000 377)             months = 0;
