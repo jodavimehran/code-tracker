@@ -12,14 +12,15 @@
   "startCommitId": "d528dcd5d45582229ab3410deb7c40b2143d015d",
   "expectedChanges": [
     {
-      "parentCommitId": "d22c99b28047c989f5f69f61f2816b16d8347291",
-      "commitId": "d6213b79b1788ded52ce1b653ea6d516c6c5d031",
-      "commitTime": 1521928477,
+      "parentCommitId": "e43e7316a78c33c7e1a1701da18f411cbf829d68",
+      "commitId": "30afff46c65d17dd4974f4831b1ea0f0232bdf75",
+      "altCommitId": "d6213b79b1788ded52ce1b653ea6d516c6c5d031",
+      "commitTime": 1520145965,
       "changeType": "expression change",
       "elementFileBefore": "pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java",
-      "elementNameBefore": "pmd-java/src/main/java/net.sourceforge.pmd.lang.java.typeresolution.ClassTypeResolver#visit(ASTCompilationUnit, Object)$catch(206-210)",
+      "elementNameBefore": "pmd-java/src/main/java/net.sourceforge.pmd.lang.java.typeresolution.ClassTypeResolver#visit(ASTCompilationUnit, Object)$catch(207-211)",
       "elementFileAfter": "pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java",
-      "elementNameAfter": "pmd-java/src/main/java/net.sourceforge.pmd.lang.java.typeresolution.ClassTypeResolver#visit(ASTCompilationUnit, Object)$catch(209-213)",
+      "elementNameAfter": "pmd-java/src/main/java/net.sourceforge.pmd.lang.java.typeresolution.ClassTypeResolver#visit(ASTCompilationUnit, Object)$catch(207-211)",
       "comment": "Merge Catch [catch(ClassNotFoundException e), catch(NoClassDefFoundError e)] to catch(ClassNotFoundException|NoClassDefFoundError e) in method public visit(node ASTCompilationUnit, data Object) : Object from class net.sourceforge.pmd.lang.java.typeresolution.ClassTypeResolver"
     },
     {

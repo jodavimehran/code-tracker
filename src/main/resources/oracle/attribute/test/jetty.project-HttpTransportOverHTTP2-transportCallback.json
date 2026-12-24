@@ -8,14 +8,48 @@
   "attributeDeclarationLine": 49,
   "expectedChanges": [
     {
-      "parentCommitId": "297c5ba762271cd330251f142e985a2a0d8e2fc6",
-      "commitId": "e21ad09e3ac693df23dca5013e3993bd947122df",
-      "commitTime": 1473109752,
-      "changeType": "introduced",
+      "parentCommitId": "0322a1640de987f887e0b725a7142236a2724bca",
+      "commitId": "705a68dfc41d512c813b7e40076462f5e9caf26d",
+      "commitTime": 1473095585,
+      "changeType": "rename",
       "elementFileBefore": "jetty-http2/http2-server/src/main/java/org/eclipse/jetty/http2/server/HttpTransportOverHTTP2.java",
-      "elementNameBefore": "jetty-http2/http2-server/src/main/java/org.eclipse.jetty.http2.server.HttpTransportOverHTTP2@(final)(private)transportCallback:TransportCallback(46)",
+      "elementNameBefore": "jetty-http2/http2-server/src/main/java/org.eclipse.jetty.http2.server.HttpTransportOverHTTP2@(final)(private)commitCallback:Callback(46)",
       "elementFileAfter": "jetty-http2/http2-server/src/main/java/org/eclipse/jetty/http2/server/HttpTransportOverHTTP2.java",
       "elementNameAfter": "jetty-http2/http2-server/src/main/java/org.eclipse.jetty.http2.server.HttpTransportOverHTTP2@(final)(private)transportCallback:TransportCallback(46)",
+      "comment": "Rename Attribute commitCallback : Callback to transportCallback : TransportCallback in class org.eclipse.jetty.http2.server.HttpTransportOverHTTP2"
+    },
+    {
+      "parentCommitId": "0322a1640de987f887e0b725a7142236a2724bca",
+      "commitId": "705a68dfc41d512c813b7e40076462f5e9caf26d",
+      "commitTime": 1473095585,
+      "changeType": "type change",
+      "elementFileBefore": "jetty-http2/http2-server/src/main/java/org/eclipse/jetty/http2/server/HttpTransportOverHTTP2.java",
+      "elementNameBefore": "jetty-http2/http2-server/src/main/java/org.eclipse.jetty.http2.server.HttpTransportOverHTTP2@(final)(private)commitCallback:Callback(46)",
+      "elementFileAfter": "jetty-http2/http2-server/src/main/java/org/eclipse/jetty/http2/server/HttpTransportOverHTTP2.java",
+      "elementNameAfter": "jetty-http2/http2-server/src/main/java/org.eclipse.jetty.http2.server.HttpTransportOverHTTP2@(final)(private)transportCallback:TransportCallback(46)",
+      "comment": "Change Attribute Type commitCallback : Callback to transportCallback : TransportCallback in class org.eclipse.jetty.http2.server.HttpTransportOverHTTP2"
+    },
+    {
+      "parentCommitId": "0322a1640de987f887e0b725a7142236a2724bca",
+      "commitId": "705a68dfc41d512c813b7e40076462f5e9caf26d",
+      "commitTime": 1473095585,
+      "changeType": "initializer change",
+      "elementFileBefore": "jetty-http2/http2-server/src/main/java/org/eclipse/jetty/http2/server/HttpTransportOverHTTP2.java",
+      "elementNameBefore": "jetty-http2/http2-server/src/main/java/org.eclipse.jetty.http2.server.HttpTransportOverHTTP2@(final)(private)commitCallback:Callback(46)",
+      "elementFileAfter": "jetty-http2/http2-server/src/main/java/org/eclipse/jetty/http2/server/HttpTransportOverHTTP2.java",
+      "elementNameAfter": "jetty-http2/http2-server/src/main/java/org.eclipse.jetty.http2.server.HttpTransportOverHTTP2@(final)(private)transportCallback:TransportCallback(46)",
+      "comment": "initializer change"
+    },
+    {
+      "parentCommitId": "72e0d800ac4297b663a64dc7d71eb350ac4f31da",
+      "commitId": "86b0d7733803040f0b0a40c5864ca776c8872ef6",
+      "altCommitId": "e21ad09e3ac693df23dca5013e3993bd947122df",
+      "commitTime": 1403551397,
+      "changeType": "introduced",
+      "elementFileBefore": "jetty-http2/http2-server/src/main/java/org/eclipse/jetty/http2/server/HttpTransportOverHTTP2.java",
+      "elementNameBefore": "jetty-http2/http2-server/src/main/java/org.eclipse.jetty.http2.server.HttpTransportOverHTTP2@(final)(private)commitCallback:Callback(42)",
+      "elementFileAfter": "jetty-http2/http2-server/src/main/java/org/eclipse/jetty/http2/server/HttpTransportOverHTTP2.java",
+      "elementNameAfter": "jetty-http2/http2-server/src/main/java/org.eclipse.jetty.http2.server.HttpTransportOverHTTP2@(final)(private)commitCallback:Callback(42)",
       "comment": "new attribute"
     }
   ]
