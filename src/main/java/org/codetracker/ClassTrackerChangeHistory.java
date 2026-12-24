@@ -136,7 +136,7 @@ public class ClassTrackerChangeHistory extends AbstractChangeHistory<Class> {
                     leftUMLClass = moveAndRenameClassRefactoring.getOriginalClass();
                     rightUMLClass = moveAndRenameClassRefactoring.getRenamedClass();
                     if (!leftUMLClass.isTopLevel() && rightUMLClass.isTopLevel()) {
-                    	changeType = Change.Type.INTRODUCED;
+                        changeType = Change.Type.INTRODUCED;
                     }
                     else {
 	                    changeType = Change.Type.RENAME;
