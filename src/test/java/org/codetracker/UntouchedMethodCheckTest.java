@@ -735,4 +735,70 @@ public class UntouchedMethodCheckTest {
 		assertTrue(check.skip(carried, content, replace(content, "return 1", "return 2")) != null);
 		assertNull(check.skip(carried, content, replace(content, "sums", "adds")));
 	}
+
+	private static final String JAVA_CLASSES = String.join("\n",
+			"package p;",                      // 1
+			"",                                // 2
+			"import java.util.List;",          // 3
+			"",                                // 4
+			"@Deprecated",                     // 5
+			"public class A extends B",        // 6
+			"        implements I {",          // 7
+			"    int x = 1;",                  // 8
+			"",                                // 9
+			"    static class Inner {",        // 10
+			"        void n() {",              // 11
+			"            x--;",                // 12
+			"        }",                       // 13
+			"    }",                           // 14
+			"}",                               // 15
+			"");
+
+	private static UntouchedMethodCheck.Carried carryClass(String path, String content, String name) throws Exception {
+		UMLModel model = model(path, content);
+		Class clazz = find(model, c -> c.getUmlClass().getNonQualifiedName().equals(name) ? c : null, m -> null, a -> null);
+		return UntouchedMethodCheck.carry(clazz, model, content);
+	}
+
+	private boolean skipsClass(UntouchedMethodCheck.Carried carried, String from, String to) {
+		return check.skip(carried, JAVA_CLASSES, replace(JAVA_CLASSES, from, to)) != null;
+	}
+
+	@Test
+	public void classFollowsItsDeclaration() throws Exception {
+		UntouchedMethodCheck.Carried carried = carryClass("src/p/A.java", JAVA_CLASSES, "A");
+		assertTrue(skipsClass(carried, "x--;", "x++;"));
+		assertTrue(skipsClass(carried, "int x = 1", "int x = 2"));
+		assertTrue(skipsClass(carried, "java.util.List", "java.util.Map"));
+		assertTrue(skipsClass(carried, "static class Inner", "class Inner"));
+		assertFalse(skipsClass(carried, "extends B", "extends C"));
+		assertFalse(skipsClass(carried, "        implements I {", "        implements J {"));
+		assertFalse(skipsClass(carried, "@Deprecated\n", ""));
+		assertFalse(skipsClass(carried, "public class A", "class A"));
+		assertFalse(skipsClass(carried, "package p", "package r"));
+	}
+
+	@Test
+	public void innerClassFollowsTheDeclarationsOfBothClasses() throws Exception {
+		UntouchedMethodCheck.Carried carried = carryClass("src/p/A.java", JAVA_CLASSES, "Inner");
+		assertTrue(skipsClass(carried, "x--;", "x++;"));
+		assertTrue(skipsClass(carried, "int x = 1", "int x = 2"));
+		assertFalse(skipsClass(carried, "static class Inner", "class Inner"));
+		assertFalse(skipsClass(carried, "class A", "class Z"));
+		assertFalse(skipsClass(carried, "package p", "package r"));
+	}
+
+	@Test
+	public void classWithoutMembersFollowsAllItsLines() throws Exception {
+		String content = "package p;\n\nclass A {\n    // empty\n}\n\nclass B {\n    int x;\n}\n";
+		UntouchedMethodCheck.Carried carried = carryClass("src/p/A.java", content, "A");
+		assertTrue(check.skip(carried, content, replace(content, "int x", "long x")) != null);
+		assertNull(check.skip(carried, content, replace(content, "// empty", "// nothing")));
+	}
+
+	@Test
+	public void classFoundTwiceOrInAnotherLanguageIsNeverSkipped() throws Exception {
+		assertNull(carryClass("src/p/A.java", "package p;\n\nclass A {\n    int x;\n}\n\nclass A {\n    int y;\n}\n", "A"));
+		assertNull(carryClass("src/a.py", "class A:\n    def m(self):\n        return 1\n", "A"));
+	}
 }
