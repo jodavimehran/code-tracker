@@ -41,8 +41,8 @@ import gr.uom.java.xmi.UMLPackage;
 import gr.uom.java.xmi.VariableDeclarationContainer;
 
 /**
- * Tells, from the diff of a file alone, that a commit leaves a method (or an attribute, a comment or an annotation, in
- * backward tracking) unchanged, so that backward and forward tracking can skip the commit without parsing it. A tracker
+ * Tells, from the diff of a file alone, that a commit leaves a method (or an attribute, a class, a comment or an annotation,
+ * in backward tracking) unchanged, so that backward and forward tracking can skip the commit without parsing it. A tracker
  * keeps one check: consecutive commits share a version of the file, and the methods followed in a file need the diff of
  * the same two versions, so the last versions and diffs are kept.
  */
@@ -190,6 +190,11 @@ final class UntouchedMethodCheck {
         if (content == null || !annotation.getClazz().isPresent())
             return null;
         return inside(annotation.getLocation(), carry(linesOf(Class.of(annotation.getClazz().get(), annotation.getVersion()), model), content, false, Set.of()));
+    }
+
+    /** The same for a class, whose superclass and interfaces are in its declaration (see {@link #linesOf(Class, UMLModel)}). */
+    static Carried carry(Class clazz, UMLModel model, String content) {
+        return content == null ? null : carry(linesOf(clazz, model), content, false, Set.of());
     }
 
     private static Carried carry(VariableDeclarationContainer container, Version version, UMLModel model, String content) {
