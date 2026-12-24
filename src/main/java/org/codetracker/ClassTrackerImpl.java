@@ -1,6 +1,5 @@
 package org.codetracker;
 
-import gr.uom.java.xmi.UMLClass;
 import gr.uom.java.xmi.UMLModel;
 import gr.uom.java.xmi.UMLType;
 import gr.uom.java.xmi.diff.*;
@@ -188,6 +187,10 @@ public class ClassTrackerImpl extends BaseTracker implements ClassTracker {
                                 break;
                             }
                         }
+                        if (isAddedInCommitWithoutEarlierFiles(commitModel, rightClass, currentVersion, parentVersion)) {
+                            historyReport.step5PlusPlus();
+                            break;
+                        }
                         {
 //                            Set<String> fileNames = getRightSideFileNames(rightClass.getFilePath(), rightClass.getUmlClass().getName(), Collections.emptySet(), commitModel, umlModelDiffLocal);
                             Pair<UMLModel, UMLModel> umlModelPairAll = getUMLModelPair(commitModel, rightClass.getFilePath(), s -> true, false);
@@ -361,25 +364,9 @@ public class ClassTrackerImpl extends BaseTracker implements ClassTracker {
                                 break;
                             }
                         }
-                        if(commitModel.fileContentsBeforeOriginal.isEmpty()) {
-                            Pair<UMLModel, UMLModel> umlModelPairPartial = getUMLModelPair(commitModel, rightClass.getFilePath(), s -> true, true);
-                            List<UMLClass> classList = umlModelPairPartial.getRight().getClassList();
-                            UMLClass matchedClass = null;
-                            for(UMLClass umlClass : classList) {
-                                Class tempClass = Class.of(umlClass, currentVersion);
-                                if(rightClass.equalIdentifierIgnoringVersion(tempClass)) {
-                                    matchedClass = umlClass;
-                                    break;
-                                }
-                            }
-                            if(matchedClass != null) {
-                                leftClass = Class.of(matchedClass, parentVersion);
-                                changeHistory.get().handleAdd(leftClass, rightClass, "new class");
-                                changeHistory.get().connectRelatedNodes();
-                                changeHistory.addFirst(leftClass);
-                                historyReport.step5PlusPlus();
-                                break;
-                            }
+                        if (isAddedInCommitWithoutEarlierFiles(commitModel, rightClass, currentVersion, parentVersion)) {
+                            historyReport.step5PlusPlus();
+                            break;
                         }
                         {
                             Pair<UMLModel, UMLModel> umlModelPairAll = getUMLModelPair(commitModel, rightClass.getFilePath(), s -> true, false);
@@ -406,5 +393,20 @@ public class ClassTrackerImpl extends BaseTracker implements ClassTracker {
             }
         }
         return null;
+    }
+
+    /** Records the class as new, without comparing all the files of the commit, if the commit has no file before it that the class could come from. */
+    private boolean isAddedInCommitWithoutEarlierFiles(CommitModel commitModel, Class rightClass, Version currentVersion, Version parentVersion) throws Exception {
+        if (!commitModel.fileContentsBeforeOriginal.isEmpty())
+            return false;
+        Pair<UMLModel, UMLModel> umlModelPairPartial = getUMLModelPair(commitModel, rightClass.getFilePath(), s -> true, true);
+        Class addedClass = getClass(umlModelPairPartial.getRight(), currentVersion, rightClass::equalIdentifierIgnoringVersion);
+        if (addedClass == null)
+            return false;
+        Class leftClass = Class.of(addedClass.getUmlClass(), parentVersion);
+        changeHistory.get().handleAdd(leftClass, rightClass, "new class");
+        changeHistory.get().connectRelatedNodes();
+        changeHistory.addFirst(leftClass);
+        return true;
     }
 }

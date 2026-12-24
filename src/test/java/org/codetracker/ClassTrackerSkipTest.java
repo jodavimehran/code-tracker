@@ -2,12 +2,16 @@ package org.codetracker;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.AbstractMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 import org.codetracker.api.History;
@@ -95,5 +99,62 @@ public class ClassTrackerSkipTest {
 			assertEquals(r.commits.get(5), declaration.blame().getCommitId());
 			assertEquals(Map.of(r.commits.get(7), 2, r.commits.get(6), 1, r.commits.get(5), 1, r.commits.get(4), 1), declaration.parsed, "of " + r.commits);
 		}
+	}
+
+	/** Counts the reads of the files that only the comparison of a whole commit reads. */
+	private static class WholeCommitClassTracker extends CountingClassTracker {
+		final AtomicInteger comparisons = new AtomicInteger();
+
+		WholeCommitClassTracker(Repository repository, String startCommitId, int line) {
+			super(repository, startCommitId, line);
+		}
+
+		@Override
+		public CommitModel getCommitModel(String commitId) throws Exception {
+			CommitModel m = super.getCommitModel(commitId);
+			Map<String, String> current = new AbstractMap<String, String>() {
+				@Override
+				public Set<Entry<String, String>> entrySet() {
+					comparisons.incrementAndGet();
+					return m.fileContentsCurrentTrimmed.entrySet();
+				}
+			};
+			return new CommitModel(m.parentCommitId, m.repositoryDirectoriesBefore, m.fileContentsBeforeOriginal, m.fileContentsBeforeTrimmed,
+					m.repositoryDirectoriesCurrent, m.fileContentsCurrentOriginal, current, m.renamedFilesHint, m.moveSourceFolderRefactorings,
+					m.renamedModuleRefactorings, m.commitTime, m.authoredTime, m.commitAuthorName);
+		}
+	}
+
+	/** Tracks A, which the second commit adds with B, and which changes C, a class of the first commit, if {@code changesC}. */
+	private void assertAddedWithOtherFiles(boolean changesC) throws Exception {
+		try (MethodTrackerSkipTest.TestRepository r = new MethodTrackerSkipTest.TestRepository(dir)) {
+			r.commit("src/p/C.java", "package p;\n\nclass C {\n    int c = 1;\n}\n", "introduce C");
+			Files.write(dir.resolve("src/p/B.java"), List.of("package p;", "", "class B {", "    int b = 1;", "}"));
+			r.git.add().addFilepattern("src/p/B.java").call();
+			if (changesC) {
+				Files.write(dir.resolve("src/p/C.java"), List.of("package p;", "", "class C {", "    int c = 2;", "}"));
+				r.git.add().addFilepattern("src/p/C.java").call();
+			}
+			String added = r.commit(PATH, javaClass("class A", "a();"), "introduce A and B");
+			WholeCommitClassTracker tracker = new WholeCommitClassTracker(r.git.getRepository(), added, 3);
+			History<Class> history = tracker.track();
+
+			assertEquals(1, history.getHistoryInfoList().size());
+			History.HistoryInfo<Class> info = history.getHistoryInfoList().get(0);
+			assertEquals(added, info.getCommitId());
+			assertEquals(List.of("new class"), info.getChangeList().stream().map(Object::toString).collect(Collectors.toList()));
+			assertEquals(1, history.getHistoryReport().getStep5());
+			assertEquals(changesC, tracker.comparisons.get() > 0);
+		}
+	}
+
+	@Test
+	public void classOfACommitThatOnlyAddsFilesIsNewWithoutComparingTheCommit() throws Exception {
+		assertAddedWithOtherFiles(false);
+	}
+
+	@Test
+	public void classOfACommitThatAlsoChangesAFileIsCompared() throws Exception {
+		assertAddedWithOtherFiles(true);
 	}
 }
