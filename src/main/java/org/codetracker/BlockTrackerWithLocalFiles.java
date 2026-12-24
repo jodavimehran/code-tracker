@@ -161,6 +161,12 @@ public class BlockTrackerWithLocalFiles extends BaseTrackerWithLocalFiles implem
                     carried = leftMethod.getFilePath().equals(currentMethodFilePath) ? UntouchedMethodCheck.carry(leftMethod, leftModel, leftContent) : null;
                     continue;
                 }
+
+                //NO CHANGE IN A NON-FIRST PARENT OF A MERGE COMMIT
+                if (existsInNonFirstParent(commitId, rightMethod.getFilePath(), (model, version) -> getMethod(model, version, rightMethod::equalIdentifierIgnoringVersion) != null)) {
+                    historyReport.step2PlusPlus();
+                    continue;
+                }
                 carried = null;
                 //CHANGE BODY OR DOCUMENT
                 leftMethod = getMethod(leftModel, parentVersion, rightMethod::equalIdentifierIgnoringVersionAndDocumentAndBody);

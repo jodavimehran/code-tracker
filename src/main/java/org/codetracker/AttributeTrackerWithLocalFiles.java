@@ -159,6 +159,11 @@ public class AttributeTrackerWithLocalFiles extends BaseTrackerWithLocalFiles im
                     continue;
                 }
 
+                //NO CHANGE IN A NON-FIRST PARENT OF A MERGE COMMIT
+                if (existsInNonFirstParent(commitId, rightAttribute.getFilePath(), (model, version) -> getAttribute(model, version, rightAttribute::equalIdentifierIgnoringVersion) != null)) {
+                    historyReport.step2PlusPlus();
+                    continue;
+                }
                 carried = null;
                 String extractedClassFilePath = null;
                 //Local Refactoring
