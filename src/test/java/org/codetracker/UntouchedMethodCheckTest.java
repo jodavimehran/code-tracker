@@ -17,6 +17,7 @@ import org.codetracker.element.Annotation;
 import org.codetracker.element.Attribute;
 import org.codetracker.element.Class;
 import org.codetracker.element.Comment;
+import org.codetracker.element.Import;
 import org.codetracker.element.Method;
 import org.eclipse.jgit.diff.EditList;
 import org.junit.jupiter.api.Test;
@@ -800,5 +801,38 @@ public class UntouchedMethodCheckTest {
 	public void classFoundTwiceOrInAnotherLanguageIsNeverSkipped() throws Exception {
 		assertNull(carryClass("src/p/A.java", "package p;\n\nclass A {\n    int x;\n}\n\nclass A {\n    int y;\n}\n", "A"));
 		assertNull(carryClass("src/a.py", "class A:\n    def m(self):\n        return 1\n", "A"));
+	}
+
+	private static final String JAVA_IMPORTS = String.join("\n",
+			"package p;",                      // 1
+			"",                                // 2
+			"import java.util.List;",          // 3
+			"import java.util.Map;",           // 4
+			"import java.util.Set;",           // 5
+			"",                                // 6
+			"class A {",                       // 7
+			"    int x = 1;",                  // 8
+			"}",                               // 9
+			"");
+
+	private static UntouchedMethodCheck.Carried carryImport(String path, String content, int line) throws Exception {
+		UMLModel model = model(path, content);
+		Import imp = find(model, c -> c.findImport(x -> x.getLocation().getStartLine() == line), m -> null, a -> null);
+		return UntouchedMethodCheck.carry(imp, model, content);
+	}
+
+	@Test
+	public void importFollowsItsLineAndTheDeclarationOfItsClass() throws Exception {
+		UntouchedMethodCheck.Carried carried = carryImport("src/p/A.java", JAVA_IMPORTS, 4);
+		for (String[] untouched : new String[][] {{"x = 1", "x = 2"}, {"java.util.List", "java.util.Queue"}, {"import java.util.List;\n", ""}, {"import java.util.Set;\n", ""}})
+			assertTrue(check.skip(carried, JAVA_IMPORTS, replace(JAVA_IMPORTS, untouched[0], untouched[1])) != null, untouched[0]);
+		for (String[] touched : new String[][] {{"java.util.Map", "java.util.TreeMap"}, {"import java.util.Map;\n", ""}, {"class A", "final class A"}, {"package p", "package r"}})
+			assertNull(check.skip(carried, JAVA_IMPORTS, replace(JAVA_IMPORTS, touched[0], touched[1])), touched[0]);
+	}
+
+	@Test
+	public void importFoundTwiceOrInAnotherLanguageIsNeverSkipped() throws Exception {
+		assertNull(carryImport("src/p/A.java", replace(JAVA_IMPORTS, "java.util.Set", "java.util.Map"), 4));
+		assertNull(carryImport("src/a.py", "import os\n\nclass A:\n    def m(self):\n        return 1\n", 1));
 	}
 }

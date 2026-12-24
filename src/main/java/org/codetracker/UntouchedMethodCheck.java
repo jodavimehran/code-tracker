@@ -21,6 +21,7 @@ import org.codetracker.element.Annotation;
 import org.codetracker.element.Attribute;
 import org.codetracker.element.Class;
 import org.codetracker.element.Comment;
+import org.codetracker.element.Import;
 import org.codetracker.element.Method;
 import org.codetracker.util.GraftRevWalk;
 import org.eclipse.jgit.lib.ObjectId;
@@ -41,8 +42,8 @@ import gr.uom.java.xmi.UMLPackage;
 import gr.uom.java.xmi.VariableDeclarationContainer;
 
 /**
- * Tells, from the diff of a file alone, that a commit leaves a method (or an attribute, a class, a comment or an annotation,
- * in backward tracking) unchanged, so that backward and forward tracking can skip the commit without parsing it. A tracker
+ * Tells, from the diff of a file alone, that a commit leaves a method (or an attribute, a class, an import, a comment or an
+ * annotation, in backward tracking) unchanged, so that backward and forward tracking can skip the commit without parsing it. A tracker
  * keeps one check: consecutive commits share a version of the file, and the methods followed in a file need the diff of
  * the same two versions, so the last versions and diffs are kept.
  */
@@ -195,6 +196,20 @@ final class UntouchedMethodCheck {
     /** The same for a class, whose superclass and interfaces are in its declaration (see {@link #linesOf(Class, UMLModel)}). */
     static Carried carry(Class clazz, UMLModel model, String content) {
         return content == null ? null : carry(linesOf(clazz, model), content, false, Set.of());
+    }
+
+    /**
+     * The same for an import, whose identity has the identity of its class and its name: its line and the lines of its class.
+     * The other imports do not matter, since RefactoringMiner first pairs the imports that both versions have. Null when no
+     * commit may be skipped for the import, also when its class has it more than once.
+     */
+    static Carried carry(Import imp, UMLModel model, String content) {
+        Class clazz = Class.of(imp.getClazz(), imp.getVersion());
+        List<Lines> lines = content == null ? null : linesOf(clazz, model);
+        if (lines == null || imp.getClazz().getImportedTypes().stream().filter(other -> Import.of(other, clazz).equalIdentifierIgnoringVersion(imp)).count() != 1)
+            return null;
+        lines.add(new Lines(imp.getLocation().getStartLine(), imp.getLocation().getEndLine()));
+        return carry(lines, content, false, Set.of());
     }
 
     private static Carried carry(VariableDeclarationContainer container, Version version, UMLModel model, String content) {
