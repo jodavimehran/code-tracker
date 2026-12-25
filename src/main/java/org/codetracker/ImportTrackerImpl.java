@@ -141,29 +141,26 @@ public class ImportTrackerImpl extends BaseTracker implements ImportTracker {
                     lastLeftModel = leftModel;
                     lastParentCommitId = parentCommitId;
                     lastPath = currentImportFilePath;
-                    //NO CHANGE
+                    carried = null;
                     Class leftClass = getClass(leftModel, parentVersion, rightClass::equalIdentifierIgnoringVersion);
+                    //NO CHANGE IN A NON-FIRST PARENT OF A MERGE COMMIT
+                    if ((leftClass == null || leftClass.findImport(rightImport::equalIdentifierIgnoringVersion) == null) &&
+                            existsInNonFirstParent(commitId, rightClass.getFilePath(), (model, version) -> { Class l = getClass(model, version, rightClass::equalIdentifierIgnoringVersion); return l != null && l.findImport(rightImport::equalIdentifierIgnoringVersion) != null; })) {
+                        historyReport.step2PlusPlus();
+                        continue;
+                    }
+                    //NO CHANGE
                     if (leftClass != null) {
                         historyReport.step2PlusPlus();
                         UMLClassBaseDiff lightweightClassDiff = lightweightClassDiff(leftClass.getUmlClass(), rightClass.getUmlClass());
-                        changeHistory.checkBodyOfMatchedClasses(currentVersion, parentVersion, rightImport::equalIdentifierIgnoringVersion, lightweightClassDiff);
-                        Import leftImport = leftClass.findImport(rightImport::equalIdentifierIgnoringVersion);
-                        if (leftImport == null) {
-                            //the step added or changed the import, and the older commits only give earlier changes
-                            blame = changeHistory.blameReturn();
-                            if (blame != null) return blame;
+                        boolean found = changeHistory.checkBodyOfMatchedClasses(currentVersion, parentVersion, rightImport::equalIdentifierIgnoringVersion, lightweightClassDiff);
+                        if (found) {
+                            //continue with the import that the step queued, so that no older entry is left in the queue
+                            break;
                         }
-                        carried = leftImport != null && leftImport.getFilePath().equals(currentImportFilePath) ?
-                                UntouchedMethodCheck.carry(leftImport, leftModel, untouchedMethodCheck.content(repository, parentCommitId, currentImportFilePath)) : null;
                         continue;
                     }
 
-                    //NO CHANGE IN A NON-FIRST PARENT OF A MERGE COMMIT
-                    if (existsInNonFirstParent(commitId, rightClass.getFilePath(), (model, version) -> { Class l = getClass(model, version, rightClass::equalIdentifierIgnoringVersion); return l != null && l.findImport(rightImport::equalIdentifierIgnoringVersion) != null; })) {
-                        historyReport.step2PlusPlus();
-                        continue;
-                    }
-                    carried = null;
                     UMLModelDiff umlModelDiffLocal = leftModel.diff(rightModel);
                     {
                         //Local Refactoring
@@ -196,7 +193,8 @@ public class ImportTrackerImpl extends BaseTracker implements ImportTracker {
                             if (leftFilePath != null) {
                                 boolean found = false;
                                 for (UMLClass umlClass : umlModelPairPartial.getLeft().getClassList()) {
-                                    if (umlClass.getSourceFile().equals(leftFilePath)) {
+                                    //the nested classes of the file have no import diff
+                                    if (umlClass.getSourceFile().equals(leftFilePath) && umlClass.getName().equals(rightClassName)) {
                                         UMLClassBaseDiff lightweightClassDiff = lightweightClassDiff(umlClass, rightClass.getUmlClass());
                                         found = changeHistory.checkBodyOfMatchedClasses(currentVersion, parentVersion, rightImport::equalIdentifierIgnoringVersion, lightweightClassDiff);
                                         if (found) {
