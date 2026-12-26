@@ -153,6 +153,12 @@ public class VariableTrackerImpl extends BaseTracker implements VariableTracker 
                         continue;
                     }
                     carried = null;
+                    //VARIABLE WITHOUT CHANGE ONLY IN A NON-FIRST PARENT OF A MERGE COMMIT
+                    final UMLModel firstParentModel = leftModel;
+                    if (existsInNonFirstParent(commitId, rightMethod.getFilePath(), (model, version) -> changeHistory.checkUnchangedOnlyInNonFirstParent(firstParentModel, parentVersion, model, version, rightModel, rightMethod, rightVariable))) {
+                        historyReport.step3PlusPlus();
+                        break;
+                    }
                     //CHANGE BODY OR DOCUMENT
                     leftMethod = getMethod(leftModel, parentVersion, rightMethod::equalIdentifierIgnoringVersionAndDocumentAndBody);
                     if (leftMethod != null) {
