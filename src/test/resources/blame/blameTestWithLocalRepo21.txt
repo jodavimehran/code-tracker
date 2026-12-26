@@ -26,8 +26,8 @@ ccc144337 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/Cl
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 26)   import net.sourceforge.pmd.lang.java.ast.ASTAdditiveExpression;
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 27)   import net.sourceforge.pmd.lang.java.ast.ASTAllocationExpression;
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 28)   import net.sourceforge.pmd.lang.java.ast.ASTAndExpression;
-d6213b79b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 21:54:37 +0000 29)   import net.sourceforge.pmd.lang.java.ast.ASTAnnotation;
-d6213b79b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 21:54:37 +0000 30)   import net.sourceforge.pmd.lang.java.ast.ASTAnyTypeDeclaration;
+9b93311c5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-02-13 23:14:20 +0000 29)   import net.sourceforge.pmd.lang.java.ast.ASTAnnotation;
+8cb757337 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-02-13 11:30:38 +0000 30)   import net.sourceforge.pmd.lang.java.ast.ASTAnyTypeDeclaration;
 35597c9ef pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-07-03 22:06:32 +0000 31)   import net.sourceforge.pmd.lang.java.ast.ASTArgumentList;
 4175460d3 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-15 13:42:22 +0000 32)   import net.sourceforge.pmd.lang.java.ast.ASTArguments;
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 33)   import net.sourceforge.pmd.lang.java.ast.ASTArrayDimsAndInits;
@@ -39,22 +39,22 @@ d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/Cl
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 39)   import net.sourceforge.pmd.lang.java.ast.ASTConditionalAndExpression;
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 40)   import net.sourceforge.pmd.lang.java.ast.ASTConditionalExpression;
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 41)   import net.sourceforge.pmd.lang.java.ast.ASTConditionalOrExpression;
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 42)   import net.sourceforge.pmd.lang.java.ast.ASTConstructorDeclaration;
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 42)   import net.sourceforge.pmd.lang.java.ast.ASTConstructorDeclaration;
 ccc144337 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-19 13:25:00 +0000 43)   import net.sourceforge.pmd.lang.java.ast.ASTEnumConstant;
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 44)   import net.sourceforge.pmd.lang.java.ast.ASTEqualityExpression;
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 45)   import net.sourceforge.pmd.lang.java.ast.ASTExclusiveOrExpression;
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 46)   import net.sourceforge.pmd.lang.java.ast.ASTExpression;
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 47)   import net.sourceforge.pmd.lang.java.ast.ASTExtendsList;
+2be5b987b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-10 20:39:52 +0000 47)   import net.sourceforge.pmd.lang.java.ast.ASTExtendsList;
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 48)   import net.sourceforge.pmd.lang.java.ast.ASTFieldDeclaration;
 fd3c425d0 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-11 12:36:16 +0000 49)   import net.sourceforge.pmd.lang.java.ast.ASTForStatement;
-d6213b79b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 21:54:37 +0000 50)   import net.sourceforge.pmd.lang.java.ast.ASTFormalParameter;
+5ddb5a2a2 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-02-13 23:25:00 +0000 50)   import net.sourceforge.pmd.lang.java.ast.ASTFormalParameter;
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 51)   import net.sourceforge.pmd.lang.java.ast.ASTImportDeclaration;
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 52)   import net.sourceforge.pmd.lang.java.ast.ASTInclusiveOrExpression;
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 53)   import net.sourceforge.pmd.lang.java.ast.ASTInstanceOfExpression;
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 54)   import net.sourceforge.pmd.lang.java.ast.ASTLiteral;
 f0b847a7a pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-07 17:47:25 +0000 55)   import net.sourceforge.pmd.lang.java.ast.ASTLocalVariableDeclaration;
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 56)   import net.sourceforge.pmd.lang.java.ast.ASTMarkerAnnotation;
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 57)   import net.sourceforge.pmd.lang.java.ast.ASTMethodDeclaration;
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 57)   import net.sourceforge.pmd.lang.java.ast.ASTMethodDeclaration;
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 58)   import net.sourceforge.pmd.lang.java.ast.ASTMultiplicativeExpression;
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 59)   import net.sourceforge.pmd.lang.java.ast.ASTName;
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 60)   import net.sourceforge.pmd.lang.java.ast.ASTNormalAnnotation;
@@ -73,12 +73,12 @@ d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/Cl
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 73)   import net.sourceforge.pmd.lang.java.ast.ASTSingleMemberAnnotation;
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 74)   import net.sourceforge.pmd.lang.java.ast.ASTStatementExpression;
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 75)   import net.sourceforge.pmd.lang.java.ast.ASTType;
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 76)   import net.sourceforge.pmd.lang.java.ast.ASTTypeArgument;
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 77)   import net.sourceforge.pmd.lang.java.ast.ASTTypeArguments;
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 78)   import net.sourceforge.pmd.lang.java.ast.ASTTypeBound;
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 76)   import net.sourceforge.pmd.lang.java.ast.ASTTypeArgument;
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 77)   import net.sourceforge.pmd.lang.java.ast.ASTTypeArguments;
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 78)   import net.sourceforge.pmd.lang.java.ast.ASTTypeBound;
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 79)   import net.sourceforge.pmd.lang.java.ast.ASTTypeDeclaration;
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 80)   import net.sourceforge.pmd.lang.java.ast.ASTTypeParameter;
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 81)   import net.sourceforge.pmd.lang.java.ast.ASTTypeParameters;
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 80)   import net.sourceforge.pmd.lang.java.ast.ASTTypeParameter;
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 81)   import net.sourceforge.pmd.lang.java.ast.ASTTypeParameters;
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 82)   import net.sourceforge.pmd.lang.java.ast.ASTUnaryExpression;
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 83)   import net.sourceforge.pmd.lang.java.ast.ASTUnaryExpressionNotPlusMinus;
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 84)   import net.sourceforge.pmd.lang.java.ast.ASTVariableDeclarator;
@@ -91,7 +91,7 @@ d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/Cl
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 91)   import net.sourceforge.pmd.lang.java.ast.TypeNode;
 13025f875 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-03 22:28:38 +0000 92)   import net.sourceforge.pmd.lang.java.symboltable.ClassScope;
 13025f875 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-03 22:28:38 +0000 93)   import net.sourceforge.pmd.lang.java.symboltable.VariableNameDeclaration;
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 94)   import net.sourceforge.pmd.lang.java.typeresolution.typedefinition.JavaTypeDefinition;
+af284f28b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-13 00:39:30 +0000 94)   import net.sourceforge.pmd.lang.java.typeresolution.typedefinition.JavaTypeDefinition;
 13025f875 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-03 22:28:38 +0000 95)   import net.sourceforge.pmd.lang.symboltable.NameOccurrence;
 13025f875 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-03 22:28:38 +0000 96)   import net.sourceforge.pmd.lang.symboltable.Scope;
                                                                                                                                                           97)
@@ -117,7 +117,7 @@ e0a5913f8 pmd/src/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver
 6215d97b9 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Allan Caplan              2006-10-26 02:35:38 +0000 117)      static {
 2680c33d8 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2016-12-02 10:32:06 +0000 118)          // Note: Assumption here that primitives come from same parent
 2680c33d8 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2016-12-02 10:32:06 +0000 119)          // ClassLoader regardless of what ClassLoader we are passed
-b78c7f2aa pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-11-29 21:11:44 +0000 120)          Map<String, Class<?>> thePrimitiveTypes = new HashMap<>();
+fd2dcddc4 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-11-25 21:06:18 +0000 120)          Map<String, Class<?>> thePrimitiveTypes = new HashMap<>();
 8564544d8 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-02-28 09:40:25 +0000 121)          thePrimitiveTypes.put("void", Void.TYPE);
 8564544d8 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-02-28 09:40:25 +0000 122)          thePrimitiveTypes.put("boolean", Boolean.TYPE);
 8564544d8 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-02-28 09:40:25 +0000 123)          thePrimitiveTypes.put("byte", Byte.TYPE);
@@ -129,7 +129,7 @@ b78c7f2aa pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/Cl
 8564544d8 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-02-28 09:40:25 +0000 129)          thePrimitiveTypes.put("double", Double.TYPE);
 e0a5913f8 pmd/src/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java                (Ryan Gustafson            2008-06-30 06:28:58 +0000 130)          PRIMITIVE_TYPES = Collections.unmodifiableMap(thePrimitiveTypes);
                                                                                                                                                           131)
-b78c7f2aa pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-11-29 21:11:44 +0000 132)          Map<String, String> theJavaLang = new HashMap<>();
+fd2dcddc4 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-11-25 21:06:18 +0000 132)          Map<String, String> theJavaLang = new HashMap<>();
 b178c29a2 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-02-05 22:38:42 +0000 133)          theJavaLang.put("Boolean", "java.lang.Boolean");
 b178c29a2 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-02-05 22:38:42 +0000 134)          theJavaLang.put("Byte", "java.lang.Byte");
 b178c29a2 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-02-05 22:38:42 +0000 135)          theJavaLang.put("Character", "java.lang.Character");
@@ -187,8 +187,8 @@ de9c2b0e3 pmd/src/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver
 3bbc6575e pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Allan Caplan              2007-08-28 21:01:03 +0000 187)          String className = null;
 6215d97b9 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Allan Caplan              2006-10-26 02:35:38 +0000 188)          try {
 800cfa6e4 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-07-19 19:22:09 +0000 189)              currentAcu = node;
-b78c7f2aa pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-11-29 21:11:44 +0000 190)              importedOnDemand = new ArrayList<>();
-b78c7f2aa pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-11-29 21:11:44 +0000 191)              importedClasses = new HashMap<>();
+fd2dcddc4 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-11-25 21:06:18 +0000 190)              importedOnDemand = new ArrayList<>();
+fd2dcddc4 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-11-25 21:06:18 +0000 191)              importedClasses = new HashMap<>();
 800cfa6e4 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-07-19 19:22:09 +0000 192)              staticFieldImageToTypeDef = new HashMap<>();
 2146a077e pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-07-24 17:38:08 +0000 193)              staticNamesToClasses = new HashMap<>();
 2146a077e pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-07-24 17:38:08 +0000 194)              importOnDemandStaticClasses = new ArrayList<>();
@@ -199,7 +199,7 @@ b78c7f2aa pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/Cl
 40501042c pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Tom Copeland              2007-11-21 03:57:32 +0000 199)              if (className != null) {
 3bbc6575e pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Allan Caplan              2007-08-28 21:01:03 +0000 200)                  populateClassName(node, className);
 40501042c pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Tom Copeland              2007-11-21 03:57:32 +0000 201)              }
-d6213b79b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 21:54:37 +0000 202)          } catch (ClassNotFoundException | NoClassDefFoundError e) {
+30afff46c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-03-04 06:46:05 +0000 202)          } catch (ClassNotFoundException | NoClassDefFoundError e) {
 5f35ded04 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2014-11-16 10:38:42 +0000 203)              if (LOG.isLoggable(Level.FINE)) {
 1f6421ec8 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Roman                     2015-02-15 19:34:32 +0000 204)                  LOG.log(Level.FINE, "Could not find class " + className + ", due to: " + e);
 5f35ded04 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2014-11-16 10:38:42 +0000 205)              }
@@ -246,7 +246,7 @@ de9c2b0e3 pmd/src/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver
                                                                                                                                                           246)
 de9c2b0e3 pmd/src/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java                (Xavier Le Vourch          2008-06-22 18:07:30 +0000 247)      @Override
 6215d97b9 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Allan Caplan              2006-10-26 02:35:38 +0000 248)      public Object visit(ASTClassOrInterfaceType node, Object data) {
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 249)          super.visit(node, data);
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 249)          super.visit(node, data);
                                                                                                                                                           250)
 3d7faa7cd pmd/src/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java                (Brian Remedios            2011-07-31 07:41:47 +0000 251)          String typeName = node.getImage();
                                                                                                                                                           252)
@@ -258,19 +258,19 @@ ccc144337 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/Cl
 ccc144337 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-19 13:25:00 +0000 258)              }
 3d7faa7cd pmd/src/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java                (Brian Remedios            2011-07-31 07:41:47 +0000 259)          }
                                                                                                                                                           260)
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 261)          // FIXME, we should discard the array depth on this node, it should only be known to ASTReferenceType (#910)
+d12268bb5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-01 23:51:52 +0000 261)          // FIXME, we should discard the array depth on this node, it should only be known to ASTReferenceType (#910)
 05927af57 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2017-10-27 01:31:29 +0000 262)          populateType(node, typeName, node.getArrayDepth());
                                                                                                                                                           263)
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 264)          ASTTypeArguments typeArguments = node.getFirstChildOfType(ASTTypeArguments.class);
+692fc3aca pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-12 19:51:56 +0000 264)          ASTTypeArguments typeArguments = node.getFirstChildOfType(ASTTypeArguments.class);
                                                                                                                                                           265)
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 266)          if (typeArguments != null) {
+692fc3aca pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-12 19:51:56 +0000 266)          if (typeArguments != null) {
 3bd69b15f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2017-06-29 23:16:23 +0000 267)              final JavaTypeDefinition[] boundGenerics = new JavaTypeDefinition[typeArguments.jjtGetNumChildren()];
 3bd69b15f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2017-06-29 23:16:23 +0000 268)              for (int i = 0; i < typeArguments.jjtGetNumChildren(); ++i) {
 3bd69b15f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2017-06-29 23:16:23 +0000 269)                  boundGenerics[i] = ((TypeNode) typeArguments.jjtGetChild(i)).getTypeDefinition();
 3bd69b15f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2017-06-29 23:16:23 +0000 270)              }
                                                                                                                                                           271)
 3bd69b15f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2017-06-29 23:16:23 +0000 272)              node.setTypeDefinition(JavaTypeDefinition.forClass(node.getType(), boundGenerics));
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 273)          }
+692fc3aca pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-12 19:51:56 +0000 273)          }
                                                                                                                                                           274)
 6215d97b9 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Allan Caplan              2006-10-26 02:35:38 +0000 275)          return data;
 6215d97b9 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Allan Caplan              2006-10-26 02:35:38 +0000 276)      }
@@ -344,7 +344,7 @@ de9c2b0e3 pmd/src/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver
 2146a077e pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-07-24 17:38:08 +0000 344)          if (node.getType() != null) { // static field or method
 67e4daa17 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-07-25 11:27:46 +0000 345)              // node.getType() has been set by the call to searchNodeNameForClass above
 67e4daa17 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-07-25 11:27:46 +0000 346)              // node.getType() will have the value equal to the Class found by that method
-989dd133f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2017-10-28 18:18:56 +0000 347)              previousType = node.getTypeDefinition();
+d1d9c6f3c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2017-10-28 02:53:17 +0000 347)              previousType = node.getTypeDefinition();
 800cfa6e4 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-07-19 19:22:09 +0000 348)          } else { // non-static field or method
 35597c9ef pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-07-03 22:06:32 +0000 349)              if (dotSplitImage.length == 1 && astArguments != null) { // method
 1426b23ce pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-08-15 22:02:34 +0000 350)                  List<MethodType> methods = getLocalApplicableMethods(node, dotSplitImage[0],
@@ -396,7 +396,7 @@ b8e1738f5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/Cl
                                                                                                                                                           396)
 b8e1738f5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-15 00:48:15 +0000 397)          if (previousType != null) {
 b8e1738f5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-15 00:48:15 +0000 398)              node.setTypeDefinition(previousType);
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 399)          }
+18bca7459 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-11 16:09:12 +0000 399)          }
                                                                                                                                                           400)
 881218544 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Allan Caplan              2007-02-03 12:48:12 +0000 401)          return super.visit(node, data);
 881218544 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Allan Caplan              2007-02-03 12:48:12 +0000 402)      }
@@ -510,7 +510,7 @@ b8e1738f5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/Cl
 b8e1738f5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-15 00:48:15 +0000 510)          }
                                                                                                                                                           511)
 b8e1738f5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-15 00:48:15 +0000 512)          return null;
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 513)      }
+2be5b987b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-10 20:39:52 +0000 513)      }
                                                                                                                                                           514)
 4175460d3 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-15 13:42:22 +0000 515)      /**
 4175460d3 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-15 13:42:22 +0000 516)       * Search for a field by it's image stating from a scope and taking into account if it's visible from the
@@ -533,18 +533,18 @@ f1d315ff4 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/Cl
 c8763bef1 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-03 22:28:38 +0000 533)              for (Map.Entry<VariableNameDeclaration, List<NameOccurrence>> entry
 c8763bef1 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-03 22:28:38 +0000 534)                      : scope.getDeclarations(VariableNameDeclaration.class).entrySet()) {
 13025f875 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-03 22:28:38 +0000 535)                  if (entry.getKey().getImage().equals(image)) {
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 536)                      ASTType typeNode = entry.getKey().getDeclaratorId().getTypeNode();
+8cb053b7b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:42:22 +0000 536)                      ASTType typeNode = entry.getKey().getDeclaratorId().getTypeNode();
                                                                                                                                                           537)
 a46288547 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:18:59 +0000 538)                      if (typeNode == null) {
 1211e8836 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-19 11:25:08 +0000 539)                          // TODO : Type is inferred, ie, this is a lambda such as (var) -> var.equals(other) or a local var
 f1d315ff4 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-23 18:34:45 +0000 540)                          return null;
 f1d315ff4 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-23 18:34:45 +0000 541)                      }
                                                                                                                                                           542)
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 543)                      if (typeNode.jjtGetChild(0) instanceof ASTReferenceType) {
+8cb053b7b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:42:22 +0000 543)                      if (typeNode.jjtGetChild(0) instanceof ASTReferenceType) {
 bd187a3c6 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-15 08:45:01 +0000 544)                          return ((TypeNode) typeNode.jjtGetChild(0)).getTypeDefinition();
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 545)                      } else { // primitive type
+8cb053b7b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:42:22 +0000 545)                      } else { // primitive type
 3bd69b15f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2017-06-29 23:16:23 +0000 546)                          return JavaTypeDefinition.forClass(typeNode.getType());
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 547)                      }
+8cb053b7b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:42:22 +0000 547)                      }
 13025f875 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-03 22:28:38 +0000 548)                  }
 13025f875 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-03 22:28:38 +0000 549)              }
                                                                                                                                                           550)
@@ -563,7 +563,7 @@ b8e1738f5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/Cl
 4175460d3 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-15 13:42:22 +0000 563)                      if (foundTypeDef != null) { // if null, then it's not an inherited field
 b8e1738f5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-15 00:48:15 +0000 564)                          return foundTypeDef;
 b8e1738f5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-15 00:48:15 +0000 565)                      }
-d6213b79b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 21:54:37 +0000 566)                  } catch (ClassCastException ignored) {
+f3a358c41 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-03-09 08:58:04 +0000 566)                  } catch (ClassCastException ignored) {
 c8763bef1 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-03 22:28:38 +0000 567)                      // if there is an anonymous class, getClassDeclaration().getType() will throw
 c8763bef1 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-03 22:28:38 +0000 568)                      // TODO: maybe there is a better way to handle this, maybe this hides bugs
 c8763bef1 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-03 22:28:38 +0000 569)                  }
@@ -606,17 +606,17 @@ de9c2b0e3 pmd/src/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver
                                                                                                                                                           606)
 de9c2b0e3 pmd/src/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java                (Xavier Le Vourch          2008-06-22 18:07:30 +0000 607)      @Override
 f0acb0aea pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Allan Caplan              2007-08-21 12:35:52 +0000 608)      public Object visit(ASTVariableDeclaratorId node, Object data) {
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 609)          if (node == null || node.isTypeInferred()) {
+d22c99b28 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-23 12:27:55 +0000 609)          if (node == null || node.isTypeInferred()) {
 f0acb0aea pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Allan Caplan              2007-08-21 12:35:52 +0000 610)              return super.visit(node, data);
 f0acb0aea pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Allan Caplan              2007-08-21 12:35:52 +0000 611)          }
                                                                                                                                                           612)
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 613)          // Type common to all declarations in the same statement
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 614)          JavaTypeDefinition baseType = node.getTypeNode().getTypeDefinition();
+59901a468 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-01 23:51:52 +0000 613)          // Type common to all declarations in the same statement
+59901a468 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-01 23:51:52 +0000 614)          JavaTypeDefinition baseType = node.getTypeNode().getTypeDefinition();
                                                                                                                                                           615)
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 616)          if (baseType != null) {
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 617)              // add the dimensions specific to the declarator id
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 618)              node.setTypeDefinition(baseType.withDimensions(node.getArrayDepth()));
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 619)          }
+59901a468 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-01 23:51:52 +0000 616)          if (baseType != null) {
+59901a468 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-01 23:51:52 +0000 617)              // add the dimensions specific to the declarator id
+59901a468 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-01 23:51:52 +0000 618)              node.setTypeDefinition(baseType.withDimensions(node.getArrayDepth()));
+59901a468 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-01 23:51:52 +0000 619)          }
 f0acb0aea pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Allan Caplan              2007-08-21 12:35:52 +0000 620)          return super.visit(node, data);
 f0acb0aea pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Allan Caplan              2007-08-21 12:35:52 +0000 621)      }
                                                                                                                                                           622)
@@ -708,13 +708,13 @@ de9c2b0e3 pmd/src/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver
 40a46d11a pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-03-05 06:36:33 +0000 708)          super.visit(node, data);
 40a46d11a pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-03-05 06:36:33 +0000 709)          rollupTypeUnary(node);
                                                                                                                                                           710)
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 711)          JavaTypeDefinition elementTypeDef = node.getTypeDefinition();
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 712)          if (elementTypeDef != null) {
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 713)              // FIXME when ClassOrInterfaceType resolves type without dimensions, remove the test here
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 714)              if (!elementTypeDef.isArrayType()) {
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 715)                  node.setTypeDefinition(elementTypeDef.withDimensions(node.getArrayDepth()));
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 716)              }
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 717)          }
+d12268bb5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-01 23:51:52 +0000 711)          JavaTypeDefinition elementTypeDef = node.getTypeDefinition();
+d12268bb5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-01 23:51:52 +0000 712)          if (elementTypeDef != null) {
+d12268bb5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-01 23:51:52 +0000 713)              // FIXME when ClassOrInterfaceType resolves type without dimensions, remove the test here
+d12268bb5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-01 23:51:52 +0000 714)              if (!elementTypeDef.isArrayType()) {
+d12268bb5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-01 23:51:52 +0000 715)                  node.setTypeDefinition(elementTypeDef.withDimensions(node.getArrayDepth()));
+d12268bb5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-01 23:51:52 +0000 716)              }
+d12268bb5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-01 23:51:52 +0000 717)          }
 40a46d11a pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-03-05 06:36:33 +0000 718)          return data;
 40a46d11a pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-03-05 06:36:33 +0000 719)      }
                                                                                                                                                           720)
@@ -869,7 +869,7 @@ c2bb8e5f4 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/Cl
 c2bb8e5f4 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-07-20 22:31:54 +0000 869)              ((JavaNode) primaryNode.jjtGetChild(i)).jjtAccept(this, data);
 c2bb8e5f4 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-07-20 22:31:54 +0000 870)          }
                                                                                                                                                           871)
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 872)          JavaTypeDefinition primaryNodeType = null;
+3544c8f5e pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 00:06:20 +0000 872)          JavaTypeDefinition primaryNodeType = null;
 babe32a16 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-30 15:37:47 +0000 873)          AbstractJavaTypeNode previousChild = null;
 c2bb8e5f4 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-07-20 22:31:54 +0000 874)          AbstractJavaTypeNode nextChild;
 35597c9ef pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-07-03 22:06:32 +0000 875)          Class<?> accessingClass = getEnclosingTypeDeclarationClass(primaryNode);
@@ -891,7 +891,7 @@ babe32a16 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/Cl
 babe32a16 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-30 15:37:47 +0000 891)                                  = currentChild.getFirstParentOfType(ASTClassOrInterfaceDeclaration.class);
                                                                                                                                                           892)
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 893)                          if (typeDeclaration != null) {
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 894)                              currentChild.setTypeDefinition(typeDeclaration.getTypeDefinition());
+3544c8f5e pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 00:06:20 +0000 894)                              currentChild.setTypeDefinition(typeDeclaration.getTypeDefinition());
 d40e80742 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-31 13:59:48 +0000 895)                          }
 babe32a16 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-30 15:37:47 +0000 896)                      }
                                                                                                                                                           897)
@@ -905,7 +905,7 @@ babe32a16 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/Cl
 b8e1738f5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-15 00:48:15 +0000 905)                          currentChild.setTypeDefinition(
 b8e1738f5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-15 00:48:15 +0000 906)                                  getSuperClassTypeDefinition(currentChild, previousChild.getType()));
 0ec1e44b1 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-30 18:23:11 +0000 907)                      } else { // simple 'super' expression
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 908)                          currentChild.setTypeDefinition(getSuperClassTypeDefinition(currentChild, null));
+3544c8f5e pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 00:06:20 +0000 908)                          currentChild.setTypeDefinition(getSuperClassTypeDefinition(currentChild, null));
 0ec1e44b1 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-30 18:23:11 +0000 909)                      }
                                                                                                                                                           910)
 35597c9ef pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-07-03 22:06:32 +0000 911)                  } else if (currentChild.getFirstChildOfType(ASTArguments.class) != null) {
@@ -940,7 +940,7 @@ babe32a16 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/Cl
                                                                                                                                                           940)
                                                                                                                                                           941)
 c8763bef1 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-03 22:28:38 +0000 942)              if (currentChild.getType() != null) {
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 943)                  primaryNodeType = currentChild.getTypeDefinition();
+3544c8f5e pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 00:06:20 +0000 943)                  primaryNodeType = currentChild.getTypeDefinition();
 41ed666d4 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 16:11:20 +0000 944)              } else {
 41ed666d4 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 16:11:20 +0000 945)                  // avoid falsely passing tests
 41ed666d4 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 16:11:20 +0000 946)                  primaryNodeType = null;
@@ -950,7 +950,7 @@ c8763bef1 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/Cl
 babe32a16 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-30 15:37:47 +0000 950)              previousChild = currentChild;
 babe32a16 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-05-30 15:37:47 +0000 951)          }
                                                                                                                                                           952)
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 953)          primaryNode.setTypeDefinition(primaryNodeType);
+3544c8f5e pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 00:06:20 +0000 953)          primaryNode.setTypeDefinition(primaryNodeType);
                                                                                                                                                           954)
 40a46d11a pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-03-05 06:36:33 +0000 955)          return data;
 40a46d11a pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-03-05 06:36:33 +0000 956)      }
@@ -1010,13 +1010,13 @@ f1d315ff4 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/Cl
 4175460d3 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-15 13:42:22 +0000 1010)                     // is the class we are looking for or caller requested first class
 46daa878b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-19 22:18:21 +0000 1011)                     && (((TypeNode) node).getType() == clazz || clazz == null)) {
                                                                                                                                                           1012)
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1013)                 ASTExtendsList extendsList = node.getFirstChildOfType(ASTExtendsList.class);
+3544c8f5e pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 00:06:20 +0000 1013)                 ASTExtendsList extendsList = node.getFirstChildOfType(ASTExtendsList.class);
                                                                                                                                                           1014)
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1015)                 if (extendsList != null) {
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1016)                     return ((TypeNode) extendsList.jjtGetChild(0)).getTypeDefinition();
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1017)                 } else {
+3544c8f5e pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 00:06:20 +0000 1015)                 if (extendsList != null) {
+3544c8f5e pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 00:06:20 +0000 1016)                     return ((TypeNode) extendsList.jjtGetChild(0)).getTypeDefinition();
+3544c8f5e pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 00:06:20 +0000 1017)                 } else {
 3bd69b15f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2017-06-29 23:16:23 +0000 1018)                     return JavaTypeDefinition.forClass(Object.class);
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1019)                 }
+3544c8f5e pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 00:06:20 +0000 1019)                 }
 b8e1738f5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-15 00:48:15 +0000 1020)                 // anonymous class declaration
                                                                                                                                                           1021)
 4175460d3 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-15 13:42:22 +0000 1022)             } else if (clazz == null // callers requested any class scope
@@ -1024,11 +1024,11 @@ b8e1738f5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/Cl
 4175460d3 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-15 13:42:22 +0000 1024)                     && node.getFirstChildOfType(ASTArrayDimsAndInits.class) == null // arrays can't be anonymous
 4175460d3 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-15 13:42:22 +0000 1025)                     && !(previousNode instanceof ASTArguments)) { // we might come out of the constructor
 b8e1738f5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-15 00:48:15 +0000 1026)                 return node.getFirstChildOfType(ASTClassOrInterfaceType.class).getTypeDefinition();
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1027)             }
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1028)         }
+3544c8f5e pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 00:06:20 +0000 1027)             }
+3544c8f5e pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 00:06:20 +0000 1028)         }
                                                                                                                                                           1029)
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1030)         return null;
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1031)     }
+3544c8f5e pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 00:06:20 +0000 1030)         return null;
+3544c8f5e pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 00:06:20 +0000 1031)     }
                                                                                                                                                           1032)
 de9c2b0e3 pmd/src/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java                (Xavier Le Vourch          2008-06-22 18:07:30 +0000 1033)     @Override
 40a46d11a pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-03-05 06:36:33 +0000 1034)     public Object visit(ASTPrimaryPrefix node, Object data) {
@@ -1038,17 +1038,17 @@ de9c2b0e3 pmd/src/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver
 40a46d11a pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-03-05 06:36:33 +0000 1038)         return data;
 40a46d11a pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-03-05 06:36:33 +0000 1039)     }
                                                                                                                                                           1040)
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1041)     @Override
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1042)     public Object visit(ASTTypeArgument node, Object data) {
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1041)     @Override
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1042)     public Object visit(ASTTypeArgument node, Object data) {
 186d0edd9 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-08-24 20:10:17 +0000 1043)         if (node.jjtGetNumChildren() == 0) { // if type argument is '?'
 186d0edd9 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-08-24 20:10:17 +0000 1044)             node.setTypeDefinition(JavaTypeDefinition.forClass(UPPER_WILDCARD, Object.class));
 186d0edd9 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-08-24 20:10:17 +0000 1045)         } else {
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1046)             super.visit(node, data);
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1047)             rollupTypeUnary(node);
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1046)             super.visit(node, data);
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1047)             rollupTypeUnary(node);
 186d0edd9 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-08-24 20:10:17 +0000 1048)         }
                                                                                                                                                           1049)
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1050)         return data;
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1051)     }
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1050)         return data;
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1051)     }
                                                                                                                                                           1052)
 186d0edd9 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-08-24 20:10:17 +0000 1053)     @Override
 186d0edd9 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-08-24 20:10:17 +0000 1054)     public Object visit(ASTWildcardBounds node, Object data) {
@@ -1065,12 +1065,12 @@ de9c2b0e3 pmd/src/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver
 186d0edd9 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-08-24 20:10:17 +0000 1065)         return data;
 186d0edd9 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-08-24 20:10:17 +0000 1066)     }
                                                                                                                                                           1067)
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1068)     @Override
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1069)     public Object visit(ASTTypeParameters node, Object data) {
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1070)         super.visit(node, data);
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1068)     @Override
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1069)     public Object visit(ASTTypeParameters node, Object data) {
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1070)         super.visit(node, data);
                                                                                                                                                           1071)
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1072)         if (node.jjtGetParent() instanceof ASTClassOrInterfaceDeclaration) {
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1073)             TypeNode parent = (TypeNode) node.jjtGetParent();
+3544c8f5e pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 00:06:20 +0000 1072)         if (node.jjtGetParent() instanceof ASTClassOrInterfaceDeclaration) {
+3544c8f5e pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 00:06:20 +0000 1073)             TypeNode parent = (TypeNode) node.jjtGetParent();
                                                                                                                                                           1074)
 3bd69b15f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2017-06-29 23:16:23 +0000 1075)             final JavaTypeDefinition[] boundGenerics = new JavaTypeDefinition[node.jjtGetNumChildren()];
 80e27d049 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-06-26 10:21:22 +0000 1076)             int i = 0;
@@ -1079,26 +1079,26 @@ de9c2b0e3 pmd/src/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver
 80e27d049 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-06-26 10:21:22 +0000 1079)             }
                                                                                                                                                           1080)
 3bd69b15f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2017-06-29 23:16:23 +0000 1081)             parent.setTypeDefinition(JavaTypeDefinition.forClass(parent.getType(), boundGenerics));
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1082)         }
+3544c8f5e pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 00:06:20 +0000 1082)         }
                                                                                                                                                           1083)
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1084)         return data;
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1085)     }
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1084)         return data;
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1085)     }
                                                                                                                                                           1086)
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1087)     @Override
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1088)     public Object visit(ASTTypeParameter node, Object data) {
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1087)     @Override
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1088)     public Object visit(ASTTypeParameter node, Object data) {
 186d0edd9 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-08-24 20:10:17 +0000 1089)         if (!node.hasTypeBound()) { // type parameter doesn't have declared upper bounds
 186d0edd9 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-08-24 20:10:17 +0000 1090)             node.setTypeDefinition(JavaTypeDefinition.forClass(UPPER_BOUND, Object.class));
 186d0edd9 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-08-24 20:10:17 +0000 1091)         } else {
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1092)             super.visit(node, data);
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1093)             rollupTypeUnary(node);
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1092)             super.visit(node, data);
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1093)             rollupTypeUnary(node);
 186d0edd9 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-08-24 20:10:17 +0000 1094)         }
                                                                                                                                                           1095)
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1096)         return data;
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1097)     }
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1096)         return data;
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1097)     }
                                                                                                                                                           1098)
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1099)     @Override
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1100)     public Object visit(ASTTypeBound node, Object data) {
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1101)         super.visit(node, data);
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1099)     @Override
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1100)     public Object visit(ASTTypeBound node, Object data) {
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1101)         super.visit(node, data);
                                                                                                                                                           1102)
 80e27d049 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-06-26 10:21:22 +0000 1103)         List<ASTClassOrInterfaceType> typeNodes = node.getBoundTypeNodes();
                                                                                                                                                           1104)
@@ -1111,8 +1111,8 @@ b517838fb pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/Cl
                                                                                                                                                           1111)
 186d0edd9 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-08-24 20:10:17 +0000 1112)         node.setTypeDefinition(JavaTypeDefinition.forClass(UPPER_BOUND, bounds));
                                                                                                                                                           1113)
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1114)         return data;
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1115)     }
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1114)         return data;
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1115)     }
                                                                                                                                                           1116)
 de9c2b0e3 pmd/src/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java                (Xavier Le Vourch          2008-06-22 18:07:30 +0000 1117)     @Override
 40a46d11a pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-03-05 06:36:33 +0000 1118)     public Object visit(ASTNullLiteral node, Object data) {
@@ -1157,9 +1157,9 @@ de9c2b0e3 pmd/src/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver
                                                                                                                                                           1157)
 05927af57 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2017-10-27 01:31:29 +0000 1158)         final ASTArrayDimsAndInits dims = node.getFirstChildOfType(ASTArrayDimsAndInits.class);
 1d02c24b3 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2017-10-27 03:08:26 +0000 1159)         if (dims != null) {
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 1160)             final JavaTypeDefinition elementType = ((TypeNode) node.jjtGetChild(0)).getTypeDefinition();
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 1161)             if (elementType != null) {
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 1162)                 node.setTypeDefinition(elementType.withDimensions(dims.getArrayDepth()));
+d12268bb5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-01 23:51:52 +0000 1160)             final JavaTypeDefinition elementType = ((TypeNode) node.jjtGetChild(0)).getTypeDefinition();
+d12268bb5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-01 23:51:52 +0000 1161)             if (elementType != null) {
+d12268bb5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-01 23:51:52 +0000 1162)                 node.setTypeDefinition(elementType.withDimensions(dims.getArrayDepth()));
 05927af57 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2017-10-27 01:31:29 +0000 1163)             }
 05927af57 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2017-10-27 01:31:29 +0000 1164)         } else {
 40a46d11a pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-03-05 06:36:33 +0000 1165)             rollupTypeUnary(node);
@@ -1175,28 +1175,28 @@ de9c2b0e3 pmd/src/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver
 7b7f85463 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-03-06 02:09:35 +0000 1175)     }
                                                                                                                                                           1176)
                                                                                                                                                           1177)
-d6213b79b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 21:54:37 +0000 1178)     @Override
-d6213b79b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 21:54:37 +0000 1179)     public Object visit(ASTFormalParameter node, Object data) {
-d6213b79b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 21:54:37 +0000 1180)         super.visit(node, data);
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 1181)         JavaTypeDefinition varType = node.getVariableDeclaratorId().getTypeDefinition();
+5ddb5a2a2 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-02-13 23:25:00 +0000 1178)     @Override
+5ddb5a2a2 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-02-13 23:25:00 +0000 1179)     public Object visit(ASTFormalParameter node, Object data) {
+5ddb5a2a2 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-02-13 23:25:00 +0000 1180)         super.visit(node, data);
+c589b026f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 22:45:09 +0000 1181)         JavaTypeDefinition varType = node.getVariableDeclaratorId().getTypeDefinition();
                                                                                                                                                           1182)
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 1183)         if (varType != null) {
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 1184)             if (node.isVarargs()) {
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 1185)                 // The type of the formal parameter is defined in terms of the type
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 1186)                 // of the declarator ID
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 1187)                 node.getVariableDeclaratorId().setTypeDefinition(varType.withDimensions(1));
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 1188)             }
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 1189)         }
-d6213b79b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 21:54:37 +0000 1190)         return data;
-d6213b79b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 21:54:37 +0000 1191)     }
+c589b026f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 22:45:09 +0000 1183)         if (varType != null) {
+c589b026f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 22:45:09 +0000 1184)             if (node.isVarargs()) {
+c589b026f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 22:45:09 +0000 1185)                 // The type of the formal parameter is defined in terms of the type
+c589b026f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 22:45:09 +0000 1186)                 // of the declarator ID
+c589b026f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 22:45:09 +0000 1187)                 node.getVariableDeclaratorId().setTypeDefinition(varType.withDimensions(1));
+c589b026f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 22:45:09 +0000 1188)             }
+c589b026f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 22:45:09 +0000 1189)         }
+5ddb5a2a2 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-02-13 23:25:00 +0000 1190)         return data;
+5ddb5a2a2 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-02-13 23:25:00 +0000 1191)     }
                                                                                                                                                           1192)
                                                                                                                                                           1193)
-d6213b79b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 21:54:37 +0000 1194)     @Override
-d6213b79b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 21:54:37 +0000 1195)     public Object visit(ASTAnnotation node, Object data) {
-d6213b79b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 21:54:37 +0000 1196)         super.visit(node, data);
-d6213b79b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 21:54:37 +0000 1197)         rollupTypeUnary(node);
-d6213b79b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 21:54:37 +0000 1198)         return data;
-d6213b79b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 21:54:37 +0000 1199)     }
+9b93311c5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-02-13 23:14:20 +0000 1194)     @Override
+9b93311c5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-02-13 23:14:20 +0000 1195)     public Object visit(ASTAnnotation node, Object data) {
+9b93311c5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-02-13 23:14:20 +0000 1196)         super.visit(node, data);
+9b93311c5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-02-13 23:14:20 +0000 1197)         rollupTypeUnary(node);
+9b93311c5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-02-13 23:14:20 +0000 1198)         return data;
+9b93311c5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-02-13 23:14:20 +0000 1199)     }
                                                                                                                                                           1200)
 d7bdb79cd pmd/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java      (Andreas Dangel            2013-03-17 08:56:02 +0000 1201)     @Override
 d7bdb79cd pmd/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java      (Andreas Dangel            2013-03-17 08:56:02 +0000 1202)     public Object visit(ASTNormalAnnotation node, Object data) {
@@ -1221,10 +1221,10 @@ d7bdb79cd pmd/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTy
                                                                                                                                                           1221)
 40a46d11a pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-03-05 06:36:33 +0000 1222)     // Roll up the type based on type of the first child node.
 40a46d11a pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-03-05 06:36:33 +0000 1223)     private void rollupTypeUnary(TypeNode typeNode) {
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 1224)         if (typeNode.jjtGetNumChildren() >= 1) {
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 1225)             Node child = typeNode.jjtGetChild(0);
+d12268bb5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-01 23:51:52 +0000 1224)         if (typeNode.jjtGetNumChildren() >= 1) {
+d12268bb5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-01 23:51:52 +0000 1225)             Node child = typeNode.jjtGetChild(0);
 40a46d11a pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-03-05 06:36:33 +0000 1226)             if (child instanceof TypeNode) {
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1227)                 typeNode.setTypeDefinition(((TypeNode) child).getTypeDefinition());
+ba2041a9d pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-12 19:58:24 +0000 1227)                 typeNode.setTypeDefinition(((TypeNode) child).getTypeDefinition());
 40a46d11a pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-03-05 06:36:33 +0000 1228)             }
 40a46d11a pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-03-05 06:36:33 +0000 1229)         }
 40a46d11a pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-03-05 06:36:33 +0000 1230)     }
@@ -1232,7 +1232,7 @@ d7bdb79cd pmd/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTy
 2680c33d8 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2016-12-02 10:32:06 +0000 1232)     // Roll up the type based on type of the first child node using Unary
 2680c33d8 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2016-12-02 10:32:06 +0000 1233)     // Numeric Promotion per JLS 5.6.1
 40a46d11a pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-03-05 06:36:33 +0000 1234)     private void rollupTypeUnaryNumericPromotion(TypeNode typeNode) {
-b78c7f2aa pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-11-29 21:11:44 +0000 1235)         Node node = typeNode;
+fd2dcddc4 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-11-25 21:06:18 +0000 1235)         Node node = typeNode;
 113e719ad pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-04-04 03:51:12 +0000 1236)         if (node.jjtGetNumChildren() >= 1) {
 113e719ad pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-04-04 03:51:12 +0000 1237)             Node child = node.jjtGetChild(0);
 40a46d11a pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-03-05 06:36:33 +0000 1238)             if (child instanceof TypeNode) {
@@ -1252,7 +1252,7 @@ b78c7f2aa pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/Cl
 2680c33d8 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2016-12-02 10:32:06 +0000 1252)     // Roll up the type based on type of the first and second child nodes using
 2680c33d8 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2016-12-02 10:32:06 +0000 1253)     // Binary Numeric Promotion per JLS 5.6.2
 40a46d11a pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-03-05 06:36:33 +0000 1254)     private void rollupTypeBinaryNumericPromotion(TypeNode typeNode) {
-b78c7f2aa pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-11-29 21:11:44 +0000 1255)         Node node = typeNode;
+fd2dcddc4 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-11-25 21:06:18 +0000 1255)         Node node = typeNode;
 113e719ad pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-04-04 03:51:12 +0000 1256)         if (node.jjtGetNumChildren() >= 2) {
 113e719ad pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-04-04 03:51:12 +0000 1257)             Node child1 = node.jjtGetChild(0);
 113e719ad pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-04-04 03:51:12 +0000 1258)             Node child2 = node.jjtGetChild(1);
@@ -1314,32 +1314,32 @@ e0a5913f8 pmd/src/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver
 6215d97b9 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Allan Caplan              2006-10-26 02:35:38 +0000 1314)                 } catch (ClassNotFoundException e) {
 881218544 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Allan Caplan              2007-02-03 12:48:12 +0000 1315)                     myType = processOnDemand(qualifiedName);
 b172c19de pmd/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java      (rsalvador                 2012-11-27 21:17:15 +0000 1316)                 } catch (LinkageError e) {
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1317)                     // we found the class, but there is a problem with it (see https://github.com/pmd/pmd/issues/1131)
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1318)                     if (LOG.isLoggable(Level.FINE)) {
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1319)                         LOG.log(Level.FINE, "Tried to load class " + qualifiedName + " from on demand import, "
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1320)                                 + "with an incomplete classpath.", e);
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1321)                     }
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1322)                     return;
+aa2f8b70f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-22 04:34:37 +0000 1317)                     // we found the class, but there is a problem with it (see https://github.com/pmd/pmd/issues/1131)
+aa2f8b70f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-22 04:34:37 +0000 1318)                     if (LOG.isLoggable(Level.FINE)) {
+aa2f8b70f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-22 04:34:37 +0000 1319)                         LOG.log(Level.FINE, "Tried to load class " + qualifiedName + " from on demand import, "
+aa2f8b70f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-22 04:34:37 +0000 1320)                                 + "with an incomplete classpath.", e);
+aa2f8b70f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-22 04:34:37 +0000 1321)                     }
+aa2f8b70f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-22 04:34:37 +0000 1322)                     return;
 a11337cab pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-03-06 02:35:36 +0000 1323)                 }
 6215d97b9 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Allan Caplan              2006-10-26 02:35:38 +0000 1324)             }
 6215d97b9 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Allan Caplan              2006-10-26 02:35:38 +0000 1325)         }
-88477e3f5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-11-20 10:23:25 +0000 1326)         if (myType == null && qualifiedName != null && qualifiedName.contains(".")) {
-88477e3f5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-11-20 10:23:25 +0000 1327)             // try if the last part defines a inner class
+b4c2a5178 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-11-20 10:23:01 +0000 1326)         if (myType == null && qualifiedName != null && qualifiedName.contains(".")) {
+b4c2a5178 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-11-20 10:23:01 +0000 1327)             // try if the last part defines a inner class
 0ebcac070 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2016-12-02 09:21:27 +0000 1328)             String qualifiedNameInner = qualifiedName.substring(0, qualifiedName.lastIndexOf('.')) + "$"
 0ebcac070 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2016-12-02 09:21:27 +0000 1329)                     + qualifiedName.substring(qualifiedName.lastIndexOf('.') + 1);
-88477e3f5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-11-20 10:23:25 +0000 1330)             try {
-88477e3f5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-11-20 10:23:25 +0000 1331)                 myType = pmdClassLoader.loadClass(qualifiedNameInner);
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1332)             } catch (ClassNotFoundException ignored) {
+b4c2a5178 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-11-20 10:23:01 +0000 1330)             try {
+b4c2a5178 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-11-20 10:23:01 +0000 1331)                 myType = pmdClassLoader.loadClass(qualifiedNameInner);
+6fa5a45e6 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-26 21:05:37 +0000 1332)             } catch (ClassNotFoundException ignored) {
 f3a358c41 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-03-09 08:58:04 +0000 1333)                 // ignored, we'll try again with a different package name/fqcn
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1334)             } catch (LinkageError e) {
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1335)                 // we found the class, but there is a problem with it (see https://github.com/pmd/pmd/issues/1131)
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1336)                 if (LOG.isLoggable(Level.FINE)) {
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1337)                     LOG.log(Level.FINE, "Tried to load class " + qualifiedNameInner + " from on demand import, "
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1338)                             + "with an incomplete classpath.", e);
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1339)                 }
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1340)                 return;
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1341)             }
-88477e3f5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-11-20 10:23:25 +0000 1342)         }
+aa2f8b70f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-22 04:34:37 +0000 1334)             } catch (LinkageError e) {
+aa2f8b70f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-22 04:34:37 +0000 1335)                 // we found the class, but there is a problem with it (see https://github.com/pmd/pmd/issues/1131)
+aa2f8b70f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-22 04:34:37 +0000 1336)                 if (LOG.isLoggable(Level.FINE)) {
+aa2f8b70f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-22 04:34:37 +0000 1337)                     LOG.log(Level.FINE, "Tried to load class " + qualifiedNameInner + " from on demand import, "
+aa2f8b70f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-22 04:34:37 +0000 1338)                             + "with an incomplete classpath.", e);
+aa2f8b70f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-22 04:34:37 +0000 1339)                 }
+aa2f8b70f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-22 04:34:37 +0000 1340)                 return;
+aa2f8b70f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-22 04:34:37 +0000 1341)             }
+b4c2a5178 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-11-20 10:23:01 +0000 1342)         }
 f0d8759b7 pmd/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java      (Andreas Dangel            2013-03-30 14:04:47 +0000 1343)         if (myType == null && qualifiedName != null && !qualifiedName.contains(".")) {
 f0d8759b7 pmd/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java      (Andreas Dangel            2013-03-30 14:04:47 +0000 1344)             // try again with java.lang....
 f0d8759b7 pmd/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java      (Andreas Dangel            2013-03-30 14:04:47 +0000 1345)             try {
@@ -1349,43 +1349,43 @@ f3a358c41 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/Cl
 f0d8759b7 pmd/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java      (Andreas Dangel            2013-03-30 14:04:47 +0000 1349)             }
 f0d8759b7 pmd/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java      (Andreas Dangel            2013-03-30 14:04:47 +0000 1350)         }
                                                                                                                                                           1351)
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1352)         // try generics
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1353)         // TODO: generic declarations can shadow type declarations ... :(
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1354)         if (myType == null) {
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1355)             ASTTypeParameter parameter = getTypeParameterDeclaration(node, className);
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1356)             if (parameter != null) {
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1357)                 node.setTypeDefinition(parameter.getTypeDefinition());
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1358)             }
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1359)         } else {
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 1360)             JavaTypeDefinition def = JavaTypeDefinition.forClass(myType);
-7d46c453c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-04-28 18:53:46 +0000 1361)             node.setTypeDefinition(def.withDimensions(arrayDimens));
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1362)         }
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1352)         // try generics
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1353)         // TODO: generic declarations can shadow type declarations ... :(
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1354)         if (myType == null) {
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1355)             ASTTypeParameter parameter = getTypeParameterDeclaration(node, className);
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1356)             if (parameter != null) {
+ba2041a9d pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-12 19:58:24 +0000 1357)                 node.setTypeDefinition(parameter.getTypeDefinition());
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1358)             }
+692fc3aca pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-12 19:51:56 +0000 1359)         } else {
+d12268bb5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-01 23:51:52 +0000 1360)             JavaTypeDefinition def = JavaTypeDefinition.forClass(myType);
+d12268bb5 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-01 23:51:52 +0000 1361)             node.setTypeDefinition(def.withDimensions(arrayDimens));
+692fc3aca pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-12 19:51:56 +0000 1362)         }
 acc05d4c9 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2017-10-06 16:05:27 +0000 1363)     }
                                                                                                                                                           1364)
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1365)     private ASTTypeParameter getTypeParameterDeclaration(Node startNode, String image) {
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1366)         for (Node parent = startNode.jjtGetParent(); parent != null; parent = parent.jjtGetParent()) {
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1367)             ASTTypeParameters typeParameters = null;
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1365)     private ASTTypeParameter getTypeParameterDeclaration(Node startNode, String image) {
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1366)         for (Node parent = startNode.jjtGetParent(); parent != null; parent = parent.jjtGetParent()) {
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1367)             ASTTypeParameters typeParameters = null;
                                                                                                                                                           1368)
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1369)             if (parent instanceof ASTTypeParameters) { // if type parameter defined in the same < >
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1370)                 typeParameters = (ASTTypeParameters) parent;
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1371)             } else if (parent instanceof ASTConstructorDeclaration
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1372)                     || parent instanceof ASTMethodDeclaration
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1373)                     || parent instanceof ASTClassOrInterfaceDeclaration) {
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1374)                 typeParameters = parent.getFirstChildOfType(ASTTypeParameters.class);
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1375)             }
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1369)             if (parent instanceof ASTTypeParameters) { // if type parameter defined in the same < >
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1370)                 typeParameters = (ASTTypeParameters) parent;
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1371)             } else if (parent instanceof ASTConstructorDeclaration
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1372)                     || parent instanceof ASTMethodDeclaration
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1373)                     || parent instanceof ASTClassOrInterfaceDeclaration) {
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1374)                 typeParameters = parent.getFirstChildOfType(ASTTypeParameters.class);
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1375)             }
                                                                                                                                                           1376)
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1377)             if (typeParameters != null) {
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1378)                 for (int index = 0; index < typeParameters.jjtGetNumChildren(); ++index) {
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1379)                     String imageToCompareTo = typeParameters.jjtGetChild(index).getImage();
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1380)                     if (imageToCompareTo != null && imageToCompareTo.equals(image)) {
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1381)                         return (ASTTypeParameter) typeParameters.jjtGetChild(index);
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1382)                     }
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1383)                 }
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1384)             }
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1385)         }
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1377)             if (typeParameters != null) {
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1378)                 for (int index = 0; index < typeParameters.jjtGetNumChildren(); ++index) {
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1379)                     String imageToCompareTo = typeParameters.jjtGetChild(index).getImage();
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1380)                     if (imageToCompareTo != null && imageToCompareTo.equals(image)) {
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1381)                         return (ASTTypeParameter) typeParameters.jjtGetChild(index);
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1382)                     }
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1383)                 }
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1384)             }
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1385)         }
                                                                                                                                                           1386)
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1387)         return null;
-68c8fabdf pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-14 22:55:55 +0000 1388)     }
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1387)         return null;
+d17fb883b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Bendegúz Nagy             2017-06-08 16:54:39 +0000 1388)     }
                                                                                                                                                           1389)
 411540708 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Wouter Zelle              2007-10-15 14:20:26 +0000 1390)     /**
 0ebcac070 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2016-12-02 09:21:27 +0000 1391)      * Check whether the supplied class name exists.
@@ -1394,12 +1394,12 @@ acc05d4c9 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/Cl
 411540708 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Wouter Zelle              2007-10-15 14:20:26 +0000 1394)         try {
 411540708 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Wouter Zelle              2007-10-15 14:20:26 +0000 1395)             pmdClassLoader.loadClass(fullyQualifiedClassName);
 411540708 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Wouter Zelle              2007-10-15 14:20:26 +0000 1396)             return true; // Class found
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1397)         } catch (ClassNotFoundException e) {
+aa2f8b70f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-22 04:34:37 +0000 1397)         } catch (ClassNotFoundException e) {
 411540708 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Wouter Zelle              2007-10-15 14:20:26 +0000 1398)             return false;
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1399)         } catch (LinkageError e2) {
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1400)             // Class exists, but may be invalid (see https://github.com/pmd/pmd/issues/1131)
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1401)             return true;
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1402)         }
+aa2f8b70f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-22 04:34:37 +0000 1399)         } catch (LinkageError e2) {
+aa2f8b70f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-22 04:34:37 +0000 1400)             // Class exists, but may be invalid (see https://github.com/pmd/pmd/issues/1131)
+aa2f8b70f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-22 04:34:37 +0000 1401)             return true;
+aa2f8b70f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-22 04:34:37 +0000 1402)         }
 411540708 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Wouter Zelle              2007-10-15 14:20:26 +0000 1403)     }
                                                                                                                                                           1404)
 9522ab3cd pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-01-22 18:30:20 +0000 1405)     public Class<?> loadClass(String fullyQualifiedClassName) {
@@ -1407,36 +1407,36 @@ acc05d4c9 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/Cl
 9522ab3cd pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-01-22 18:30:20 +0000 1407)             return pmdClassLoader.loadClass(fullyQualifiedClassName);
 9522ab3cd pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-01-22 18:30:20 +0000 1408)         } catch (ClassNotFoundException e) {
 9522ab3cd pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-01-22 18:30:20 +0000 1409)             return null;
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1410)         } catch (LinkageError e2) {
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1411)             if (LOG.isLoggable(Level.FINE)) {
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1412)                 LOG.log(Level.FINE, "Tried to load class " + fullyQualifiedClassName + " from on demand import, "
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1413)                         + "with an incomplete classpath.", e2);
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1414)             }
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1415)             return null;
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1416)         }
+aa2f8b70f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-22 04:34:37 +0000 1410)         } catch (LinkageError e2) {
+aa2f8b70f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-22 04:34:37 +0000 1411)             if (LOG.isLoggable(Level.FINE)) {
+aa2f8b70f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-22 04:34:37 +0000 1412)                 LOG.log(Level.FINE, "Tried to load class " + fullyQualifiedClassName + " from on demand import, "
+aa2f8b70f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-22 04:34:37 +0000 1413)                         + "with an incomplete classpath.", e2);
+aa2f8b70f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-22 04:34:37 +0000 1414)             }
+aa2f8b70f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-22 04:34:37 +0000 1415)             return null;
+aa2f8b70f pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-22 04:34:37 +0000 1416)         }
 9522ab3cd pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2015-01-22 18:30:20 +0000 1417)     }
                                                                                                                                                           1418)
 40a46d11a pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Ryan Gustafson            2008-03-05 06:36:33 +0000 1419)     private Class<?> processOnDemand(String qualifiedName) {
 881218544 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Allan Caplan              2007-02-03 12:48:12 +0000 1420)         for (String entry : importedOnDemand) {
-d6213b79b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 21:54:37 +0000 1421)             String fullClassName = entry + "." + qualifiedName;
+7aaa9966c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-03-09 08:57:15 +0000 1421)             String fullClassName = entry + "." + qualifiedName;
 881218544 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Allan Caplan              2007-02-03 12:48:12 +0000 1422)             try {
-d6213b79b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 21:54:37 +0000 1423)                 return pmdClassLoader.loadClass(fullClassName);
-d6213b79b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 21:54:37 +0000 1424)             } catch (ClassNotFoundException ignored) {
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1425)                 // ignored
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1426)             } catch (LinkageError e) {
-d6213b79b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 21:54:37 +0000 1427)                 if (LOG.isLoggable(Level.FINE)) {
-d6213b79b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 21:54:37 +0000 1428)                     LOG.log(Level.FINE, "Tried to load class " + fullClassName + " from on demand import, "
-3c6a29240 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-05-28 19:28:12 +0000 1429)                             + "with an incomplete classpath.", e);
-d6213b79b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 21:54:37 +0000 1430)                 }
-d6213b79b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-03-24 21:54:37 +0000 1431)             }
+7aaa9966c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-03-09 08:57:15 +0000 1423)                 return pmdClassLoader.loadClass(fullClassName);
+7aaa9966c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-03-09 08:57:15 +0000 1424)             } catch (ClassNotFoundException ignored) {
+625431f8b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-20 23:33:26 +0000 1425)                 // ignored
+625431f8b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-20 23:33:26 +0000 1426)             } catch (LinkageError e) {
+7aaa9966c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-03-09 08:57:15 +0000 1427)                 if (LOG.isLoggable(Level.FINE)) {
+7aaa9966c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-03-09 08:57:15 +0000 1428)                     LOG.log(Level.FINE, "Tried to load class " + fullClassName + " from on demand import, "
+625431f8b pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Juan Martín Sotuyo Dodero 2018-05-20 23:33:26 +0000 1429)                             + "with an incomplete classpath.", e);
+7aaa9966c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-03-09 08:57:15 +0000 1430)                 }
+7aaa9966c pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-03-09 08:57:15 +0000 1431)             }
 881218544 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Allan Caplan              2007-02-03 12:48:12 +0000 1432)         }
 881218544 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Allan Caplan              2007-02-03 12:48:12 +0000 1433)         return null;
 881218544 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Allan Caplan              2007-02-03 12:48:12 +0000 1434)     }
                                                                                                                                                           1435)
 3bbc6575e pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Allan Caplan              2007-08-28 21:01:03 +0000 1436)     private String getClassName(ASTCompilationUnit node) {
-f4441ce93 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-03-11 09:15:28 +0000 1437)         ASTAnyTypeDeclaration classDecl = node.getFirstDescendantOfType(ASTAnyTypeDeclaration.class);
+8cb757337 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-02-13 11:30:38 +0000 1437)         ASTAnyTypeDeclaration classDecl = node.getFirstDescendantOfType(ASTAnyTypeDeclaration.class);
 8674cb4b1 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Tom Copeland              2007-11-19 03:06:34 +0000 1438)         if (classDecl == null) {
-f4441ce93 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Andreas Dangel            2018-03-11 09:15:28 +0000 1439)             // package-info.java?
+8cb757337 pmd-java/src/main/java/net/sourceforge/pmd/lang/java/typeresolution/ClassTypeResolver.java (Clément Fournier          2018-02-13 11:30:38 +0000 1439)             // package-info.java?
 fbadbcbe5 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Tom Copeland              2007-11-18 21:47:48 +0000 1440)             return null;
 6215d97b9 pmd/src/net/sourceforge/pmd/typeresolution/ClassTypeResolver.java                          (Allan Caplan              2006-10-26 02:35:38 +0000 1441)         }
                                                                                                                                                           1442)

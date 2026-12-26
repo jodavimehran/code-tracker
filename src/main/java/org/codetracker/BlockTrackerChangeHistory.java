@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.tuple.Pair;
@@ -705,12 +706,17 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
      * In that case, the merged branch brought in the block, although the merge combined the changes of both parents in its method.
      */
     public boolean checkUnchangedOnlyInNonFirstParent(UMLModel firstParentModel, Version firstParentVersion, UMLModel parentModel, Version parentVersion, UMLModel rightModel, Method rightMethod, Block rightBlock) {
+        return checkUnchangedOnlyInNonFirstParent(() -> MergeParentMapper.map(firstParentModel, firstParentVersion, rightModel, rightMethod),
+                MergeParentMapper.map(parentModel, parentVersion, rightModel, rightMethod), parentVersion, rightBlock);
+    }
+
+    /** The same check with the mappers of the method in the first and in the non-first parent to the method in the merge. */
+    boolean checkUnchangedOnlyInNonFirstParent(Supplier<UMLOperationBodyMapper> firstParentMapper, UMLOperationBodyMapper parentMapper, Version parentVersion, Block rightBlock) {
         Predicate<Block> equalBlock = rightBlock::equalIdentifierIgnoringVersion;
-        Version currentVersion = rightMethod.getVersion();
-        UMLOperationBodyMapper bodyMapper = MergeParentMapper.map(parentModel, parentVersion, rightModel, rightMethod);
-        return isUnchanged(bodyMapper, currentVersion, equalBlock) &&
-                !isUnchanged(MergeParentMapper.map(firstParentModel, firstParentVersion, rightModel, rightMethod), currentVersion, equalBlock) &&
-                checkBodyOfMatchedOperations(currentVersion, parentVersion, equalBlock, bodyMapper);
+        Version currentVersion = rightBlock.getVersion();
+        return isUnchanged(parentMapper, currentVersion, equalBlock) &&
+                !isUnchanged(firstParentMapper.get(), currentVersion, equalBlock) &&
+                checkBodyOfMatchedOperations(currentVersion, parentVersion, equalBlock, parentMapper);
     }
 
     private static boolean isUnchanged(UMLOperationBodyMapper umlOperationBodyMapper, Version currentVersion, Predicate<Block> equalOperator) {

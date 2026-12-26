@@ -2,6 +2,7 @@ package org.codetracker;
 
 import java.util.List;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 import org.apache.commons.lang3.tuple.Pair;
 import org.codetracker.api.History;
@@ -315,12 +316,17 @@ public class AnnotationTrackerChangeHistory extends AbstractChangeHistory<Annota
      * given non-first parent, if an annotation of the method is unchanged in that parent, but not in the first one.
      */
     public boolean checkUnchangedOnlyInNonFirstParent(UMLModel firstParentModel, Version firstParentVersion, UMLModel parentModel, Version parentVersion, UMLModel rightModel, Method rightMethod, Annotation rightAnnotation) {
+        return checkUnchangedOnlyInNonFirstParent(() -> MergeParentMapper.map(firstParentModel, firstParentVersion, rightModel, rightMethod),
+                MergeParentMapper.map(parentModel, parentVersion, rightModel, rightMethod), parentVersion, rightAnnotation);
+    }
+
+    /** The same check with the mappers of the method in the first and in the non-first parent to the method in the merge. */
+    boolean checkUnchangedOnlyInNonFirstParent(Supplier<UMLOperationBodyMapper> firstParentMapper, UMLOperationBodyMapper parentMapper, Version parentVersion, Annotation rightAnnotation) {
         Predicate<Annotation> equalAnnotation = rightAnnotation::equalIdentifierIgnoringVersion;
-        Version currentVersion = rightMethod.getVersion();
-        UMLOperationBodyMapper bodyMapper = MergeParentMapper.map(parentModel, parentVersion, rightModel, rightMethod);
-        return isUnchanged(bodyMapper, currentVersion, equalAnnotation) &&
-                !isUnchanged(MergeParentMapper.map(firstParentModel, firstParentVersion, rightModel, rightMethod), currentVersion, equalAnnotation) &&
-                isMatched(bodyMapper, currentVersion, parentVersion, equalAnnotation);
+        Version currentVersion = rightAnnotation.getVersion();
+        return isUnchanged(parentMapper, currentVersion, equalAnnotation) &&
+                !isUnchanged(firstParentMapper.get(), currentVersion, equalAnnotation) &&
+                isMatched(parentMapper, currentVersion, parentVersion, equalAnnotation);
     }
 
     private static boolean isUnchanged(UMLOperationBodyMapper umlOperationBodyMapper, Version currentVersion, Predicate<Annotation> equalOperator) {
