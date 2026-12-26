@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -15,9 +16,12 @@ import org.codetracker.change.Change;
 import org.codetracker.change.ChangeFactory;
 import org.codetracker.element.Method;
 import org.codetracker.element.Variable;
+import org.codetracker.util.Util;
 import org.refactoringminer.api.Refactoring;
+import org.refactoringminer.api.RefactoringMinerTimedOutException;
 
 import gr.uom.java.xmi.UMLAnonymousClass;
+import gr.uom.java.xmi.UMLModel;
 import gr.uom.java.xmi.UMLOperation;
 import gr.uom.java.xmi.VariableDeclarationContainer;
 import gr.uom.java.xmi.decomposition.AbstractCodeFragment;
@@ -285,6 +289,48 @@ public class VariableTrackerChangeHistory extends AbstractChangeHistory<Variable
             return true;
         //Check if is added
         return isAdded(umlOperationBodyMapper, currentVersion, parentVersion, equalOperator);
+    }
+
+    /**
+     * Checks a merge commit that changes the method compared to all of its parents. Returns true and continues in the
+     * given non-first parent, if a variable of the method is unchanged in that parent, but not in the first one.
+     */
+    public boolean checkUnchangedOnlyInNonFirstParent(UMLModel firstParentModel, Version firstParentVersion, UMLModel parentModel, Version parentVersion, UMLModel rightModel, Method rightMethod, Variable rightVariable) {
+        Predicate<Variable> equalVariable = rightVariable::equalIdentifierIgnoringVersion;
+        Version currentVersion = rightMethod.getVersion();
+        UMLOperationBodyMapper bodyMapper = MergeParentMapper.map(parentModel, parentVersion, rightModel, rightMethod);
+        return isUnchanged(bodyMapper, currentVersion, equalVariable) &&
+                !isUnchanged(MergeParentMapper.map(firstParentModel, firstParentVersion, rightModel, rightMethod), currentVersion, equalVariable) &&
+                isMatched(bodyMapper, currentVersion, parentVersion, equalVariable);
+    }
+
+    private static boolean isUnchanged(UMLOperationBodyMapper umlOperationBodyMapper, Version currentVersion, Predicate<Variable> equalOperator) {
+        if (umlOperationBodyMapper == null)
+            return false;
+        try {
+            //the matched variables are available only after the refactorings
+            umlOperationBodyMapper.getRefactorings();
+        } catch (RefactoringMinerTimedOutException e) {
+            throw new IllegalStateException("Matching the variables of " + umlOperationBodyMapper.getContainer2().getName() + " in " + currentVersion.getId() + " timed out", e);
+        }
+        for (Pair<VariableDeclaration, VariableDeclaration> mapping : umlOperationBodyMapper.getMatchedVariables()) {
+            Variable variableAfter = Variable.of(mapping.getRight(), umlOperationBodyMapper.getContainer2(), currentVersion);
+            if (equalOperator.test(variableAfter) && isSameDeclaration(mapping.getLeft(), mapping.getRight()))
+                return true;
+        }
+        return false;
+    }
+
+    /** Compares the properties whose changes are part of the history of a variable, i.e., not its value. */
+    private static boolean isSameDeclaration(VariableDeclaration before, VariableDeclaration after) {
+        return before.isFinal() == after.isFinal() &&
+                before.getVariableName().equals(after.getVariableName()) &&
+                Objects.equals(qualifiedType(before), qualifiedType(after)) &&
+                Util.annotationsToString(before.getAnnotations()).equals(Util.annotationsToString(after.getAnnotations()));
+    }
+
+    private static String qualifiedType(VariableDeclaration variable) {
+        return variable.getType() != null ? variable.getType().toQualifiedString() : null;
     }
 
     public boolean isVariableRefactored(Collection<Refactoring> refactorings, Version currentVersion, Version parentVersion, Predicate<Variable> equalOperator) {

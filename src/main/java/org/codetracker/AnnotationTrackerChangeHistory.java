@@ -22,6 +22,7 @@ import gr.uom.java.xmi.LocationInfo.CodeElementType;
 import gr.uom.java.xmi.UMLAnnotation;
 import gr.uom.java.xmi.UMLAttribute;
 import gr.uom.java.xmi.UMLEnumConstant;
+import gr.uom.java.xmi.UMLModel;
 import gr.uom.java.xmi.VariableDeclarationContainer;
 import gr.uom.java.xmi.decomposition.UMLOperationBodyMapper;
 import gr.uom.java.xmi.diff.AddAttributeAnnotationRefactoring;
@@ -307,6 +308,30 @@ public class AnnotationTrackerChangeHistory extends AbstractChangeHistory<Annota
     	annotationChangeHistory.handleAdd(annotationBefore, rightAnnotation, "added with attribute");
         elements.addFirst(annotationBefore);
         annotationChangeHistory.connectRelatedNodes();
+    }
+
+    /**
+     * Checks a merge commit that changes the method compared to all of its parents. Returns true and continues in the
+     * given non-first parent, if an annotation of the method is unchanged in that parent, but not in the first one.
+     */
+    public boolean checkUnchangedOnlyInNonFirstParent(UMLModel firstParentModel, Version firstParentVersion, UMLModel parentModel, Version parentVersion, UMLModel rightModel, Method rightMethod, Annotation rightAnnotation) {
+        Predicate<Annotation> equalAnnotation = rightAnnotation::equalIdentifierIgnoringVersion;
+        Version currentVersion = rightMethod.getVersion();
+        UMLOperationBodyMapper bodyMapper = MergeParentMapper.map(parentModel, parentVersion, rightModel, rightMethod);
+        return isUnchanged(bodyMapper, currentVersion, equalAnnotation) &&
+                !isUnchanged(MergeParentMapper.map(firstParentModel, firstParentVersion, rightModel, rightMethod), currentVersion, equalAnnotation) &&
+                isMatched(bodyMapper, currentVersion, parentVersion, equalAnnotation);
+    }
+
+    private static boolean isUnchanged(UMLOperationBodyMapper umlOperationBodyMapper, Version currentVersion, Predicate<Annotation> equalOperator) {
+        if (umlOperationBodyMapper == null || !umlOperationBodyMapper.getOperationSignatureDiff().isPresent())
+            return false;
+        for (Pair<UMLAnnotation, UMLAnnotation> mapping : umlOperationBodyMapper.getOperationSignatureDiff().get().getAnnotationListDiff().getCommonAnnotations()) {
+            Annotation annotationAfter = Annotation.of(mapping.getRight(), umlOperationBodyMapper.getContainer2(), currentVersion);
+            if (equalOperator.test(annotationAfter) && mapping.getLeft().toString().equals(mapping.getRight().toString()))
+                return true;
+        }
+        return false;
     }
 
     public boolean checkBodyOfMatchedOperations(Version currentVersion, Version parentVersion, Predicate<Annotation> equalOperator, UMLOperationBodyMapper umlOperationBodyMapper) {
