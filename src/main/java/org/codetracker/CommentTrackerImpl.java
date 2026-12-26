@@ -202,6 +202,12 @@ public class CommentTrackerImpl extends BaseTracker implements CommentTracker {
                                 historyReport.step2PlusPlus();
                                 continue;
                             }
+                            //STATEMENT WITHOUT CHANGE ONLY IN A NON-FIRST PARENT OF A MERGE COMMIT
+                            final UMLModel firstParentModel = leftModel;
+                            if (existsInNonFirstParent(commitId, rightMethod.getFilePath(), (model, version) -> changeHistory.checkUnchangedOnlyInNonFirstParent(firstParentModel, parentVersion, model, version, rightModel, rightMethod, rightComment))) {
+                                historyReport.step3PlusPlus();
+                                break;
+                            }
                             //CHANGE BODY OR DOCUMENT
                             leftMethod = getMethod(leftModel, parentVersion, rightMethod::equalIdentifierIgnoringVersionAndDocumentAndBody);
                             //check if there is another method in leftModel with identical bodyHashCode to the rightMethod

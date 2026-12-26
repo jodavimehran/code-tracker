@@ -47,6 +47,7 @@ import com.github.difflib.patch.EqualDelta;
 import com.github.difflib.patch.InsertDelta;
 import com.github.difflib.patch.Patch;
 
+import gr.uom.java.xmi.UMLModel;
 import gr.uom.java.xmi.UMLOperation;
 import gr.uom.java.xmi.UMLType;
 import gr.uom.java.xmi.VariableDeclarationContainer;
@@ -55,6 +56,7 @@ import gr.uom.java.xmi.UMLAnonymousClass;
 import gr.uom.java.xmi.decomposition.AbstractCodeFragment;
 import gr.uom.java.xmi.decomposition.AbstractCodeMapping;
 import gr.uom.java.xmi.decomposition.AbstractExpression;
+import gr.uom.java.xmi.decomposition.AbstractStatement;
 import gr.uom.java.xmi.decomposition.AnonymousClassDeclarationObject;
 import gr.uom.java.xmi.decomposition.CompositeStatementObject;
 import gr.uom.java.xmi.decomposition.CompositeStatementObjectMapping;
@@ -696,6 +698,46 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
             return true;
         //Check if is added
         return isAdded(umlOperationBodyMapper, currentVersion, parentVersion, equalOperator);
+    }
+
+    /**
+     * Follows the block to a non-first parent of a merge commit, if it is unchanged in that parent, but not in the first one.
+     * In that case, the merged branch brought in the block, although the merge combined the changes of both parents in its method.
+     */
+    public boolean checkUnchangedOnlyInNonFirstParent(UMLModel firstParentModel, Version firstParentVersion, UMLModel parentModel, Version parentVersion, UMLModel rightModel, Method rightMethod, Block rightBlock) {
+        Predicate<Block> equalBlock = rightBlock::equalIdentifierIgnoringVersion;
+        Version currentVersion = rightMethod.getVersion();
+        UMLOperationBodyMapper bodyMapper = MergeParentMapper.map(parentModel, parentVersion, rightModel, rightMethod);
+        return isUnchanged(bodyMapper, currentVersion, equalBlock) &&
+                !isUnchanged(MergeParentMapper.map(firstParentModel, firstParentVersion, rightModel, rightMethod), currentVersion, equalBlock) &&
+                checkBodyOfMatchedOperations(currentVersion, parentVersion, equalBlock, bodyMapper);
+    }
+
+    private static boolean isUnchanged(UMLOperationBodyMapper umlOperationBodyMapper, Version currentVersion, Predicate<Block> equalOperator) {
+        if (umlOperationBodyMapper == null)
+            return false;
+        for (AbstractCodeMapping mapping : umlOperationBodyMapper.getMappings()) {
+            if (mapping.getFragment1() instanceof AbstractStatement && mapping.getFragment2() instanceof AbstractStatement) {
+                AbstractStatement before = (AbstractStatement) mapping.getFragment1();
+                AbstractStatement after = (AbstractStatement) mapping.getFragment2();
+                Block blockAfter = Block.of(after, umlOperationBodyMapper.getContainer2(), currentVersion);
+                if (blockAfter != null && equalOperator.test(blockAfter) && textWithCatchAndFinally(before).equals(textWithCatchAndFinally(after)))
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    private static List<String> textWithCatchAndFinally(AbstractStatement statement) {
+        List<String> text = new ArrayList<>(statement.stringRepresentation());
+        if (statement instanceof TryStatementObject) {
+            TryStatementObject tryStatement = (TryStatementObject) statement;
+            for (CompositeStatementObject catchClause : tryStatement.getCatchClauses())
+                text.addAll(catchClause.stringRepresentation());
+            if (tryStatement.getFinallyClause() != null)
+                text.addAll(tryStatement.getFinallyClause().stringRepresentation());
+        }
+        return text;
     }
 
     public boolean isBlockRefactored(Collection<Refactoring> refactorings, Version currentVersion, Version parentVersion, Predicate<Block> equalOperator) {

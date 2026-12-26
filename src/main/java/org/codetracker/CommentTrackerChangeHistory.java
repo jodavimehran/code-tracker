@@ -40,6 +40,7 @@ import gr.uom.java.xmi.UMLClass;
 import gr.uom.java.xmi.UMLComment;
 import gr.uom.java.xmi.UMLEnumConstant;
 import gr.uom.java.xmi.UMLJavadoc;
+import gr.uom.java.xmi.UMLModel;
 import gr.uom.java.xmi.decomposition.AbstractCodeFragment;
 import gr.uom.java.xmi.decomposition.UMLOperationBodyMapper;
 import gr.uom.java.xmi.diff.AddAttributeAnnotationRefactoring;
@@ -452,6 +453,35 @@ public class CommentTrackerChangeHistory extends AbstractChangeHistory<Comment> 
             return true;
         //Check if is added
         return isAdded(umlOperationBodyMapper, currentVersion, parentVersion, equalOperator);
+    }
+
+    /**
+     * Follows the comment to a non-first parent of a merge commit, if it is unchanged in that parent, but not in the first one.
+     * In that case, the merged branch brought in the comment, although the merge combined the changes of both parents in its method.
+     */
+    public boolean checkUnchangedOnlyInNonFirstParent(UMLModel firstParentModel, Version firstParentVersion, UMLModel parentModel, Version parentVersion, UMLModel rightModel, Method rightMethod, Comment rightComment) {
+        Predicate<Comment> equalComment = rightComment::equalIdentifierIgnoringVersion;
+        Version currentVersion = rightMethod.getVersion();
+        UMLOperationBodyMapper bodyMapper = MergeParentMapper.map(parentModel, parentVersion, rightModel, rightMethod);
+        return isUnchanged(bodyMapper, currentVersion, equalComment) &&
+                !isUnchanged(MergeParentMapper.map(firstParentModel, firstParentVersion, rightModel, rightMethod), currentVersion, equalComment) &&
+                checkBodyOfMatchedOperations(currentVersion, parentVersion, equalComment, bodyMapper);
+    }
+
+    private static boolean isUnchanged(UMLOperationBodyMapper umlOperationBodyMapper, Version currentVersion, Predicate<Comment> equalOperator) {
+        if (umlOperationBodyMapper == null)
+            return false;
+        for (Pair<UMLComment, UMLComment> mapping : umlOperationBodyMapper.getCommentListDiff().getCommonComments()) {
+            Comment commentAfter = Comment.of(mapping.getRight(), umlOperationBodyMapper.getContainer2(), currentVersion);
+            if (commentAfter != null && equalOperator.test(commentAfter) && mapping.getLeft().getText().equals(mapping.getRight().getText()))
+                return true;
+        }
+        if (umlOperationBodyMapper.getJavadocDiff().isPresent()) {
+            UMLJavadocDiff javadocDiff = umlOperationBodyMapper.getJavadocDiff().get();
+            Comment commentAfter = Comment.of(javadocDiff.getJavadocAfter(), umlOperationBodyMapper.getContainer2(), currentVersion);
+            return commentAfter != null && equalOperator.test(commentAfter) && javadocDiff.getJavadocBefore().getText().equals(javadocDiff.getJavadocAfter().getText());
+        }
+        return false;
     }
 
     public boolean isMatched(Pair<? extends UMLAttribute, ? extends UMLAttribute> pair, Version currentVersion, Version parentVersion, Predicate<Comment> equalOperator) {

@@ -168,6 +168,11 @@ public class BlockTrackerWithLocalFiles extends BaseTrackerWithLocalFiles implem
                     continue;
                 }
                 carried = null;
+                //STATEMENT WITHOUT CHANGE ONLY IN A NON-FIRST PARENT OF A MERGE COMMIT
+                if (existsInNonFirstParent(commitId, rightMethod.getFilePath(), (model, version) -> changeHistory.checkUnchangedOnlyInNonFirstParent(leftModel, parentVersion, model, version, rightModel, rightMethod, rightBlock))) {
+                    historyReport.step3PlusPlus();
+                    break;
+                }
                 //CHANGE BODY OR DOCUMENT
                 leftMethod = getMethod(leftModel, parentVersion, rightMethod::equalIdentifierIgnoringVersionAndDocumentAndBody);
                 //check if there is another method in leftModel with identical bodyHashCode to the rightMethod
