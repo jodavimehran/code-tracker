@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.tuple.Pair;
@@ -460,12 +461,17 @@ public class CommentTrackerChangeHistory extends AbstractChangeHistory<Comment> 
      * In that case, the merged branch brought in the comment, although the merge combined the changes of both parents in its method.
      */
     public boolean checkUnchangedOnlyInNonFirstParent(UMLModel firstParentModel, Version firstParentVersion, UMLModel parentModel, Version parentVersion, UMLModel rightModel, Method rightMethod, Comment rightComment) {
+        return checkUnchangedOnlyInNonFirstParent(() -> MergeParentMapper.map(firstParentModel, firstParentVersion, rightModel, rightMethod),
+                MergeParentMapper.map(parentModel, parentVersion, rightModel, rightMethod), parentVersion, rightComment);
+    }
+
+    /** The same check with the mappers of the method in the first and in the non-first parent to the method in the merge. */
+    boolean checkUnchangedOnlyInNonFirstParent(Supplier<UMLOperationBodyMapper> firstParentMapper, UMLOperationBodyMapper parentMapper, Version parentVersion, Comment rightComment) {
         Predicate<Comment> equalComment = rightComment::equalIdentifierIgnoringVersion;
-        Version currentVersion = rightMethod.getVersion();
-        UMLOperationBodyMapper bodyMapper = MergeParentMapper.map(parentModel, parentVersion, rightModel, rightMethod);
-        return isUnchanged(bodyMapper, currentVersion, equalComment) &&
-                !isUnchanged(MergeParentMapper.map(firstParentModel, firstParentVersion, rightModel, rightMethod), currentVersion, equalComment) &&
-                checkBodyOfMatchedOperations(currentVersion, parentVersion, equalComment, bodyMapper);
+        Version currentVersion = rightComment.getVersion();
+        return isUnchanged(parentMapper, currentVersion, equalComment) &&
+                !isUnchanged(firstParentMapper.get(), currentVersion, equalComment) &&
+                checkBodyOfMatchedOperations(currentVersion, parentVersion, equalComment, parentMapper);
     }
 
     private static boolean isUnchanged(UMLOperationBodyMapper umlOperationBodyMapper, Version currentVersion, Predicate<Comment> equalOperator) {

@@ -17,10 +17,10 @@ ea63463c2 src/main/java/libcore/net/spdy/SpdyConnection.java                    
                                                                                                                                          17)
 ea63463c2 src/main/java/libcore/net/spdy/SpdyConnection.java                                   (Jesse Wilson   2012-07-23 14:02:28 +0000 18)  import java.io.Closeable;
 ea63463c2 src/main/java/libcore/net/spdy/SpdyConnection.java                                   (Jesse Wilson   2012-07-23 14:02:28 +0000 19)  import java.io.IOException;
-b9b5c8462 okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (Adrian Cole    2014-01-26 17:36:54 +0000 20)  import java.io.InterruptedIOException;
+2207d16d4 okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (jwilson        2014-01-26 14:37:05 +0000 20)  import java.io.InterruptedIOException;
 8d78da7ce okhttp/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java           (Jesse Wilson   2014-03-12 04:20:14 +0000 21)  import java.net.InetSocketAddress;
 ea63463c2 src/main/java/libcore/net/spdy/SpdyConnection.java                                   (Jesse Wilson   2012-07-23 14:02:28 +0000 22)  import java.net.Socket;
-c581f5ddc okhttp/src/main/java/okhttp3/internal/http2/Http2Connection.java                     (Jake Wharton   2016-11-13 15:50:10 +0000 23)  import java.util.LinkedHashMap;
+d35436e12 okhttp/src/main/java/okhttp3/internal/http2/Http2Connection.java                     (jwilson        2016-11-13 15:41:53 +0000 23)  import java.util.LinkedHashMap;
 a5ba3e906 okhttp/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java           (Adrian Cole    2014-03-02 05:23:04 +0000 24)  import java.util.LinkedHashSet;
 ea63463c2 src/main/java/libcore/net/spdy/SpdyConnection.java                                   (Jesse Wilson   2012-07-23 14:02:28 +0000 25)  import java.util.List;
 ea63463c2 src/main/java/libcore/net/spdy/SpdyConnection.java                                   (Jesse Wilson   2012-07-23 14:02:28 +0000 26)  import java.util.Map;
@@ -114,9 +114,9 @@ cce5ca8ae okhttp/src/main/java/okhttp3/internal/http2/Http2Connection.java      
 358169b89 okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (Adrian Cole    2014-01-27 05:54:25 +0000 114)   // Visible for testing
 358169b89 okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (Adrian Cole    2014-01-27 05:54:25 +0000 115)   long unacknowledgedBytesRead = 0;
                                                                                                                                          116)
-b9b5c8462 okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (Adrian Cole    2014-01-26 17:36:54 +0000 117)   /**
+2207d16d4 okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (jwilson        2014-01-26 14:37:05 +0000 117)   /**
 98ae0fb92 okhttp/src/main/java/okhttp3/internal/framed/FramedConnection.java                   (jwilson        2015-12-24 00:34:28 +0000 118)    * Count of bytes that can be written on the connection before receiving a window update.
-b9b5c8462 okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (Adrian Cole    2014-01-26 17:36:54 +0000 119)    */
+2207d16d4 okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (jwilson        2014-01-26 14:37:05 +0000 119)    */
 d4508141f okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (Adrian Cole    2014-01-26 19:48:15 +0000 120)   // Visible for testing
 358169b89 okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (Adrian Cole    2014-01-27 05:54:25 +0000 121)   long bytesLeftInWriteWindow;
                                                                                                                                          122)
@@ -314,7 +314,7 @@ aac684aea okhttp/src/main/java/okhttp3/internal/http2/Http2Connection.java      
 2a9f9fd92 okhttp/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java           (Adrian Cole    2014-09-22 16:32:26 +0000 314)         toWrite = (int) Math.min(byteCount, bytesLeftInWriteWindow);
 3d43a8dba okhttp/src/main/java/okhttp3/internal/framed/FramedConnection.java                   (jwilson        2016-07-09 22:09:19 +0000 315)         toWrite = Math.min(toWrite, writer.maxDataLength());
 84184afdb okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (jwilson        2014-02-23 23:13:58 +0000 316)         bytesLeftInWriteWindow -= toWrite;
-b9b5c8462 okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (Adrian Cole    2014-01-26 17:36:54 +0000 317)       }
+2207d16d4 okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (jwilson        2014-01-26 14:37:05 +0000 317)       }
                                                                                                                                          318)
 84184afdb okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (jwilson        2014-02-23 23:13:58 +0000 319)       byteCount -= toWrite;
 3d43a8dba okhttp/src/main/java/okhttp3/internal/framed/FramedConnection.java                   (jwilson        2016-07-09 22:09:19 +0000 320)       writer.data(outFinished && byteCount == 0, streamId, buffer, toWrite);
@@ -672,10 +672,10 @@ c4efcd93b src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java   
 38aaf7bca okhttp/src/main/java/com/squareup/okhttp/internal/framed/FramedConnection.java       (jwilson        2015-12-06 14:59:24 +0000 672)                 listener.onStream(newStream);
 8fe27a50c okhttp/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java           (jwilson        2015-05-17 22:05:37 +0000 673)               } catch (IOException e) {
 3931dc8df okhttp/src/main/java/okhttp3/internal/http2/Http2Connection.java                     (jwilson        2017-01-29 17:09:31 +0000 674)                 Platform.get().log(INFO, "Http2Connection.Listener failure for " + hostname, e);
-c8bd6f834 okhttp/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java           (Jesse Wilson   2015-05-01 14:54:41 +0000 675)                 try {
-c8bd6f834 okhttp/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java           (Jesse Wilson   2015-05-01 14:54:41 +0000 676)                   newStream.close(ErrorCode.PROTOCOL_ERROR);
-c8bd6f834 okhttp/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java           (Jesse Wilson   2015-05-01 14:54:41 +0000 677)                 } catch (IOException ignored) {
-c8bd6f834 okhttp/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java           (Jesse Wilson   2015-05-01 14:54:41 +0000 678)                 }
+fb155c476 okhttp/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java           (Neil Fuller    2015-04-14 15:54:25 +0000 675)                 try {
+fb155c476 okhttp/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java           (Neil Fuller    2015-04-14 15:54:25 +0000 676)                   newStream.close(ErrorCode.PROTOCOL_ERROR);
+fb155c476 okhttp/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java           (Neil Fuller    2015-04-14 15:54:25 +0000 677)                 } catch (IOException ignored) {
+fb155c476 okhttp/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java           (Neil Fuller    2015-04-14 15:54:25 +0000 678)                 }
 c4efcd93b src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java                  (Marcelo Cortes 2013-02-14 21:01:04 +0000 679)               }
 c4efcd93b src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java                  (Marcelo Cortes 2013-02-14 21:01:04 +0000 680)             }
 c4efcd93b src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java                  (Marcelo Cortes 2013-02-14 21:01:04 +0000 681)           });
@@ -791,17 +791,17 @@ af6198a1e okhttp/src/main/java/okhttp3/internal/http2/Http2Connection.java      
 06579c5bf src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java                  (jwilson        2013-01-06 23:30:16 +0000 791)     @Override public void windowUpdate(int streamId, long windowSizeIncrement) {
 6e382aa9b okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (jwilson        2013-08-19 18:09:34 +0000 792)       if (streamId == 0) {
 3d43a8dba okhttp/src/main/java/okhttp3/internal/framed/FramedConnection.java                   (jwilson        2016-07-09 22:09:19 +0000 793)         synchronized (Http2Connection.this) {
-b9b5c8462 okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (Adrian Cole    2014-01-26 17:36:54 +0000 794)           bytesLeftInWriteWindow += windowSizeIncrement;
+2207d16d4 okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (jwilson        2014-01-26 14:37:05 +0000 794)           bytesLeftInWriteWindow += windowSizeIncrement;
 3d43a8dba okhttp/src/main/java/okhttp3/internal/framed/FramedConnection.java                   (jwilson        2016-07-09 22:09:19 +0000 795)           Http2Connection.this.notifyAll();
-b9b5c8462 okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (Adrian Cole    2014-01-26 17:36:54 +0000 796)         }
-b9b5c8462 okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (Adrian Cole    2014-01-26 17:36:54 +0000 797)       } else {
+2207d16d4 okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (jwilson        2014-01-26 14:37:05 +0000 796)         }
+2207d16d4 okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (jwilson        2014-01-26 14:37:05 +0000 797)       } else {
 3d43a8dba okhttp/src/main/java/okhttp3/internal/framed/FramedConnection.java                   (jwilson        2016-07-09 22:09:19 +0000 798)         Http2Stream stream = getStream(streamId);
 1bd9fefb5 src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java                  (jwilson        2013-01-18 20:50:22 +0000 799)         if (stream != null) {
 d990b5819 okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (Adrian Cole    2014-01-26 22:01:36 +0000 800)           synchronized (stream) {
 d990b5819 okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (Adrian Cole    2014-01-26 22:01:36 +0000 801)             stream.addBytesToWriteWindow(windowSizeIncrement);
 d990b5819 okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (Adrian Cole    2014-01-26 22:01:36 +0000 802)           }
 1bd9fefb5 src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java                  (jwilson        2013-01-18 20:50:22 +0000 803)         }
-b9b5c8462 okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (Adrian Cole    2014-01-26 17:36:54 +0000 804)       }
+2207d16d4 okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (jwilson        2014-01-26 14:37:05 +0000 804)       }
 06579c5bf src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java                  (jwilson        2013-01-06 23:30:16 +0000 805)     }
                                                                                                                                          806)
 6e382aa9b okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (jwilson        2013-08-19 18:09:34 +0000 807)     @Override public void priority(int streamId, int streamDependency, int weight,

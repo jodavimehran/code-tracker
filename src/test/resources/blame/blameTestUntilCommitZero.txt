@@ -786,15 +786,15 @@ a1a8c6d77 org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java    
 c46c720e9 org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Terry Parker              2017-05-18 22:25:21 +0000 786)  		preparePack(countingMonitor, want, have, NONE, NONE);
 74333e63b org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Shawn O. Pearce           2011-08-16 19:18:39 +0000 787)  	}
                                                                                                                                            788)
-3b0b7677f org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Jonathan Nieder           2016-08-08 20:50:57 +0000 789)  	/**
-3b0b7677f org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Jonathan Nieder           2016-08-08 20:50:57 +0000 790)  	 * Prepare the list of objects to be written to the pack stream.
-3b0b7677f org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Jonathan Nieder           2016-08-08 20:50:57 +0000 791)  	 * <p>
-3b0b7677f org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Jonathan Nieder           2016-08-08 20:50:57 +0000 792)  	 * Like {@link #preparePack(ProgressMonitor, Set, Set)} but also allows
-3b0b7677f org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Jonathan Nieder           2016-08-08 20:50:57 +0000 793)  	 * specifying commits that should not be walked past ("shallow" commits).
+b16e20774 org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Jonathan Nieder           2016-08-08 20:49:37 +0000 789)  	/**
+b16e20774 org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Jonathan Nieder           2016-08-08 20:49:37 +0000 790)  	 * Prepare the list of objects to be written to the pack stream.
+b16e20774 org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Jonathan Nieder           2016-08-08 20:49:37 +0000 791)  	 * <p>
+b16e20774 org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Jonathan Nieder           2016-08-08 20:49:37 +0000 792)  	 * Like {@link #preparePack(ProgressMonitor, Set, Set)} but also allows
+b16e20774 org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Jonathan Nieder           2016-08-08 20:49:37 +0000 793)  	 * specifying commits that should not be walked past ("shallow" commits).
 c46c720e9 org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Terry Parker              2017-05-18 22:25:21 +0000 794)  	 * The caller is responsible for filtering out commits that should not be
 c46c720e9 org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Terry Parker              2017-05-18 22:25:21 +0000 795)  	 * shallow any more ("unshallow" commits as in {@link #setShallowPack}) from
 c46c720e9 org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Terry Parker              2017-05-18 22:25:21 +0000 796)  	 * the shallow set.
-3b0b7677f org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Jonathan Nieder           2016-08-08 20:50:57 +0000 797)  	 *
+b16e20774 org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Jonathan Nieder           2016-08-08 20:49:37 +0000 797)  	 *
 f28de24fa org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Jonathan Nieder           2016-08-08 23:38:21 +0000 798)  	 * @param countingMonitor
 f28de24fa org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Jonathan Nieder           2016-08-08 23:38:21 +0000 799)  	 *            progress during object enumeration.
 f28de24fa org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Jonathan Nieder           2016-08-08 23:38:21 +0000 800)  	 * @param want
@@ -814,7 +814,7 @@ c46c720e9 org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter
 c46c720e9 org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Terry Parker              2017-05-18 22:25:21 +0000 814)  	 *            {@code null}.
 783dbf1b0 org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Matthias Sohn             2017-12-19 12:39:09 +0000 815)  	 * @throws java.io.IOException
 c46c720e9 org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Terry Parker              2017-05-18 22:25:21 +0000 816)  	 *             an I/O problem occurred while reading objects.
-3b0b7677f org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Jonathan Nieder           2016-08-08 20:50:57 +0000 817)  	 */
+b16e20774 org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Jonathan Nieder           2016-08-08 20:49:37 +0000 817)  	 */
 3b0b7677f org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Jonathan Nieder           2016-08-08 20:50:57 +0000 818)  	public void preparePack(ProgressMonitor countingMonitor,
 3b0b7677f org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Jonathan Nieder           2016-08-08 20:50:57 +0000 819)  			@NonNull Set<? extends ObjectId> want,
 3b0b7677f org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Jonathan Nieder           2016-08-08 20:50:57 +0000 820)  			@NonNull Set<? extends ObjectId> have,
@@ -860,7 +860,7 @@ c46c720e9 org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter
 c46c720e9 org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Terry Parker              2017-05-18 22:25:21 +0000 860)  			@NonNull Set<? extends ObjectId> shallow,
 c46c720e9 org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Terry Parker              2017-05-18 22:25:21 +0000 861)  			@NonNull Set<? extends ObjectId> noBitmaps) throws IOException {
 08480c948 org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Matthias Sohn             2017-02-06 23:50:09 +0000 862)  		try (ObjectWalk ow = getObjectWalk()) {
-3b0b7677f org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Jonathan Nieder           2016-08-08 20:50:57 +0000 863)  			ow.assumeShallow(shallow);
+b16e20774 org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Jonathan Nieder           2016-08-08 20:49:37 +0000 863)  			ow.assumeShallow(shallow);
 c46c720e9 org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Terry Parker              2017-05-18 22:25:21 +0000 864)  			preparePack(countingMonitor, ow, want, have, noBitmaps);
 08480c948 org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Matthias Sohn             2017-02-06 23:50:09 +0000 865)  		}
 c46c720e9 org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Terry Parker              2017-05-18 22:25:21 +0000 866)  	}
@@ -1997,9 +1997,9 @@ ccf25f954 org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter
 dafcb8f6d org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Colby Ranger              2013-03-05 19:14:45 +0000 1997) 			Set<? extends ObjectId> have)
 dafcb8f6d org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Colby Ranger              2013-03-05 19:14:45 +0000 1998) 			throws MissingObjectException, IncorrectObjectTypeException,
 dafcb8f6d org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Colby Ranger              2013-03-05 19:14:45 +0000 1999) 			IOException {
-9fd1325ec org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Matthias Sohn             2014-09-26 13:45:46 +0000 2000) 		BitmapBuilder haveBitmap = bitmapWalker.findObjects(have, null, true);
-9fd1325ec org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Matthias Sohn             2014-09-26 13:45:46 +0000 2001) 		BitmapBuilder wantBitmap = bitmapWalker.findObjects(want, haveBitmap,
-9fd1325ec org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Matthias Sohn             2014-09-26 13:45:46 +0000 2002) 				false);
+fa4f00b7e org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Christian Halstrick       2014-09-25 23:01:42 +0000 2000) 		BitmapBuilder haveBitmap = bitmapWalker.findObjects(have, null, true);
+fa4f00b7e org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Christian Halstrick       2014-09-25 23:01:42 +0000 2001) 		BitmapBuilder wantBitmap = bitmapWalker.findObjects(want, haveBitmap,
+fa4f00b7e org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Christian Halstrick       2014-09-25 23:01:42 +0000 2002) 				false);
 dafcb8f6d org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Colby Ranger              2013-03-05 19:14:45 +0000 2003) 		BitmapBuilder needBitmap = wantBitmap.andNot(haveBitmap);
                                                                                                                                            2004)
 6e5c71b35 org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Shawn Pearce              2015-04-24 18:31:22 +0000 2005) 		if (useCachedPacks && reuseSupport != null && !reuseValidate
@@ -2223,7 +2223,7 @@ dafcb8f6d org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java    
 dafcb8f6d org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Colby Ranger              2013-03-05 19:14:45 +0000 2223) 				walker = bitmapPreparer.newBitmapWalker();
 8f7d0a4fb org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Zhen Chen                 2017-05-03 22:02:33 +0000 2224) 			}
 dafcb8f6d org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Colby Ranger              2013-03-05 19:14:45 +0000 2225) 			BitmapBuilder bitmap = walker.findObjects(
-9fd1325ec org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Matthias Sohn             2014-09-26 13:45:46 +0000 2226) 					Collections.singleton(cmit), null, false);
+fa4f00b7e org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (Christian Halstrick       2014-09-25 23:01:42 +0000 2226) 					Collections.singleton(cmit), null, false);
                                                                                                                                            2227)
 dafcb8f6d org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Colby Ranger              2013-03-05 19:14:45 +0000 2228) 			if (last != null && cmit.isReuseWalker() && !bitmap.contains(last))
 dafcb8f6d org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Colby Ranger              2013-03-05 19:14:45 +0000 2229) 				throw new IllegalStateException(MessageFormat.format(
