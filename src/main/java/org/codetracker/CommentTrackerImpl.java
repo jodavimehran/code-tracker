@@ -77,6 +77,8 @@ public class CommentTrackerImpl extends BaseTracker implements CommentTracker {
             if (startComment == null) {
                 throw new CodeElementNotFoundException(filePath, changeHistory.getCommentType().name(), changeHistory.getCommentStartLineNumber());
             }
+            //the classes of the commits that are already processed would keep their parsed models in memory
+            changeHistory.releaseElementsAfterPoll();
             changeHistory.get().addNode(startComment);
 
             changeHistory.addFirst(startComment);
@@ -683,7 +685,8 @@ public class CommentTrackerImpl extends BaseTracker implements CommentTracker {
                                 if (leftFilePath != null) {
                                     boolean found = false;
                                     for (UMLClass umlClass : umlModelPairPartial.getLeft().getClassList()) {
-                                        if (umlClass.getSourceFile().equals(leftFilePath)) {
+                                        //not the other classes of the file, such as nested classes, which have their own comments
+                                        if (umlClass.getSourceFile().equals(leftFilePath) && umlClass.getName().equals(rightClassName)) {
                                             UMLClassBaseDiff lightweightClassDiff = lightweightClassDiff(umlClass, rightClass.getUmlClass());
                                             found = changeHistory.checkBodyOfMatchedClasses(currentVersion, parentVersion, rightComment::equalIdentifierIgnoringVersion, lightweightClassDiff);
                                             if (found) {
