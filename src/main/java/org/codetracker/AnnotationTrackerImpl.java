@@ -659,7 +659,8 @@ public class AnnotationTrackerImpl extends BaseTracker implements AnnotationTrac
                                 if (leftFilePath != null) {
                                     boolean found = false;
                                     for (UMLClass umlClass : umlModelPairPartial.getLeft().getClassList()) {
-                                        if (umlClass.getSourceFile().equals(leftFilePath)) {
+                                        //not the other classes of the file, such as nested classes, which have their own annotations
+                                        if (umlClass.getSourceFile().equals(leftFilePath) && umlClass.getName().equals(rightClassName)) {
                                             UMLClassBaseDiff lightweightClassDiff = lightweightClassDiff(umlClass, rightClass.getUmlClass());
                                             found = changeHistory.checkBodyOfMatchedClasses(currentVersion, parentVersion, rightAnnotation::equalIdentifierIgnoringVersion, lightweightClassDiff);
                                             if (found) {
@@ -745,6 +746,8 @@ public class AnnotationTrackerImpl extends BaseTracker implements AnnotationTrac
             if (startAnnotation == null) {
                 throw new CodeElementNotFoundException(filePath, changeHistory.getAnnotationType().name(), changeHistory.getAnnotationStartLineNumber());
             }
+            //the classes of the commits that are already processed would keep their parsed models in memory
+            changeHistory.releaseElementsAfterPoll();
             changeHistory.get().addNode(startAnnotation);
 
             changeHistory.addFirst(startAnnotation);
@@ -1330,7 +1333,8 @@ public class AnnotationTrackerImpl extends BaseTracker implements AnnotationTrac
                                 if (leftFilePath != null) {
                                     boolean found = false;
                                     for (UMLClass umlClass : umlModelPairPartial.getLeft().getClassList()) {
-                                        if (umlClass.getSourceFile().equals(leftFilePath)) {
+                                        //not the other classes of the file, such as nested classes, which have their own annotations
+                                        if (umlClass.getSourceFile().equals(leftFilePath) && umlClass.getName().equals(rightClassName)) {
                                             UMLClassBaseDiff lightweightClassDiff = lightweightClassDiff(umlClass, rightClass.getUmlClass());
                                             found = changeHistory.checkBodyOfMatchedClasses(currentVersion, parentVersion, rightAnnotation::equalIdentifierIgnoringVersion, lightweightClassDiff);
                                             if (found) {
