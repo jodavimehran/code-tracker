@@ -55,6 +55,15 @@ final class MethodForwardWalk {
         /** The oldest commit on the ancestry path from {@code startCommitId} to {@code endCommitId} that deletes {@code filePath} against its first parent; null if none. */
         String firstDeletion(String startCommitId, String endCommitId, String filePath) throws Exception;
 
+        /**
+         * The merges on the ancestry path from {@code startCommitId} to {@code endCommitId} that do not have the file of the method,
+         * while a parent other than the first has it, and that change it in another source folder; oldest first.
+         */
+        List<MergeIntoOtherFolder> mergesIntoOtherFolder(String startCommitId, String endCommitId, Method method) throws Exception;
+
+        /** The commit before the merge that moved the file of the method to its source folder, as backward finds it; null if there is none. */
+        SourceFolderMove sourceFolderMove(String mergeCommitId, Method inMerge) throws Exception;
+
         String parentId(String commitId) throws Exception;
 
         /** The parents of a merge other than its first; empty for other commits, and when the source does not know them. */
@@ -77,6 +86,19 @@ final class MethodForwardWalk {
 
         /** Backward's step at the commit, from the method of that commit, recorded in the given change history. */
         MethodBackwardStep backwardStep(MethodTrackerChangeHistory changeHistory, Method method, String commitId, HistoryImpl.HistoryReportImpl historyReport) throws Exception;
+    }
+
+    /** A merge that takes a file from another source folder of a parent other than its first, and the path of the file in the merge. */
+    static final class MergeIntoOtherFolder {
+        final String commitId;
+        final String parentId;
+        final String filePath;
+
+        MergeIntoOtherFolder(String commitId, String parentId, String filePath) {
+            this.commitId = commitId;
+            this.parentId = parentId;
+            this.filePath = filePath;
+        }
     }
 
     /** A step of backward that a lineage takes: at the commit, from the method of that commit. The previous link is older. */
@@ -196,6 +218,17 @@ final class MethodForwardWalk {
         }
     }
 
+    /** A file that was followed: the lineage that entered it, and the commit where it did. */
+    private static final class FollowedFile {
+        private final Lineage entry;
+        private final String sinceCommitId;
+
+        private FollowedFile(Lineage entry, String sinceCommitId) {
+            this.entry = entry;
+            this.sinceCommitId = sinceCommitId;
+        }
+    }
+
     /** The lineages of one file after its list: those still in the file, and those that left it at a commit. */
     private static final class Chase {
         private final Map<String, Lineage> inFile = new LinkedHashMap<>();
@@ -218,6 +251,10 @@ final class MethodForwardWalk {
     private final Set<String> inNonFirstParent = new HashSet<>();
     /** The removals met while following the files, in that order. */
     private final List<Removal> removals = new ArrayList<>();
+    /** The files followed so far, in that order. */
+    private final List<FollowedFile> followedFiles = new ArrayList<>();
+    /** Whether a step of backward followed another source folder of a non-first parent of a merge. */
+    private boolean metOtherFolder;
     private final UntouchedMethodCheck untouchedMethodCheck = new UntouchedMethodCheck();
 
     MethodForwardWalk(Source source, String endCommitId, MethodTrackerChangeHistory changeHistory) {
@@ -238,6 +275,8 @@ final class MethodForwardWalk {
             throw new IllegalStateException("backward does not introduce " + start.getName() + " in the start commit " + startCommitId + ": " + introduction.getKind());
         Lineage entry = new Lineage(start, true, new Link(startCommitId, start, null));
         List<Lineage> ends = followFile(entry, startCommitId);
+        if (ends.isEmpty() || metOtherFolder)
+            followMergesIntoOtherFolder(ends);
         return ends.isEmpty() ? removedHistory(start) : history(ends);
     }
 
@@ -266,12 +305,39 @@ final class MethodForwardWalk {
     }
 
     /**
+     * Follows the lineages that a merge takes from another source folder of a parent other than its first. The list of the old
+     * file from the end commit does not have the commits of that parent's branch, as neither the merge nor its first parent has the
+     * file. Adds the lineages that reach the end commit to the given ones.
+     */
+    private void followMergesIntoOtherFolder(List<Lineage> ends) throws Exception {
+        //the files that the merges lead to are followed too, and may be taken to yet another folder
+        for (int i = 0; i < followedFiles.size(); i++) {
+            Lineage entry = followedFiles.get(i).entry;
+            String sinceCommitId = followedFiles.get(i).sinceCommitId;
+            for (MergeIntoOtherFolder merge : source.mergesIntoOtherFolder(sinceCommitId, endCommitId, entry.method)) {
+                Chase chase = chase(entry, sinceCommitId, source.log(merge.parentId, entry.method.getFilePath(), sinceCommitId), false);
+                for (Lineage lineage : chase.inFile.values()) {
+                    if (!lineage.present)
+                        continue;
+                    Method inMerge = SourceFolderMove.getIdenticalMethod(model(merge.commitId, merge.filePath, false), source.version(merge.commitId), lineage.method);
+                    if (inMerge == null || verify(lineage.method, merge.commitId, Collections.singletonList(inMerge)).isEmpty())
+                        continue;
+                    for (Lineage end : followFile(new Lineage(inMerge, true, new Link(merge.commitId, inMerge, lineage.links)), merge.commitId))
+                        if (ends.stream().noneMatch(other -> other.key().equals(end.key())))
+                            ends.add(end);
+                }
+            }
+        }
+    }
+
+    /**
      * Follows a lineage in its file from the commit where it entered the file (section 5): the list from the end commit, the
      * exact list of the file once a lineage leaves it (step 3), or the list before the file's deletion (step 4).
      *
      * @return the lineages that reach the end commit
      */
     private List<Lineage> followFile(Lineage entry, String sinceCommitId) throws Exception {
+        followedFiles.add(new FollowedFile(entry, sinceCommitId));
         String filePath = entry.method.getFilePath();
         Chase chase = chase(entry, sinceCommitId, source.log(endCommitId, filePath, sinceCommitId), true);
         removals.addAll(chase.removals);
@@ -604,9 +670,11 @@ final class MethodForwardWalk {
 
     /** Whether backward's step from one of the methods follows a non-first parent of the merge: the lineage of the first parent then ends here. */
     private boolean inNonFirstParent(List<Method> methods, String commitId) throws Exception {
-        for (Method method : methods)
-            if (step(method, commitId).getKind() == MethodBackwardStep.Kind.IN_NON_FIRST_PARENT)
+        for (Method method : methods) {
+            MethodBackwardStep.Kind kind = step(method, commitId).getKind();
+            if (kind == MethodBackwardStep.Kind.IN_NON_FIRST_PARENT || kind == MethodBackwardStep.Kind.IN_OTHER_FOLDER_OF_NON_FIRST_PARENT)
                 return true;
+        }
         return false;
     }
 
@@ -749,6 +817,7 @@ final class MethodForwardWalk {
             HistoryImpl.HistoryReportImpl report = new HistoryImpl.HistoryReportImpl();
             recorded = new RecordedStep(source.backwardStep(scratch, method, commitId, report), graph, report);
             steps.put(key, recorded);
+            metOtherFolder |= recorded.step.getKind() == MethodBackwardStep.Kind.IN_OTHER_FOLDER_OF_NON_FIRST_PARENT;
         }
         return recorded;
     }
@@ -786,6 +855,11 @@ final class MethodForwardWalk {
                 RecordedStep recorded = recordedStep(link.method, link.commitId);
                 for (Consumer<org.codetracker.ChangeHistory<Method>> write : recorded.graph.writes)
                     write.accept(changeHistory.get());
+                if (recorded.step.getKind() == MethodBackwardStep.Kind.IN_OTHER_FOLDER_OF_NON_FIRST_PARENT) {
+                    SourceFolderMove move = source.sourceFolderMove(link.commitId, link.method);
+                    if (move != null)
+                        move.addTo(changeHistory.get(), link.method);
+                }
                 count(recorded.report);
             }
         }

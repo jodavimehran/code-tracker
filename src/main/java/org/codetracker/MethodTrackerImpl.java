@@ -84,6 +84,12 @@ public class MethodTrackerImpl extends BaseTracker implements MethodTracker {
                         }
                     }
                     MethodBackwardStep step = backwardStep(changeHistory, currentMethod, currentMethodFilePath, commitId, historyReport);
+                    if (step.getKind() == MethodBackwardStep.Kind.IN_OTHER_FOLDER_OF_NON_FIRST_PARENT) {
+                        Method inMerge = Method.of(currentMethod.getUmlOperation(), gitRepository.getVersion(commitId));
+                        SourceFolderMove move = sourceFolderMove(getCommits(repository, gitRepository.getParentId(commitId), currentMethodFilePath, git), inMerge);
+                        if (move != null)
+                            move.addTo(changeHistory.get(), inMerge);
+                    }
                     if (step.stops())
                         break;
                     currentMethod = step.getCurrent();
@@ -168,6 +174,16 @@ public class MethodTrackerImpl extends BaseTracker implements MethodTracker {
         if (existsInNonFirstParent(commitId, rightMethod.getFilePath(), (model, version) -> getMethod(model, version, rightMethod::equalIdentifierIgnoringVersionAndAnnotation) != null)) {
             historyReport.step2PlusPlus();
             return MethodBackwardStep.goOn(MethodBackwardStep.Kind.IN_NON_FIRST_PARENT, currentMethod, null);
+        }
+
+        //NO CHANGE IN ANOTHER SOURCE FOLDER OF A NON-FIRST PARENT OF A MERGE COMMIT
+        Set<Method> inOtherFolder = new HashSet<>();
+        if (existsInOtherFolderOfNonFirstParent(commitId, rightMethod, (model, version) -> {
+            Method method = SourceFolderMove.follow(changeHistory, model, version, rightMethod);
+            return method != null && inOtherFolder.add(method);
+        })) {
+            historyReport.step3PlusPlus();
+            return MethodBackwardStep.stop(MethodBackwardStep.Kind.IN_OTHER_FOLDER_OF_NON_FIRST_PARENT, inOtherFolder);
         }
 
         //CHANGE BODY OR DOCUMENT
@@ -408,6 +424,12 @@ public class MethodTrackerImpl extends BaseTracker implements MethodTracker {
                     if (existsInNonFirstParent(commitId, rightMethod.getFilePath(), (model, version) -> getMethod(model, version, rightMethod::equalIdentifierIgnoringVersion) != null)) {
                         historyReport.step2PlusPlus();
                         continue;
+                    }
+
+                    //NO CHANGE IN ANOTHER SOURCE FOLDER OF A NON-FIRST PARENT OF A MERGE COMMIT
+                    if (existsInOtherFolderOfNonFirstParent(commitId, rightMethod, (model, version) -> SourceFolderMove.follow(changeHistory, model, version, rightMethod) != null)) {
+                        historyReport.step3PlusPlus();
+                        break;
                     }
 
                     //CHANGE BODY OR DOCUMENT

@@ -5,6 +5,7 @@ import gr.uom.java.xmi.diff.*;
 
 import org.apache.commons.io.FileUtils;
 import org.codetracker.api.Version;
+import org.codetracker.element.BaseCodeElement;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.refactoringminer.api.Refactoring;
 import org.refactoringminer.rm1.GitHistoryRefactoringMinerImpl;
@@ -148,6 +149,69 @@ public abstract class BaseTrackerWithLocalFiles extends AbstractTracker {
                     return true;
             }
         }
+    }
+
+    /**
+     * Local counterpart of {@link BaseTracker#existsInOtherFolderOfNonFirstParent}: the entry of the parent lists the file
+     * in the other source folder.
+     */
+    protected boolean existsInOtherFolderOfNonFirstParent(String commitId, BaseCodeElement element, BiPredicate<UMLModel, Version> existsUnchanged) throws Exception {
+        for (int i = 1; ; i++) {
+            ChangedFileInfo info = readChangedFileInfo(commitId + "-parent-" + i);
+            if (info == null)
+                return false;
+            if (info.getFilesBefore().contains(element.getFilePath()))
+                continue;
+            String path = SourceFolderMove.fileInOtherSourceFolder(info.getFilesBefore(), element);
+            if (path != null && existsUnchanged.test(readModel(info.getParentCommitId(), path, info.getRepositoryDirectoriesBefore()), new VersionImpl(info.getParentCommitId(), 0, 0, "")))
+                return true;
+        }
+    }
+
+    /** Local counterpart of {@link BaseTracker#sourceFolderMove}. */
+    protected SourceFolderMove sourceFolderMove(String startCommitId, File jsonFile, BaseCodeElement element) throws Exception {
+        List<String> commits = getCommits(startCommitId, jsonFile);
+        if (commits == null)
+            throw new IOException("The commits before " + startCommitId + " are missing from " + jsonFile);
+        return sourceFolderMove(commits, element);
+    }
+
+    protected SourceFolderMove sourceFolderMove(List<String> commits, BaseCodeElement element) throws Exception {
+        String filePath = element.getFilePath();
+        for (String commitId : commits) {
+            ChangedFileInfo info = readChangedFileInfo(commitId);
+            if (info == null)
+                throw new IOException("Commit " + commitId + " of " + cloneURL + " is missing from the cache " + REPOS);
+            boolean added = !info.getFilesBefore().contains(filePath);
+            ChangedFileInfo parentInfo;
+            for (int i = 1; added && (parentInfo = readChangedFileInfo(commitId + "-parent-" + i)) != null; i++)
+                added = !parentInfo.getFilesBefore().contains(filePath);
+            if (!added)
+                continue;
+            String pathBefore = SourceFolderMove.fileInOtherSourceFolder(info.getFilesBefore(), element);
+            if (pathBefore == null || info.getFilesCurrent().contains(pathBefore))
+                return null;
+            return new SourceFolderMove(pathBefore, readModel(info.getParentCommitId(), pathBefore, info.getRepositoryDirectoriesBefore()), new VersionImpl(info.getParentCommitId(), 0, 0, ""),
+                    filePath, readModel(commitId, filePath, info.getRepositoryDirectoriesCurrent()), new VersionImpl(commitId, 0, 0, ""));
+        }
+        return null;
+    }
+
+    private String getRepositoryName() {
+        return cloneURL.substring(cloneURL.lastIndexOf('/') + 1, cloneURL.lastIndexOf('.'));
+    }
+
+    /** The cache entry with the given name, without the name of the repository, or null if there is none. */
+    private ChangedFileInfo readChangedFileInfo(String name) throws IOException {
+        File jsonFile = new File(REPOS, getRepositoryName() + "-" + name + ".json");
+        return jsonFile.exists() ? new ObjectMapper().readValue(jsonFile, ChangedFileInfo.class) : null;
+    }
+
+    private UMLModel readModel(String commitId, String filePath, Collection<String> repositoryDirectories) throws Exception {
+        String content = FileUtils.readFileToString(new File(new File(REPOS, getRepositoryName() + "-" + commitId), filePath));
+        UMLModel model = GitHistoryRefactoringMinerImpl.createModel(Collections.singletonMap(filePath, content), new HashSet<>(repositoryDirectories));
+        model.setPartial(true);
+        return model;
     }
 
     /** The light commit model of a commit that the tracker cannot do without. */

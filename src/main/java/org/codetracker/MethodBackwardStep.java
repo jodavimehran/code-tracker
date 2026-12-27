@@ -20,6 +20,11 @@ public final class MethodBackwardStep {
         NO_CHANGE(false),
         /** A merge commit whose non-first parent has the method; nothing is recorded; backward goes on. */
         IN_NON_FIRST_PARENT(false),
+        /**
+         * A merge commit whose non-first parent has the method in another source folder; no change is recorded and that
+         * version is queued; backward stops.
+         */
+        IN_OTHER_FOLDER_OF_NON_FIRST_PARENT(true),
         /** A body or documentation change is recorded; backward goes on with the parent's method. */
         BODY_OR_DOCUMENTATION_CHANGE(false),
         /** A refactoring or container change is recorded and its methods in the parent are queued; backward stops. */

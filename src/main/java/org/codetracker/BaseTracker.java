@@ -3,6 +3,7 @@ package org.codetracker;
 import gr.uom.java.xmi.*;
 import gr.uom.java.xmi.diff.*;
 
+import org.codetracker.element.BaseCodeElement;
 import org.codetracker.util.CommitFiles;
 import org.codetracker.util.GitRepository;
 import org.codetracker.util.GraftRevWalk;
@@ -15,6 +16,7 @@ import org.eclipse.jgit.revwalk.RevWalk;
 import org.eclipse.jgit.revwalk.filter.RevFilter;
 import org.eclipse.jgit.treewalk.TreeWalk;
 import org.eclipse.jgit.treewalk.filter.ChangedPathTreeFilter;
+import org.eclipse.jgit.treewalk.filter.PathSuffixFilter;
 import org.eclipse.jgit.lib.ObjectId;
 import org.codetracker.api.Version;
 import org.refactoringminer.api.Refactoring;
@@ -193,6 +195,57 @@ public abstract class BaseTracker extends AbstractTracker {
             }
         }
         return false;
+    }
+
+    /**
+     * The same check for a non-first parent that does not have the file of the code element, but has it in another source folder,
+     * because one of the branches moved it.
+     */
+    protected boolean existsInOtherFolderOfNonFirstParent(String commitId, BaseCodeElement element, java.util.function.BiPredicate<UMLModel, Version> existsUnchanged) throws Exception {
+        List<String> parentIds = gitRepository.getParentIds(commitId);
+        for (int i = 1; i < parentIds.size(); i++) {
+            String parentId = parentIds.get(i);
+            if (getBlobId(parentId, element.getFilePath()) != null)
+                continue;
+            String path = fileInOtherSourceFolder(parentId, element);
+            if (path != null && existsUnchanged.test(getUMLModel(parentId, Collections.singleton(path)), gitRepository.getVersion(parentId)))
+                return true;
+        }
+        return false;
+    }
+
+    /** The commit among the given ones, newest first, that moved the file of the element from another source folder, or null. */
+    protected SourceFolderMove sourceFolderMove(List<String> commits, BaseCodeElement element) throws Exception {
+        String filePath = element.getFilePath();
+        for (String commitId : commits) {
+            List<String> parentIds = gitRepository.getParentIds(commitId);
+            boolean added = true;
+            for (String parentId : parentIds)
+                added &= getBlobId(parentId, filePath) == null;
+            if (!added)
+                continue;
+            String pathBefore = parentIds.isEmpty() ? null : fileInOtherSourceFolder(parentIds.get(0), element);
+            if (pathBefore == null || getBlobId(commitId, pathBefore) != null)
+                return null;
+            return new SourceFolderMove(pathBefore, getUMLModel(parentIds.get(0), Collections.singleton(pathBefore)), gitRepository.getVersion(parentIds.get(0)),
+                    filePath, getUMLModel(commitId, Collections.singleton(filePath)), gitRepository.getVersion(commitId));
+        }
+        return null;
+    }
+
+    private String fileInOtherSourceFolder(String commitId, BaseCodeElement element) throws IOException {
+        String pathInSourceFolder = SourceFolderMove.pathInSourceFolder(element);
+        if (pathInSourceFolder == null)
+            return null;
+        List<String> paths = new ArrayList<>();
+        try (RevWalk walk = new GraftRevWalk(repository); TreeWalk treeWalk = new TreeWalk(repository)) {
+            treeWalk.addTree(walk.parseCommit(ObjectId.fromString(commitId)).getTree());
+            treeWalk.setRecursive(true);
+            treeWalk.setFilter(PathSuffixFilter.create(pathInSourceFolder));
+            while (treeWalk.next())
+                paths.add(treeWalk.getPathString());
+        }
+        return SourceFolderMove.fileInOtherSourceFolder(paths, element);
     }
 
     /**

@@ -169,6 +169,11 @@ public class VariableTrackerWithLocalFiles extends BaseTrackerWithLocalFiles imp
                     continue;
                 }
                 carried = null;
+                //NO CHANGE IN ANOTHER SOURCE FOLDER OF A NON-FIRST PARENT OF A MERGE COMMIT
+                if (existsInOtherFolderOfNonFirstParent(commitId, rightMethod, (model, version) -> SourceFolderMove.follow(changeHistory, model, version, rightMethod, rightVariable) != null)) {
+                    historyReport.step3PlusPlus();
+                    break;
+                }
                 //VARIABLE WITHOUT CHANGE ONLY IN A NON-FIRST PARENT OF A MERGE COMMIT
                 if (existsInNonFirstParent(commitId, rightMethod.getFilePath(), (model, version) -> changeHistory.checkUnchangedOnlyInNonFirstParent(leftModel, parentVersion, model, version, rightModel, rightMethod, rightVariable))) {
                     historyReport.step3PlusPlus();

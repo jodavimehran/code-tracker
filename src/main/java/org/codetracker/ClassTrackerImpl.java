@@ -171,6 +171,14 @@ public class ClassTrackerImpl extends BaseTracker implements ClassTracker {
 //                        }
 //                    }
                     carried = null;
+                    //NO CHANGE IN ANOTHER SOURCE FOLDER OF A NON-FIRST PARENT OF A MERGE COMMIT
+                    if (existsInOtherFolderOfNonFirstParent(commitId, rightClass, (model, version) -> SourceFolderMove.follow(changeHistory, model, version, rightClass) != null)) {
+                        SourceFolderMove move = sourceFolderMove(getCommits(repository, parentCommitId, rightClass.getFilePath(), git), rightClass);
+                        if (move != null)
+                            move.addTo(changeHistory.get(), rightClass);
+                        historyReport.step3PlusPlus();
+                        break;
+                    }
                     //All refactorings
                     {
                         CommitModel commitModel = getCommitModel(commitId);
@@ -348,6 +356,11 @@ public class ClassTrackerImpl extends BaseTracker implements ClassTracker {
                     }
 
                     carried = null;
+                    //NO CHANGE IN ANOTHER SOURCE FOLDER OF A NON-FIRST PARENT OF A MERGE COMMIT
+                    if (existsInOtherFolderOfNonFirstParent(commitId, rightClass, (model, version) -> SourceFolderMove.follow(changeHistory, model, version, rightClass) != null)) {
+                        historyReport.step3PlusPlus();
+                        break;
+                    }
                     //All refactorings
                     {
                         CommitModel commitModel = getCommitModel(commitId);
