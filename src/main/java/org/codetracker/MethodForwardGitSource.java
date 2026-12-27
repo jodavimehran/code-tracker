@@ -4,6 +4,7 @@ import gr.uom.java.xmi.UMLModel;
 import org.codetracker.api.Version;
 import org.codetracker.element.Method;
 import org.codetracker.util.GraftRevWalk;
+import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.internal.storage.commitgraph.ChangedPathFilter;
 import org.eclipse.jgit.lib.Constants;
 import org.eclipse.jgit.lib.ObjectId;
@@ -13,7 +14,10 @@ import org.eclipse.jgit.revwalk.RevSort;
 import org.eclipse.jgit.revwalk.RevWalk;
 import org.eclipse.jgit.revwalk.filter.RevFilter;
 import org.eclipse.jgit.treewalk.TreeWalk;
+import org.eclipse.jgit.treewalk.filter.AndTreeFilter;
 import org.eclipse.jgit.treewalk.filter.ChangedPathTreeFilter;
+import org.eclipse.jgit.treewalk.filter.PathSuffixFilter;
+import org.eclipse.jgit.treewalk.filter.TreeFilter;
 import org.refactoringminer.rm1.GitHistoryRefactoringMinerImpl;
 
 import java.util.ArrayDeque;
@@ -117,6 +121,50 @@ class MethodForwardGitSource implements MethodForwardWalk.Source {
             }
         }
         return null;
+    }
+
+    @Override
+    public List<MethodForwardWalk.MergeIntoOtherFolder> mergesIntoOtherFolder(String startCommitId, String endCommitId, Method method) throws Exception {
+        String filePath = method.getFilePath();
+        String pathInSourceFolder = SourceFolderMove.pathInSourceFolder(method);
+        List<MethodForwardWalk.MergeIntoOtherFolder> merges = new ArrayList<>();
+        if (pathInSourceFolder == null)
+            return merges;
+        Set<String> onPath = descendants(startCommitId, endCommitId);
+        try (RevWalk walk = new GraftRevWalk(repository)) {
+            for (RevCommit commit : oldestFirst(walk, startCommitId, endCommitId)) {
+                if (!onPath.contains(commit.getName()) || commit.getParentCount() < 2 || TreeWalk.forPath(walk.getObjectReader(), filePath, commit.getTree()) != null)
+                    continue;
+                for (int i = 1; i < commit.getParentCount(); i++) {
+                    if (onPath.contains(commit.getParent(i).getName()) && TreeWalk.forPath(walk.getObjectReader(), filePath, walk.parseCommit(commit.getParent(i)).getTree()) != null)
+                        for (String path : changedPaths(walk, commit, pathInSourceFolder))
+                            merges.add(new MethodForwardWalk.MergeIntoOtherFolder(commit.getName(), commit.getParent(i).getName(), path));
+                }
+            }
+        }
+        return merges;
+    }
+
+    /** The files of the commit with the given path in a source folder that are not the same in its first parent. */
+    private static List<String> changedPaths(RevWalk walk, RevCommit commit, String pathInSourceFolder) throws Exception {
+        List<String> paths = new ArrayList<>();
+        try (TreeWalk treeWalk = new TreeWalk(walk.getObjectReader())) {
+            treeWalk.addTree(commit.getTree());
+            treeWalk.addTree(walk.parseCommit(commit.getParent(0)).getTree());
+            treeWalk.setRecursive(true);
+            treeWalk.setFilter(AndTreeFilter.create(TreeFilter.ANY_DIFF, PathSuffixFilter.create(pathInSourceFolder)));
+            while (treeWalk.next())
+                if (treeWalk.getRawMode(0) != 0 && ("/" + treeWalk.getPathString()).endsWith("/" + pathInSourceFolder))
+                    paths.add(treeWalk.getPathString());
+        }
+        return paths;
+    }
+
+    @Override
+    public SourceFolderMove sourceFolderMove(String mergeCommitId, Method inMerge) throws Exception {
+        try (Git git = new Git(repository)) {
+            return backward.sourceFolderMove(backward.getCommits(repository, parentId(mergeCommitId), inMerge.getFilePath(), git), inMerge);
+        }
     }
 
     /** The commit and the commits between it and the tip that descend from it: the ancestry path, with both ends. */

@@ -54,6 +54,7 @@ public class MethodTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles i
         HashSet<String> analysedCommits = new HashSet<>();
         List<String> commits = null;
         String lastFileName = null;
+        File jsonFile = null;
         while (!changeHistory.isEmpty()) {
             Method currentMethod = changeHistory.poll();
             if (currentMethod.isAdded() || currentMethod.getVersion().getId().equals("0")) {
@@ -70,7 +71,7 @@ public class MethodTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles i
                 else if(className.endsWith(".kt"))
                     className = className.substring(0, className.length()-3);
                 String jsonPath = System.getProperty("user.dir") + "/src/test/resources/method/" + repoName + "-" + className + "-" + changeHistory.getMethodName() + ".json";
-                File jsonFile = new File(jsonPath);
+                jsonFile = new File(jsonPath);
                 commits = getCommits(currentMethod.getVersion().getId(), jsonFile);
                 historyReport.gitLogCommandCallsPlusPlus();
                 analysedCommits.clear();
@@ -98,6 +99,12 @@ public class MethodTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles i
                     }
                 }
                 MethodBackwardStep step = backwardStep(changeHistory, currentMethod, currentMethodFilePath, commitId, historyReport);
+                if (step.getKind() == MethodBackwardStep.Kind.IN_OTHER_FOLDER_OF_NON_FIRST_PARENT) {
+                    Method inMerge = Method.of(currentMethod.getUmlOperation(), new VersionImpl(commitId, 0, 0, ""));
+                    SourceFolderMove move = sourceFolderMove(getLightCommitModel(commitId, currentMethodFilePath).parentCommitId, jsonFile, inMerge);
+                    if (move != null)
+                        move.addTo(changeHistory.get(), inMerge);
+                }
                 if (step.stops())
                     break;
                 currentMethod = step.getCurrent();
@@ -168,6 +175,16 @@ public class MethodTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles i
         if (existsInNonFirstParent(commitId, rightMethod.getFilePath(), (model, version) -> getMethod(model, version, rightMethod::equalIdentifierIgnoringVersionAndAnnotation) != null)) {
             historyReport.step2PlusPlus();
             return MethodBackwardStep.goOn(MethodBackwardStep.Kind.IN_NON_FIRST_PARENT, currentMethod, null);
+        }
+
+        //NO CHANGE IN ANOTHER SOURCE FOLDER OF A NON-FIRST PARENT OF A MERGE COMMIT
+        Set<Method> inOtherFolder = new HashSet<>();
+        if (existsInOtherFolderOfNonFirstParent(commitId, rightMethod, (model, version) -> {
+            Method method = SourceFolderMove.follow(changeHistory, model, version, rightMethod);
+            return method != null && inOtherFolder.add(method);
+        })) {
+            historyReport.step3PlusPlus();
+            return MethodBackwardStep.stop(MethodBackwardStep.Kind.IN_OTHER_FOLDER_OF_NON_FIRST_PARENT, inOtherFolder);
         }
 
         //CHANGE BODY OR DOCUMENT

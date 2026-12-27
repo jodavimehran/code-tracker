@@ -64,6 +64,8 @@ public class MethodForwardSkipTest {
 			return list;
 		}
 		public String firstDeletion(String startCommitId, String endCommitId, String filePath) throws Exception { return source.firstDeletion(startCommitId, endCommitId, filePath); }
+		public List<MethodForwardWalk.MergeIntoOtherFolder> mergesIntoOtherFolder(String startCommitId, String endCommitId, Method method) throws Exception { return source.mergesIntoOtherFolder(startCommitId, endCommitId, method); }
+		public SourceFolderMove sourceFolderMove(String mergeCommitId, Method inMerge) throws Exception { return source.sourceFolderMove(mergeCommitId, inMerge); }
 		public String parentId(String commitId) throws Exception { return source.parentId(commitId); }
 		public Version version(String commitId) throws Exception { return source.version(commitId); }
 		public String content(String commitId, String filePath, boolean parent) throws Exception { return source.content(commitId, filePath, parent); }

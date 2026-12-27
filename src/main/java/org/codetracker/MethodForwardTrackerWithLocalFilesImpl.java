@@ -28,6 +28,8 @@ public class MethodForwardTrackerWithLocalFilesImpl implements MethodTracker {
     public static final TypeReference<Map<String, Map<String, Object>>> RECORDED = new TypeReference<Map<String, Map<String, Object>>>() {};
     static final String LOG = "log";
     static final String FIRST_DELETION = "firstDeletion";
+    static final String MERGES_INTO_OTHER_FOLDER = "mergesIntoOtherFolder";
+    static final String FILE_HISTORY = "fileHistory";
 
     private final String cloneURL;
     private final String startCommitId;
@@ -152,6 +154,10 @@ public class MethodForwardTrackerWithLocalFilesImpl implements MethodTracker {
         return startCommitId + "|" + endCommitId + "|" + filePath;
     }
 
+    static String fileHistoryQuery(String commitId, String filePath) {
+        return commitId + "|" + filePath;
+    }
+
     private class LocalSource implements MethodForwardWalk.Source {
         private final Map<String, Map<String, Object>> recorded;
 
@@ -176,6 +182,21 @@ public class MethodForwardTrackerWithLocalFilesImpl implements MethodTracker {
         public String firstDeletion(String startCommitId, String endCommitId, String filePath) {
             String deletion = (String) answer(FIRST_DELETION, firstDeletionQuery(startCommitId, endCommitId, filePath));
             return deletion.isEmpty() ? null : deletion;
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public List<MethodForwardWalk.MergeIntoOtherFolder> mergesIntoOtherFolder(String startCommitId, String endCommitId, Method method) {
+            List<MethodForwardWalk.MergeIntoOtherFolder> merges = new ArrayList<>();
+            for (List<String> merge : (List<List<String>>) answer(MERGES_INTO_OTHER_FOLDER, firstDeletionQuery(startCommitId, endCommitId, method.getFilePath())))
+                merges.add(new MethodForwardWalk.MergeIntoOtherFolder(merge.get(0), merge.get(1), merge.get(2)));
+            return merges;
+        }
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public SourceFolderMove sourceFolderMove(String mergeCommitId, Method inMerge) throws Exception {
+            return backward.sourceFolderMove((List<String>) answer(FILE_HISTORY, fileHistoryQuery(parentId(mergeCommitId), inMerge.getFilePath())), inMerge);
         }
 
         /** The cached commit, read for the given file; never fetched, so that a missing commit fails the tracking. */

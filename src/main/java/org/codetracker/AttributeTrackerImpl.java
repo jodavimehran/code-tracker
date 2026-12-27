@@ -143,6 +143,14 @@ public class AttributeTrackerImpl extends BaseTracker implements AttributeTracke
                     }
 
                     carried = null;
+                    //NO CHANGE IN ANOTHER SOURCE FOLDER OF A NON-FIRST PARENT OF A MERGE COMMIT
+                    if (existsInOtherFolderOfNonFirstParent(commitId, rightAttribute, (model, version) -> SourceFolderMove.follow(changeHistory, model, version, rightAttribute) != null)) {
+                        SourceFolderMove move = sourceFolderMove(getCommits(repository, parentCommitId, rightAttribute.getFilePath(), git), rightAttribute);
+                        if (move != null)
+                            move.addTo(changeHistory.get(), rightAttribute);
+                        historyReport.step3PlusPlus();
+                        break;
+                    }
                     String extractedClassFilePath = null;
                     //Local Refactoring
                     UMLModelDiff umlModelDiffLocal = leftModel.diff(rightModel);
@@ -357,6 +365,11 @@ public class AttributeTrackerImpl extends BaseTracker implements AttributeTracke
                         continue;
                     }
 
+                    //NO CHANGE IN ANOTHER SOURCE FOLDER OF A NON-FIRST PARENT OF A MERGE COMMIT
+                    if (existsInOtherFolderOfNonFirstParent(commitId, rightAttribute, (model, version) -> SourceFolderMove.follow(changeHistory, model, version, rightAttribute) != null)) {
+                        historyReport.step3PlusPlus();
+                        break;
+                    }
                     String extractedClassFilePath = null;
                     //Local Refactoring
                     UMLModelDiff umlModelDiffLocal = leftModel.diff(rightModel);

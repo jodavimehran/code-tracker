@@ -60,6 +60,7 @@ public class AttributeTrackerWithLocalFiles extends BaseTrackerWithLocalFiles im
         HashSet<String> analysedCommits = new HashSet<>();
         List<String> commits = null;
         String lastFileName = null;
+        File jsonFile = null;
         //what the last step read of the parent
         UMLModel lastLeftModel = null;
         String lastLeftContent = null;
@@ -78,7 +79,7 @@ public class AttributeTrackerWithLocalFiles extends BaseTrackerWithLocalFiles im
         		String className = startFilePath.substring(startFilePath.lastIndexOf("/") + 1);
         		className = className.endsWith(".java") ? className.substring(0, className.length()-5) : className;
                 String jsonPath = System.getProperty("user.dir") + "/src/test/resources/attribute/" + repoName + "-" + className + "-" + changeHistory.getAttributeName() + ".json";
-                File jsonFile = new File(jsonPath);
+                jsonFile = new File(jsonPath);
                 commits = getCommits(currentAttribute.getVersion().getId(), jsonFile);
                 historyReport.gitLogCommandCallsPlusPlus();
                 analysedCommits.clear();
@@ -165,6 +166,14 @@ public class AttributeTrackerWithLocalFiles extends BaseTrackerWithLocalFiles im
                     continue;
                 }
                 carried = null;
+                //NO CHANGE IN ANOTHER SOURCE FOLDER OF A NON-FIRST PARENT OF A MERGE COMMIT
+                if (existsInOtherFolderOfNonFirstParent(commitId, rightAttribute, (model, version) -> SourceFolderMove.follow(changeHistory, model, version, rightAttribute) != null)) {
+                    SourceFolderMove move = sourceFolderMove(parentCommitId, jsonFile, rightAttribute);
+                    if (move != null)
+                        move.addTo(changeHistory.get(), rightAttribute);
+                    historyReport.step3PlusPlus();
+                    break;
+                }
                 String extractedClassFilePath = null;
                 //Local Refactoring
                 UMLModelDiff umlModelDiffLocal = leftModel.diff(rightModel);

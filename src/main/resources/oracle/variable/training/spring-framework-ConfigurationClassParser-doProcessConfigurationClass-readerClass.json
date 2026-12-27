@@ -11,14 +11,15 @@
   "startCommitId": "b325c74216fd9564a36602158fa1269e2e832874",
   "expectedChanges": [
     {
-      "parentCommitId": "3eff36452908c06774eb4e40e4943cb794674c05",
-      "commitId": "ee36c80ca961a5b2af233cd26a5483d57939c0af",
-      "commitTime": 1329142650,
+      "parentCommitId": "d9f7fdd120409fff4491561215e5b2dda74e2b02",
+      "commitId": "bf541db5b0171931c5cd8082f95b41599aedd04c",
+      "altCommitId": "ee36c80ca961a5b2af233cd26a5483d57939c0af",
+      "commitTime": 1328648269,
       "changeType": "type change",
-      "elementFileBefore": "spring-context/src/main/java/org/springframework/context/annotation/ConfigurationClassParser.java",
-      "elementNameBefore": "spring-context/src/main/java/org.springframework.context.annotation.ConfigurationClassParser#doProcessConfigurationClass(ConfigurationClass, AnnotationMetadata)$readerClass:Class<?>(214)",
-      "elementFileAfter": "spring-context/src/main/java/org/springframework/context/annotation/ConfigurationClassParser.java",
-      "elementNameAfter": "spring-context/src/main/java/org.springframework.context.annotation.ConfigurationClassParser#doProcessConfigurationClass(ConfigurationClass, AnnotationMetadata)$readerClass:Class<?extendsBeanDefinitionReader>(219)",
+      "elementFileBefore": "org.springframework.context/src/main/java/org/springframework/context/annotation/ConfigurationClassParser.java",
+      "elementNameBefore": "org.springframework.context/src/main/java/org.springframework.context.annotation.ConfigurationClassParser#doProcessConfigurationClass(ConfigurationClass, AnnotationMetadata)$readerClass:Class<?>(214)",
+      "elementFileAfter": "org.springframework.context/src/main/java/org/springframework/context/annotation/ConfigurationClassParser.java",
+      "elementNameAfter": "org.springframework.context/src/main/java/org.springframework.context.annotation.ConfigurationClassParser#doProcessConfigurationClass(ConfigurationClass, AnnotationMetadata)$readerClass:Class<?extendsBeanDefinitionReader>(219)",
       "comment": "Change Variable Type readerClass : Class<?> to readerClass : Class<? extends BeanDefinitionReader> in method protected doProcessConfigurationClass(configClass ConfigurationClass, metadata AnnotationMetadata) : void from class org.springframework.context.annotation.ConfigurationClassParser"
     },
     {
