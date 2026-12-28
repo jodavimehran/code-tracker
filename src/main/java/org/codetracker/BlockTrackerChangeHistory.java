@@ -772,8 +772,8 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
     					Chunk<String> target = delta.getTarget();
     					List<String> affectedLines = new ArrayList<>(target.getLines());
     					for (int j=0; j<affectedLines.size(); j++) {
-    						int leftLine = parentBlockAfter.signatureStartLine() + j;
-    						int rightLine = startBlock.signatureStartLine() + j;
+    						int leftLine = parentBlockAfter.signatureStartLine() + delta.getSource().getPosition() + j;
+    						int rightLine = startBlock.signatureStartLine() + target.getPosition() + j;
     						lineAlignment.put(leftLine, rightLine);
     					}
     				}
@@ -787,7 +787,11 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
     		if (mapping instanceof LeafMapping && mapping.getFragment1() instanceof StatementObject && mapping.getFragment2() instanceof StatementObject) {
     			Block blockBefore = Block.of((StatementObject) mapping.getFragment1(), container1, parentVersion);
     			Block blockAfter = Block.of((StatementObject) mapping.getFragment2(), container2, currentVersion);
-    			int blockStartLine = lineAlignment.get(blockAfter.getLocation().getStartLine());
+    			Integer blockStartLine = lineAlignment.get(blockAfter.getLocation().getStartLine());
+    			if (blockStartLine == null) {
+    				//the line changed after this commit, and the change is in the history of the start block
+    				continue;
+    			}
     			AbstractCodeFragment fragmentStart = null;
     			for (LambdaExpressionObject lambda : startBlock.getComposite().getLambdas()) {
     				if (lambda.getBody() != null) {
@@ -798,6 +802,10 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
     						}
     					}
     				}
+    			}
+    			if (fragmentStart == null) {
+    				//part of a statement of the lambda, i.e., of a nested lambda, or in an anonymous class, which is tracked with its methods
+    				continue;
     			}
     			Block blockStart = Block.of((StatementObject) fragmentStart, startBlock.getOperation(), startBlock.getVersion());
     			//////
@@ -825,7 +833,11 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
     		else if (mapping instanceof CompositeStatementObjectMapping && !mapping.getFragment1().getLocationInfo().getCodeElementType().equals(CodeElementType.BLOCK)) {
     			Block blockBefore = Block.of((CompositeStatementObject) mapping.getFragment1(), container1, parentVersion);
     			Block blockAfter = Block.of((CompositeStatementObject) mapping.getFragment2(), container2, currentVersion);
-    			int blockStartLine = lineAlignment.get(blockAfter.getLocation().getStartLine());
+    			Integer blockStartLine = lineAlignment.get(blockAfter.getLocation().getStartLine());
+    			if (blockStartLine == null) {
+    				//the line changed after this commit, and the change is in the history of the start block
+    				continue;
+    			}
     			CompositeStatementObject fragmentStart = null;
     			for (LambdaExpressionObject lambda : startBlock.getComposite().getLambdas()) {
     				if (lambda.getBody() != null) {
@@ -836,6 +848,10 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
     						}
     					}
     				}
+    			}
+    			if (fragmentStart == null) {
+    				//part of a statement of the lambda, i.e., of a nested lambda, or in an anonymous class, which is tracked with its methods
+    				continue;
     			}
     			Block blockStart = Block.of(fragmentStart, startBlock.getOperation(), startBlock.getVersion());
     			//////
@@ -1735,6 +1751,36 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
 			}
 		}
 		return matchingIndices;
+	}
+
+	/**
+	 * Checks if the blame of the line is in the history of the nested block. The history of this block has the changes of the line
+	 * after the loop or anonymous class was replaced, and the history of the nested block has the earlier ones.
+	 *
+	 * @param historyInfo the blame of the line in the history of this block
+	 */
+	boolean isBlamedOnNested(HistoryInfo<Block> historyInfo, Block nestedBlock, int lineNumber) {
+		int startLine = nestedBlock.getLocation().getStartLine();
+		int endLine = nestedBlock.getLocation().getEndLine();
+		//the lines inside a composite statement belong to other statements
+		boolean inNested = nestedBlock.getComposite() instanceof StatementObject ? startLine <= lineNumber && lineNumber <= endLine :
+				startLine == lineNumber || endLine == lineNumber;
+		if (!inNested) {
+			return false;
+		}
+		if (historyInfo != null) {
+			for (HistoryInfo<Block> info : getHistory()) {
+				for (Change change : info.getChangeList()) {
+					if (change instanceof ReplaceLoopWithPipeline || change instanceof ReplaceAnonymousWithLambda) {
+						return true;
+					}
+				}
+				if (info.getCommitId().equals(historyInfo.getCommitId())) {
+					return false;
+				}
+			}
+		}
+		return true;
 	}
 
 	public HistoryInfo<Block> blameReturn(Block startBlock) {

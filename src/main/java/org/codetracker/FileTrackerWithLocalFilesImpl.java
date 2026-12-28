@@ -563,7 +563,7 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 				if (startBlockChangeHistory.getNested().size() > 0) {
 					for (Block nestedBlock : startBlockChangeHistory.getNested().keySet()) {
 						BlockTrackerChangeHistory nestedHistory = (BlockTrackerChangeHistory)programElementMap.get(nestedBlock);
-						if (nestedHistory.getBlockStartLineNumber() == lineNumber || nestedHistory.getBlockEndLineNumber() == lineNumber) {
+						if (startBlockChangeHistory.isBlamedOnNested(historyInfo, nestedBlock, lineNumber)) {
 							nestedBlock.checkClosingBracket(lineNumber);
 							nestedBlock.checkElseBlockStart(lineNumber);
 							nestedBlock.checkElseBlockEnd(lineNumber);
