@@ -324,7 +324,7 @@ public class AttributeTrackerChangeHistory extends AbstractChangeHistory<Attribu
         return false;
     }
 
-    private boolean handleAddAttribute(Version currentVersion, Version parentVersion, Predicate<Attribute> equalOperator, UMLAttribute umlAttribute, String comment) {
+    public boolean handleAddAttribute(Version currentVersion, Version parentVersion, Predicate<Attribute> equalOperator, UMLAttribute umlAttribute, String comment) {
         Attribute rightAttribute = Attribute.of(umlAttribute, currentVersion);
         if (equalOperator.test(rightAttribute)) {
             Attribute leftAttribute = Attribute.of(umlAttribute, parentVersion);
