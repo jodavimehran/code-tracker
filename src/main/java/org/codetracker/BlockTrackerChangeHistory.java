@@ -48,6 +48,7 @@ import com.github.difflib.patch.EqualDelta;
 import com.github.difflib.patch.InsertDelta;
 import com.github.difflib.patch.Patch;
 
+import gr.uom.java.xmi.LocationInfo;
 import gr.uom.java.xmi.UMLModel;
 import gr.uom.java.xmi.UMLOperation;
 import gr.uom.java.xmi.UMLType;
@@ -68,6 +69,7 @@ import gr.uom.java.xmi.decomposition.TryStatementObject;
 import gr.uom.java.xmi.decomposition.UMLOperationBodyMapper;
 import gr.uom.java.xmi.decomposition.VariableDeclaration;
 import gr.uom.java.xmi.diff.ExtractOperationRefactoring;
+import gr.uom.java.xmi.diff.ExtractVariableRefactoring;
 import gr.uom.java.xmi.diff.InlineOperationRefactoring;
 import gr.uom.java.xmi.diff.MergeOperationRefactoring;
 import gr.uom.java.xmi.diff.MoveCodeRefactoring;
@@ -1445,25 +1447,8 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
                 blockChangeHistory.connectRelatedNodes();
                 return true;
             }
-            for (AnonymousClassDeclarationObject anonymousClassDeclaration : composite.getAnonymousClassDeclarations()) {
-            	for (UMLAnonymousClass anonymousClass : umlOperationBodyMapper.getContainer2().getAnonymousClassList()) {
-            		if (anonymousClass.getLocationInfo().equals(anonymousClassDeclaration.getLocationInfo())) {
-            			for (UMLOperation operation : anonymousClass.getOperations()) {
-            				if (operation.getBody() != null) {
-        	            		for (CompositeStatementObject fragment : operation.getBody().getCompositeStatement().getInnerNodes()) {
-        	            			Block nestedBlockAfter = Block.of(fragment, umlOperationBodyMapper.getContainer2(), currentVersion);
-        	        	            if (equalOperator.test(nestedBlockAfter)) {
-        	        	            	Block nestedBlockBefore = Block.of(fragment, umlOperationBodyMapper.getContainer2(), parentVersion);
-        	        	                blockChangeHistory.handleAdd(nestedBlockBefore, nestedBlockAfter, "new statement");
-        	        	                elements.add(nestedBlockBefore);
-        	        	                blockChangeHistory.connectRelatedNodes();
-        	        	                return true;
-        	        	            }
-        	            		}
-        	            	}
-            			}
-            		}
-            	}
+            if (isAddedInAnonymousClass(composite, umlOperationBodyMapper, currentVersion, parentVersion, equalOperator)) {
+                return true;
             }
         }
         for (AbstractCodeFragment composite : umlOperationBodyMapper.getNonMappedLeavesT2()) {
@@ -1476,25 +1461,8 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
 	                blockChangeHistory.connectRelatedNodes();
 	                return true;
 	            }
-	            for (AnonymousClassDeclarationObject anonymousClassDeclaration : composite.getAnonymousClassDeclarations()) {
-	            	for (UMLAnonymousClass anonymousClass : umlOperationBodyMapper.getContainer2().getAnonymousClassList()) {
-	            		if (anonymousClass.getLocationInfo().equals(anonymousClassDeclaration.getLocationInfo())) {
-	            			for (UMLOperation operation : anonymousClass.getOperations()) {
-	            				if (operation.getBody() != null) {
-	        	            		for (AbstractCodeFragment fragment : operation.getBody().getCompositeStatement().getLeaves()) {
-	        	            			Block nestedBlockAfter = Block.of((StatementObject)fragment, umlOperationBodyMapper.getContainer2(), currentVersion);
-	        	        	            if (equalOperator.test(nestedBlockAfter)) {
-	        	        	            	Block nestedBlockBefore = Block.of((StatementObject)fragment, umlOperationBodyMapper.getContainer2(), parentVersion);
-	        	        	                blockChangeHistory.handleAdd(nestedBlockBefore, nestedBlockAfter, "new statement");
-	        	        	                elements.add(nestedBlockBefore);
-	        	        	                blockChangeHistory.connectRelatedNodes();
-	        	        	                return true;
-	        	        	            }
-	        	            		}
-	        	            	}
-	            			}
-	            		}
-	            	}
+	            if (isAddedInAnonymousClass(composite, umlOperationBodyMapper, currentVersion, parentVersion, equalOperator)) {
+	                return true;
 	            }
         	}
         }
@@ -1511,8 +1479,58 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
                 }
 			}
 		}
+		//RefactoringMiner reports the declaration of an extracted variable neither as matched nor as new
+		for (Refactoring refactoring : umlOperationBodyMapper.getRefactoringsAfterPostProcessing()) {
+			if (refactoring instanceof ExtractVariableRefactoring && umlOperationBodyMapper.getContainer2().getBody() != null) {
+				LocationInfo variable = ((ExtractVariableRefactoring) refactoring).getVariableDeclaration().getLocationInfo();
+				for (AbstractCodeFragment leaf : umlOperationBodyMapper.getContainer2().getBody().getCompositeStatement().getLeaves()) {
+					if (leaf.getLocationInfo().subsumes(variable) && addIfEqual(leaf, umlOperationBodyMapper, currentVersion, parentVersion, equalOperator)) {
+						return true;
+					}
+				}
+			}
+		}
         return false;
     }
+
+	/** Checks all statements in the anonymous classes that are declared in a new statement. */
+	private boolean isAddedInAnonymousClass(AbstractCodeFragment newStatement, UMLOperationBodyMapper umlOperationBodyMapper, Version currentVersion, Version parentVersion, Predicate<Block> equalOperator) {
+		for (AnonymousClassDeclarationObject anonymousClassDeclaration : newStatement.getAnonymousClassDeclarations()) {
+			for (UMLAnonymousClass anonymousClass : umlOperationBodyMapper.getContainer2().getAnonymousClassList()) {
+				if (anonymousClass.getLocationInfo().equals(anonymousClassDeclaration.getLocationInfo())) {
+					for (UMLOperation operation : anonymousClass.getOperations()) {
+						if (operation.getBody() != null) {
+							for (AbstractCodeFragment statement : operation.getBody().getCompositeStatement().getAllStatements()) {
+								if (addIfEqual(statement, umlOperationBodyMapper, currentVersion, parentVersion, equalOperator)) {
+									return true;
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+		return false;
+	}
+
+	private boolean addIfEqual(AbstractCodeFragment statement, UMLOperationBodyMapper umlOperationBodyMapper, Version currentVersion, Version parentVersion, Predicate<Block> equalOperator) {
+		Block blockAfter = blockOf(statement, umlOperationBodyMapper.getContainer2(), currentVersion);
+		if (blockAfter == null || !equalOperator.test(blockAfter)) {
+			return false;
+		}
+		Block blockBefore = blockOf(statement, umlOperationBodyMapper.getContainer2(), parentVersion);
+		blockChangeHistory.handleAdd(blockBefore, blockAfter, "new statement");
+		elements.add(blockBefore);
+		blockChangeHistory.connectRelatedNodes();
+		return true;
+	}
+
+	private static Block blockOf(AbstractCodeFragment statement, VariableDeclarationContainer operation, Version version) {
+		if (statement instanceof CompositeStatementObject) {
+			return Block.of((CompositeStatementObject) statement, operation, version);
+		}
+		return statement instanceof StatementObject ? Block.of((StatementObject) statement, operation, version) : null;
+	}
 
     public boolean checkRefactoredMethod(Version currentVersion, Version parentVersion, Predicate<Method> equalMethod, Block rightBlock, List<Refactoring> refactorings) {
         for (Refactoring refactoring : refactorings) {
@@ -1838,7 +1856,7 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
 					}
 				}
 				else if (startBlock.isDoWhileConditional()) {
-					if (change instanceof ExpressionChange) {
+					if (change instanceof Introduced || change instanceof ExpressionChange) {
 						return historyInfo;
 					}
 				}

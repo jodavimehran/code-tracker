@@ -1364,7 +1364,7 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 						BlockTrackerChangeHistory startBlockChangeHistory = (BlockTrackerChangeHistory) programElementMap.get(startBlock);
 						if (startBlock.getOperation().equals(startMethod.getUmlOperation()) ||
 								matchingPeekMethod(rightMethod, startBlockChangeHistory)) {
-							Block currentBlock = startBlockChangeHistory.poll();
+							Block currentBlock = startBlockChangeHistory.peek();
 							if (currentBlock == null) {
 								continue;
 							}
@@ -1372,6 +1372,7 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 							if (rightBlock == null) {
 								continue;
 							}
+							startBlockChangeHistory.poll();
 							startBlockChangeHistory.addedMethod(rightMethod, rightBlock, parentVersion);
 						}
 					}
