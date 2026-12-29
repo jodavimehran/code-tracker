@@ -83,6 +83,77 @@ public class DeclarationBlameTest {
 				"	void close() { }\n");
 	}
 
+	/** The line of a method belongs to its statement, so that no line belongs to the method itself. */
+	@Test
+	public void methodWithStatementInOneLine() throws Exception {
+		assertBlame(
+				"0 	int width() { return 1; }\n" +
+				"1 	int height() { return 2; }\n" +
+				"2 	int depth() { return 3; }\n",
+				"	int width() { return 1; }\n" +
+				"	int height() { return 1; }\n",
+				"	int width() { return 1; }\n" +
+				"	int height() { return 2; }\n");
+	}
+
+	@Test
+	public void methodWithStatementInOneLineInEnumConstant() throws Exception {
+		assertBlame(
+				"0 	enum Unit {\n" +
+				"0 		METER {\n" +
+				"0 			int size() { return 1; }\n" +
+				"0 		},\n" +
+				"0 		MILE {\n" +
+				"1 			int size() { return 1609; }\n" +
+				"2 			int feet() { return 5280; }\n" +
+				"0 		};\n" +
+				"0 		abstract int size();\n" +
+				"0 	}\n",
+				"	enum Unit {\n" +
+				"		METER {\n" +
+				"			int size() { return 1; }\n" +
+				"		},\n" +
+				"		MILE {\n" +
+				"			int size() { return 1600; }\n" +
+				"		};\n" +
+				"		abstract int size();\n" +
+				"	}\n",
+				"	enum Unit {\n" +
+				"		METER {\n" +
+				"			int size() { return 1; }\n" +
+				"		},\n" +
+				"		MILE {\n" +
+				"			int size() { return 1609; }\n" +
+				"		};\n" +
+				"		abstract int size();\n" +
+				"	}\n");
+	}
+
+	@Test
+	public void methodWithStatementInOneLineAndAnnotation() throws Exception {
+		assertBlame(
+				"1 	@Deprecated\n" +
+				"0 	int width() { return 1; }\n" +
+				"2 	@Deprecated\n" +
+				"2 	// the height\n" +
+				"2 	int height() { return 2; }\n",
+				"	int width() { return 1; }\n",
+				"	@Deprecated\n" +
+				"	int width() { return 1; }\n");
+	}
+
+	/** The line of these methods belongs to their annotation or comment. */
+	@Test
+	public void methodWithAnnotationOrCommentInOneLine() throws Exception {
+		assertBlame(
+				"0 	@Deprecated void open() { }\n" +
+				"1 	@Deprecated void close() { }\n" +
+				"0 	void start() { /* nothing */ }\n" +
+				"1 	void stop() { /* nothing */ }\n",
+				"	@Deprecated void open() { }\n" +
+				"	void start() { /* nothing */ }\n");
+	}
+
 	@Test
 	public void bodyInTheLastLineOfTheSignature() throws Exception {
 		assertBlame(

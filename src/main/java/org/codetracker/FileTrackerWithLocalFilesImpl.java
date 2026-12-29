@@ -246,6 +246,7 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 				lineNumber++;
 			}
 		}
+		trackMethodsWithoutLine(startVersion);
 		HashSet<String> analysedCommits = new HashSet<>();
 		List<String> commits = null;
 		String lastFileName = null;
@@ -1208,6 +1209,31 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 		changeHistory.addFirst(method);
 		changeHistory.get().addNode(method);
 		programElementMap.put(method, changeHistory);
+	}
+
+	/**
+	 * A line belongs to its innermost element, so that a method in a single line can be without a line of its own.
+	 * Tracks these methods too, because statements, comments and annotations are processed with their method.
+	 */
+	private void trackMethodsWithoutLine(Version startVersion) {
+		for (CodeElement key : new ArrayList<>(programElementMap.keySet())) {
+			VariableDeclarationContainer operation = null;
+			if (key instanceof Block) {
+				operation = ((Block) key).getOperation();
+			}
+			else if (key instanceof Comment) {
+				operation = ((Comment) key).getOperation().orElse(null);
+			}
+			else if (key instanceof Annotation) {
+				operation = ((Annotation) key).getOperation().orElse(null);
+			}
+			if (operation instanceof UMLOperation || operation instanceof UMLInitializer) {
+				Method method = Method.of(operation, startVersion);
+				if (!programElementMap.containsKey(method)) {
+					track(method);
+				}
+			}
+		}
 	}
 
 	/** Statements that were moved from another method continue there. Tracks that method too, because statements are processed with their method. */
