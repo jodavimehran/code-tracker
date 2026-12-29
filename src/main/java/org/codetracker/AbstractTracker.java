@@ -213,7 +213,7 @@ public abstract class AbstractTracker {
 	            if (classDiff instanceof UMLClassRenameDiff) {
 	                UMLClassMatcher.MatchResult matchResult = ((UMLClassRenameDiff) classDiff).getMatchResult();
 	                int matchedMembers = matchResult.getMatchedOperations() + matchResult.getMatchedAttributes();
-	                if (matchedMembers > maxMatchedMembers) {
+	                if (maxRenameDiff == null || matchedMembers > maxMatchedMembers) {
 	                    maxMatchedMembers = matchedMembers;
 	                    maxRenameDiff = classDiff;
 	                }
@@ -221,7 +221,7 @@ public abstract class AbstractTracker {
 	            else if (classDiff instanceof UMLClassMoveDiff) {
 	                UMLClassMatcher.MatchResult matchResult = ((UMLClassMoveDiff) classDiff).getMatchResult();
 	                int matchedMembers = matchResult.getMatchedOperations() + matchResult.getMatchedAttributes();
-	                if (matchedMembers > maxMatchedMembers) {
+	                if (maxRenameDiff == null || matchedMembers > maxMatchedMembers) {
 	                    maxMatchedMembers = matchedMembers;
 	                    maxRenameDiff = classDiff;
 	                }
