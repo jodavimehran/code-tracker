@@ -186,13 +186,14 @@ public class AttributeTrackerWithLocalFiles extends BaseTrackerWithLocalFiles im
                     for (Refactoring r : refactorings) {
                         if (r.getRefactoringType().equals(RefactoringType.RENAME_ATTRIBUTE)) {
                             RenameAttributeRefactoring renameAttributeRefactoring = (RenameAttributeRefactoring)r;
-                            if (renameAttributeRefactoring.getRenamedAttribute().getType() != null) {
+                            if (renameAttributeRefactoring.getRenamedAttribute().getType() != null &&
+                                        rightAttribute.equalIdentifierIgnoringVersion(Attribute.of(renameAttributeRefactoring.getRenamedAttribute(), currentVersion))) {
                                 renamedAttributeClassType = renameAttributeRefactoring.getRenamedAttribute().getType().getClassType();
                             }
                             if (renamedAttributeClassType != null) {
                                 CommitModel commitModel = getCommitModel(currentVersion.getId());
                                 for (String filePath : commitModel.fileContentsCurrentOriginal.keySet()) {
-                                    if (filePath.endsWith(renamedAttributeClassType + ".java") && !commitModel.fileContentsBeforeOriginal.keySet().contains(filePath)) {
+                                    if (filePath.endsWith("/" + renamedAttributeClassType + ".java") && !commitModel.fileContentsBeforeOriginal.keySet().contains(filePath) && !commitModel.renamedFilesHint.containsValue(filePath)) {
                                         extractedClassFilePath = filePath;
                                         break;
                                     }
