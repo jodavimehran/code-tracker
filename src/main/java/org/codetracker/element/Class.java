@@ -9,6 +9,7 @@ import gr.uom.java.xmi.UMLImport;
 import gr.uom.java.xmi.UMLJavadoc;
 import gr.uom.java.xmi.UMLPackage;
 
+import org.apache.commons.lang3.StringUtils;
 import org.codetracker.api.Version;
 import org.codetracker.util.IdentityMemo;
 
@@ -78,6 +79,13 @@ public class Class extends BaseCodeElement {
 				classSignatureStartLine = clazz.getSuperclass().getLocationInfo().getStartLine();
 		}
 		return classSignatureStartLine;
+	}
+
+	private int signatureEndLine() {
+		int startLine = signatureStartLine() != -1 ? signatureStartLine() : getLocation().getStartLine();
+		if (isMultiLine())
+			return startLine + StringUtils.countMatches(((UMLClass) umlClass).getActualSignature(), '\n');
+		return startLine;
 	}
 
     public boolean isMultiLine() {
@@ -166,7 +174,8 @@ public class Class extends BaseCodeElement {
     }
 
 	public void checkClosingBracket(int lineNumber) {
-		if (getLocation().getEndLine() == lineNumber) {
+		//the last line of the signature is not a closing bracket, e.g., in a class that is declared in one line
+		if (getLocation().getEndLine() == lineNumber && signatureEndLine() < lineNumber) {
 			setClosingCurlyBracket(true);
 		}
 	}

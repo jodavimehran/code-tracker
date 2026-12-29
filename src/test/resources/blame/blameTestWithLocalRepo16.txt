@@ -934,7 +934,7 @@ a5ba3e906 okhttp/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.
 a589b8170 okhttp/src/main/java/okhttp3/internal/http2/Http2Connection.java                     (jwilson        2016-12-27 01:24:50 +0000 934)      * {@linkplain Http2Stream#sendResponseHeaders replying to the stream} or {@linkplain
 a589b8170 okhttp/src/main/java/okhttp3/internal/http2/Http2Connection.java                     (jwilson        2016-12-27 01:24:50 +0000 935)      * Http2Stream#close closing it}. This response does not need to be synchronous.
 38aaf7bca okhttp/src/main/java/com/squareup/okhttp/internal/framed/FramedConnection.java       (jwilson        2015-12-06 14:59:24 +0000 936)      */
-38aaf7bca okhttp/src/main/java/com/squareup/okhttp/internal/framed/FramedConnection.java       (jwilson        2015-12-06 14:59:24 +0000 937)     public abstract void onStream(Http2Stream stream) throws IOException;
+3d43a8dba okhttp/src/main/java/okhttp3/internal/framed/FramedConnection.java                   (jwilson        2016-07-09 22:09:19 +0000 937)     public abstract void onStream(Http2Stream stream) throws IOException;
                                                                                                                                          938)
 38aaf7bca okhttp/src/main/java/com/squareup/okhttp/internal/framed/FramedConnection.java       (jwilson        2015-12-06 14:59:24 +0000 939)     /**
 98ae0fb92 okhttp/src/main/java/okhttp3/internal/framed/FramedConnection.java                   (jwilson        2015-12-24 00:34:28 +0000 940)      * Notification that the connection's peer's settings may have changed. Implementations should
