@@ -5,6 +5,7 @@ import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -39,6 +40,7 @@ import gr.uom.java.xmi.UMLAnonymousClass;
 import gr.uom.java.xmi.UMLAttribute;
 import gr.uom.java.xmi.UMLClass;
 import gr.uom.java.xmi.UMLEnumConstant;
+import gr.uom.java.xmi.UMLOperation;
 import gr.uom.java.xmi.decomposition.AbstractExpression;
 import gr.uom.java.xmi.decomposition.UMLOperationBodyMapper;
 import gr.uom.java.xmi.diff.AddAttributeAnnotationRefactoring;
@@ -274,6 +276,22 @@ public class AttributeTrackerChangeHistory extends AbstractChangeHistory<Attribu
             }
         }
 
+        //RefactoringMiner reports an anonymous class as added only if no other one had the same attributes and operations before
+        for (UMLClass newClass : modelDiff.getAddedClasses()) {
+            if (isAddedWithAnonymousClass(newClass.getAnonymousClassList(), currentVersion, parentVersion, equalOperator))
+                return true;
+        }
+        for (UMLClassBaseDiff classDiff : allClassesDiff) {
+            for (UMLOperation addedOperation : classDiff.getAddedOperations()) {
+                if (isAddedWithAnonymousClass(addedOperation.getAnonymousClassList(), currentVersion, parentVersion, equalOperator))
+                    return true;
+            }
+            for (UMLOperationBodyMapper mapper : classDiff.getOperationBodyMapperList()) {
+                if (isAddedInAnonymousClass(mapper, currentVersion, parentVersion, equalOperator))
+                    return true;
+            }
+        }
+
         for (UMLClassRenameDiff classRenameDiff : modelDiff.getClassRenameDiffList()) {
             for (UMLAnonymousClass addedAnonymousClass : classRenameDiff.getAddedAnonymousClasses()) {
                 for (UMLAttribute umlAttribute : addedAnonymousClass.getAttributes()) {
@@ -319,6 +337,31 @@ public class AttributeTrackerChangeHistory extends AbstractChangeHistory<Attribu
                     if (handleAddAttribute(currentVersion, parentVersion, equalOperator, umlAttribute, "added with new class"))
                         return true;
                 }
+            }
+        }
+        return false;
+    }
+
+    private boolean isAddedWithAnonymousClass(List<UMLAnonymousClass> addedAnonymousClasses, Version currentVersion, Version parentVersion, Predicate<Attribute> equalOperator) {
+        for (UMLAnonymousClass addedAnonymousClass : addedAnonymousClasses) {
+            for (UMLAttribute umlAttribute : addedAnonymousClass.getAttributes()) {
+                if (handleAddAttribute(currentVersion, parentVersion, equalOperator, umlAttribute, "added with new anonymous class"))
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    /** Checks if the attribute was added to an existing anonymous class in the operation of the mapper. */
+    private boolean isAddedInAnonymousClass(UMLOperationBodyMapper enclosingMapper, Version currentVersion, Version parentVersion, Predicate<Attribute> equalOperator) {
+        for (UMLAnonymousClassDiff anonymousClassDiff : enclosingMapper.getAnonymousClassDiffs()) {
+            for (UMLAttribute umlAttribute : anonymousClassDiff.getAddedAttributes()) {
+                if (handleAddAttribute(currentVersion, parentVersion, equalOperator, umlAttribute, "new attribute"))
+                    return true;
+            }
+            for (UMLOperationBodyMapper mapper : anonymousClassDiff.getOperationBodyMapperList()) {
+                if (isAddedInAnonymousClass(mapper, currentVersion, parentVersion, equalOperator))
+                    return true;
             }
         }
         return false;
@@ -515,7 +558,7 @@ public class AttributeTrackerChangeHistory extends AbstractChangeHistory<Attribu
         	for (UMLAttribute umlAttributeAfter : anonymousClassAfter.getAttributes()) {
                 Attribute attributeAfter = Attribute.of(umlAttributeAfter, currentVersion);
                 if (equalOperator.test(attributeAfter)) {
-                	for (UMLAnonymousClass anonymousClassBefore : originalClass.getAnonymousClassList()) {
+                	for (UMLAnonymousClass anonymousClassBefore : samePositionFirst(originalClass, movedClass, anonymousClassAfter)) {
 	                	for (UMLAttribute umlAttributeBefore : anonymousClassBefore.getAttributes()) {
 	                        if (umlAttributeAfter.equals(umlAttributeBefore)) {
 	                            Attribute attributeBefore = Attribute.of(umlAttributeBefore, parentVersion);
@@ -531,7 +574,7 @@ public class AttributeTrackerChangeHistory extends AbstractChangeHistory<Attribu
         	for (UMLAttribute umlAttributeAfter : anonymousClassAfter.getEnumConstants()) {
                 Attribute attributeAfter = Attribute.of(umlAttributeAfter, currentVersion);
                 if (equalOperator.test(attributeAfter)) {
-                	for (UMLAnonymousClass anonymousClassBefore : originalClass.getAnonymousClassList()) {
+                	for (UMLAnonymousClass anonymousClassBefore : samePositionFirst(originalClass, movedClass, anonymousClassAfter)) {
 	                	for (UMLAttribute umlAttributeBefore : anonymousClassBefore.getEnumConstants()) {
 	                        if (umlAttributeAfter.equals(umlAttributeBefore)) {
 	                            Attribute attributeBefore = Attribute.of(umlAttributeBefore, parentVersion);
@@ -546,6 +589,17 @@ public class AttributeTrackerChangeHistory extends AbstractChangeHistory<Attribu
         	}
         }
         return false;
+    }
+
+    /**
+     * The anonymous classes of the original class. The one in the same position as the given anonymous class of the moved class
+     * is the first one, because many anonymous classes can have the same attribute.
+     */
+    private static List<UMLAnonymousClass> samePositionFirst(UMLClass originalClass, UMLClass movedClass, UMLAnonymousClass anonymousClassAfter) {
+        String position = anonymousClassAfter.getCodePath().substring(movedClass.getName().length());
+        List<UMLAnonymousClass> anonymousClasses = new ArrayList<>(originalClass.getAnonymousClassList());
+        anonymousClasses.sort(Comparator.comparing(anonymousClass -> !anonymousClass.getCodePath().substring(originalClass.getName().length()).equals(position)));
+        return anonymousClasses;
     }
 
     private Map<Pair<Attribute, Attribute>, List<Integer>> lineChangeMap = new LinkedHashMap<>();

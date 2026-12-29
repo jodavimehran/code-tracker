@@ -187,6 +187,21 @@ public abstract class AbstractTracker {
 	    return null;
 	}
 
+	private static UMLOperationBodyMapper findAnonymousClassBodyMapper(UMLOperationBodyMapper enclosingMapper, Method method, Version currentVersion) {
+	    for (UMLAnonymousClassDiff anonymousClassDiff : enclosingMapper.getAnonymousClassDiffs()) {
+	        for (UMLOperationBodyMapper mapper : anonymousClassDiff.getOperationBodyMapperList()) {
+	            if (method.equalIdentifierIgnoringVersion(Method.of(mapper.getContainer2(), currentVersion))) {
+	                return mapper;
+	            }
+	            UMLOperationBodyMapper nestedMapper = findAnonymousClassBodyMapper(mapper, method, currentVersion);
+	            if (nestedMapper != null) {
+	                return nestedMapper;
+	            }
+	        }
+	    }
+	    return null;
+	}
+
 	protected static UMLOperationBodyMapper findBodyMapper(UMLModelDiff umlModelDiff, Method method, Version currentVersion, Version parentVersion) throws RefactoringMinerTimedOutException {
 		UMLAbstractClassDiff umlClassDiff = getUMLClassDiff(umlModelDiff, method.getUmlOperation().getLocationInfo().getSourceFolder(), method.getUmlOperation().getClassName());
 	    if (umlClassDiff != null) {
@@ -198,6 +213,15 @@ public abstract class AbstractTracker {
 	            Method methodRight = Method.of(operationBodyMapper.getContainer2(), currentVersion);
 	            if (method.equalIdentifierIgnoringVersion(methodRight)) {
 	                return operationBodyMapper;
+	            }
+	        }
+	    }
+	    //the class diff is that of a single anonymous class, but many of them can have the same name in a method
+	    for (UMLClassBaseDiff classDiff : getAllClassesDiff(umlModelDiff)) {
+	        for (UMLOperationBodyMapper operationBodyMapper : classDiff.getOperationBodyMapperList()) {
+	            UMLOperationBodyMapper anonymousClassBodyMapper = findAnonymousClassBodyMapper(operationBodyMapper, method, currentVersion);
+	            if (anonymousClassBodyMapper != null) {
+	                return anonymousClassBodyMapper;
 	            }
 	        }
 	    }

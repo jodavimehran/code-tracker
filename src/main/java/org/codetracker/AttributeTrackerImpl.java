@@ -163,7 +163,8 @@ public class AttributeTrackerImpl extends BaseTracker implements AttributeTracke
                         for (Refactoring r : refactorings) {
                             if (r.getRefactoringType().equals(RefactoringType.RENAME_ATTRIBUTE)) {
                                 RenameAttributeRefactoring renameAttributeRefactoring = (RenameAttributeRefactoring)r;
-                                if (renameAttributeRefactoring.getRenamedAttribute().getType() != null) {
+                                if (renameAttributeRefactoring.getRenamedAttribute().getType() != null &&
+                                            rightAttribute.equalIdentifierIgnoringVersion(Attribute.of(renameAttributeRefactoring.getRenamedAttribute(), currentVersion))) {
                                     renamedAttributeClassType = renameAttributeRefactoring.getRenamedAttribute().getType().getClassType();
                                 }
                                 if (renamedAttributeClassType != null) {
@@ -172,7 +173,7 @@ public class AttributeTrackerImpl extends BaseTracker implements AttributeTracke
                                     Set<String> filePathsCurrent = new HashSet<>();
                                     populateFileSets(currentVersion.getId(), filePathsBefore, filePathsCurrent, renamedFilesHint);
                                     for (String filePath : filePathsCurrent) {
-                                        if (filePath.endsWith(renamedAttributeClassType + ".java") && !filePathsBefore.contains(filePath)) {
+                                        if (filePath.endsWith("/" + renamedAttributeClassType + ".java") && !filePathsBefore.contains(filePath) && !renamedFilesHint.containsValue(filePath)) {
                                             extractedClassFilePath = filePath;
                                             break;
                                         }
@@ -382,7 +383,8 @@ public class AttributeTrackerImpl extends BaseTracker implements AttributeTracke
                         for (Refactoring r : refactorings) {
                             if (r.getRefactoringType().equals(RefactoringType.RENAME_ATTRIBUTE)) {
                                 RenameAttributeRefactoring renameAttributeRefactoring = (RenameAttributeRefactoring)r;
-                                if (renameAttributeRefactoring.getRenamedAttribute().getType() != null) {
+                                if (renameAttributeRefactoring.getRenamedAttribute().getType() != null &&
+                                            rightAttribute.equalIdentifierIgnoringVersion(Attribute.of(renameAttributeRefactoring.getRenamedAttribute(), currentVersion))) {
                                     renamedAttributeClassType = renameAttributeRefactoring.getRenamedAttribute().getType().getClassType();
                                 }
                                 if (renamedAttributeClassType != null) {
@@ -391,7 +393,7 @@ public class AttributeTrackerImpl extends BaseTracker implements AttributeTracke
                                     Set<String> filePathsCurrent = new HashSet<>();
                                     populateFileSets(currentVersion.getId(), filePathsBefore, filePathsCurrent, renamedFilesHint);
                                     for (String filePath : filePathsCurrent) {
-                                        if (filePath.endsWith(renamedAttributeClassType + ".java") && !filePathsBefore.contains(filePath)) {
+                                        if (filePath.endsWith("/" + renamedAttributeClassType + ".java") && !filePathsBefore.contains(filePath) && !renamedFilesHint.containsValue(filePath)) {
                                             extractedClassFilePath = filePath;
                                             break;
                                         }

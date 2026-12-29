@@ -129,10 +129,10 @@ c5f58e454 okhttp/src/main/java/com/squareup/okhttp/internal/framed/FramedConnect
                                                                                                                                          129)
 d1e845a4d okhttp/src/main/java/okhttp3/internal/http2/Http2Connection.java                     (Niklas Baudy   2016-11-29 15:53:08 +0000 130)   boolean receivedInitialPeerSettings = false;
 889bc764a okhttp/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java           (Jesse Wilson   2014-04-18 15:58:54 +0000 131)   final Socket socket;
-ef30f7efc okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (Adrian Cole    2014-01-19 04:46:50 +0000 132)   final Http2Writer writer;
+3d43a8dba okhttp/src/main/java/okhttp3/internal/framed/FramedConnection.java                   (jwilson        2016-07-09 22:09:19 +0000 132)   final Http2Writer writer;
                                                                                                                                          133)
 d4508141f okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (Adrian Cole    2014-01-26 19:48:15 +0000 134)   // Visible for testing
-d4508141f okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (Adrian Cole    2014-01-26 19:48:15 +0000 135)   final ReaderRunnable readerRunnable;
+3d43a8dba okhttp/src/main/java/okhttp3/internal/framed/FramedConnection.java                   (jwilson        2016-07-09 22:09:19 +0000 135)   final ReaderRunnable readerRunnable;
                                                                                                                                          136)
 d1e845a4d okhttp/src/main/java/okhttp3/internal/http2/Http2Connection.java                     (Niklas Baudy   2016-11-29 15:53:08 +0000 137)   Http2Connection(Builder builder) {
 a5ba3e906 okhttp/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java           (Adrian Cole    2014-03-02 05:23:04 +0000 138)     pushObserver = builder.pushObserver;
@@ -594,7 +594,7 @@ d990b5819 okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyC
 98ae0fb92 okhttp/src/main/java/okhttp3/internal/framed/FramedConnection.java                   (jwilson        2015-12-24 00:34:28 +0000 594)    * async task to do so.
 d990b5819 okhttp-protocols/src/main/java/com/squareup/okhttp/internal/spdy/SpdyConnection.java (Adrian Cole    2014-01-26 22:01:36 +0000 595)    */
 3d43a8dba okhttp/src/main/java/okhttp3/internal/framed/FramedConnection.java                   (jwilson        2016-07-09 22:09:19 +0000 596)   class ReaderRunnable extends NamedRunnable implements Http2Reader.Handler {
-7fc2993c4 okhttp/src/main/java/com/squareup/okhttp/internal/framed/FramedConnection.java       (jwilson        2015-12-01 03:57:12 +0000 597)     final Http2Reader reader;
+3d43a8dba okhttp/src/main/java/okhttp3/internal/framed/FramedConnection.java                   (jwilson        2016-07-09 22:09:19 +0000 597)     final Http2Reader reader;
                                                                                                                                          598)
 d1e845a4d okhttp/src/main/java/okhttp3/internal/http2/Http2Connection.java                     (Niklas Baudy   2016-11-29 15:53:08 +0000 599)     ReaderRunnable(Http2Reader reader) {
 2dade1768 okhttp/src/main/java/okhttp3/internal/framed/FramedConnection.java                   (jwilson        2016-02-06 17:38:21 +0000 600)       super("OkHttp %s", hostname);
