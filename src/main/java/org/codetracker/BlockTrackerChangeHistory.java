@@ -676,6 +676,11 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
                                         }
                                     }
                                 }
+                                //statements that are new in this method
+                                if (equalMethod.test(Method.of(bodyMapper.getContainer2(), currentVersion)) &&
+                                        checkBodyOfMatchedOperations(currentVersion, parentVersion, rightBlock::equalIdentifierIgnoringVersion, bodyMapper)) {
+                                    return true;
+                                }
                             }
                         }
                     }
@@ -1438,6 +1443,14 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
     }
 
     private boolean isAdded(UMLOperationBodyMapper umlOperationBodyMapper, Version currentVersion, Version parentVersion, Predicate<Block> equalOperator) {
+        //a method that had no body, e.g., an interface method that became a default method
+        if (umlOperationBodyMapper.getContainer1() instanceof UMLOperation && umlOperationBodyMapper.getContainer1().getBody() == null && umlOperationBodyMapper.getContainer2().getBody() != null) {
+            for (AbstractCodeFragment statement : umlOperationBodyMapper.getContainer2().getBody().getCompositeStatement().getAllStatements()) {
+                if (addIfEqual(statement, umlOperationBodyMapper, currentVersion, parentVersion, equalOperator)) {
+                    return true;
+                }
+            }
+        }
         for (CompositeStatementObject composite : umlOperationBodyMapper.getNonMappedInnerNodesT2()) {
             Block blockAfter = Block.of(composite, umlOperationBodyMapper.getContainer2(), currentVersion);
             if (equalOperator.test(blockAfter)) {
