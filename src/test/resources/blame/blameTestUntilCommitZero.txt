@@ -1328,7 +1328,7 @@ f048af3fd org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java    
 f048af3fd org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Shawn O. Pearce           2010-08-21 00:41:27 +0000 1328) 		// by having set the weights above to 0 and allowing the delta
 f048af3fd org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Shawn O. Pearce           2010-08-21 00:41:27 +0000 1329) 		// search code to discover the missing object and skip over it, or
 f048af3fd org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Shawn O. Pearce           2010-08-21 00:41:27 +0000 1330) 		// abort with an exception if we actually had to have it.
-dfad23bf3 org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Shawn O. Pearce           2010-07-10 02:14:18 +0000 1331) 		//
+f048af3fd org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Shawn O. Pearce           2010-08-21 00:41:27 +0000 1331) 		//
 7505b9354 org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Shawn O. Pearce           2011-02-23 19:56:19 +0000 1332) 		final long sizingStart = System.currentTimeMillis();
 16b8ebf2d org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Dave Borowitz             2011-11-14 18:27:45 +0000 1333) 		beginPhase(PackingPhase.GETTING_SIZES, monitor, cnt);
 f048af3fd org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Shawn O. Pearce           2010-08-21 00:41:27 +0000 1334) 		AsyncObjectSizeQueue<ObjectToPack> sizeQueue = reader.getObjectSize(
@@ -2152,7 +2152,7 @@ bf4ffff07 org.eclipse.jgit/src/org/eclipse/jgit/lib/PackWriter.java             
 8ac65d33e org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Shawn O. Pearce           2011-04-01 21:40:33 +0000 2152) 			if (otp.isReuseAsIs() && !otp.isDeltaRepresentation()) {
 8ac65d33e org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Shawn O. Pearce           2011-04-01 21:40:33 +0000 2153) 				// We've chosen another PACK_WHOLE format for this object,
 8ac65d33e org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Shawn O. Pearce           2011-04-01 21:40:33 +0000 2154) 				// choose the one that has the smaller compressed size.
-bf4ffff07 org.eclipse.jgit/src/org/eclipse/jgit/lib/PackWriter.java                   (Shawn O. Pearce           2010-06-26 21:16:06 +0000 2155) 				//
+8ac65d33e org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Shawn O. Pearce           2011-04-01 21:40:33 +0000 2155) 				//
 bf4ffff07 org.eclipse.jgit/src/org/eclipse/jgit/lib/PackWriter.java                   (Shawn O. Pearce           2010-06-26 21:16:06 +0000 2156) 				if (otp.getWeight() <= nWeight)
 bf4ffff07 org.eclipse.jgit/src/org/eclipse/jgit/lib/PackWriter.java                   (Shawn O. Pearce           2010-06-26 21:16:06 +0000 2157) 					return;
 bf4ffff07 org.eclipse.jgit/src/org/eclipse/jgit/lib/PackWriter.java                   (Shawn O. Pearce           2010-06-26 21:16:06 +0000 2158) 			}
