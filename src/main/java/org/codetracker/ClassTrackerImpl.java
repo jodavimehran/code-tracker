@@ -185,7 +185,7 @@ public class ClassTrackerImpl extends BaseTracker implements ClassTracker {
                         if (!commitModel.moveSourceFolderRefactorings.isEmpty()) {
                             Pair<UMLModel, UMLModel> umlModelPairPartial = getUMLModelPair(commitModel, rightClass.getFilePath(), s -> true, true);
                             UMLModelDiff umlModelDiffPartial = umlModelPairPartial.getLeft().diff(umlModelPairPartial.getRight());
-                            List<Refactoring> refactoringsPartial = umlModelDiffPartial.getRefactorings();
+                            List<Refactoring> refactoringsPartial = MovedAnnotations.refactorings(umlModelDiffPartial);
                             Set<Class> classRefactored = changeHistory.analyseClassRefactorings(refactoringsPartial, currentVersion, parentVersion, rightClass::equalIdentifierIgnoringVersion);
                             boolean refactored = !classRefactored.isEmpty();
                             if (refactored) {
@@ -204,7 +204,7 @@ public class ClassTrackerImpl extends BaseTracker implements ClassTracker {
                             Pair<UMLModel, UMLModel> umlModelPairAll = getUMLModelPair(commitModel, rightClass.getFilePath(), s -> true, false);
                             UMLModelDiff umlModelDiffAll = umlModelPairAll.getLeft().diff(umlModelPairAll.getRight());
 
-                            List<Refactoring> refactorings = umlModelDiffAll.getRefactorings();
+                            List<Refactoring> refactorings = MovedAnnotations.refactorings(umlModelDiffAll);
 
                             Set<Class> classRefactored = changeHistory.analyseClassRefactorings(refactorings, currentVersion, parentVersion, rightClass::equalIdentifierIgnoringVersion);
                             boolean refactored = !classRefactored.isEmpty();
@@ -367,7 +367,7 @@ public class ClassTrackerImpl extends BaseTracker implements ClassTracker {
                         if (!commitModel.moveSourceFolderRefactorings.isEmpty()) {
                             Pair<UMLModel, UMLModel> umlModelPairPartial = getUMLModelPair(commitModel, rightClass.getFilePath(), s -> true, true);
                             UMLModelDiff umlModelDiffPartial = umlModelPairPartial.getLeft().diff(umlModelPairPartial.getRight());
-                            List<Refactoring> refactoringsPartial = umlModelDiffPartial.getRefactorings();
+                            List<Refactoring> refactoringsPartial = MovedAnnotations.refactorings(umlModelDiffPartial);
                             Set<Class> classRefactored = changeHistory.analyseClassRefactorings(refactoringsPartial, currentVersion, parentVersion, rightClass::equalIdentifierIgnoringVersion);
                             boolean refactored = !classRefactored.isEmpty();
                             if (refactored) {
@@ -385,7 +385,7 @@ public class ClassTrackerImpl extends BaseTracker implements ClassTracker {
                             Pair<UMLModel, UMLModel> umlModelPairAll = getUMLModelPair(commitModel, rightClass.getFilePath(), s -> true, false);
                             UMLModelDiff umlModelDiffAll = umlModelPairAll.getLeft().diff(umlModelPairAll.getRight());
 
-                            List<Refactoring> refactorings = umlModelDiffAll.getRefactorings();
+                            List<Refactoring> refactorings = MovedAnnotations.refactorings(umlModelDiffAll);
 
                             Set<Class> classRefactored = changeHistory.analyseClassRefactorings(refactorings, currentVersion, parentVersion, rightClass::equalIdentifierIgnoringVersion);
                             boolean refactored = !classRefactored.isEmpty();

@@ -1,5 +1,6 @@
 package org.codetracker;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -35,6 +36,7 @@ import gr.uom.java.xmi.diff.ExtractOperationRefactoring;
 import gr.uom.java.xmi.diff.MergeOperationRefactoring;
 import gr.uom.java.xmi.diff.ModifyAttributeAnnotationRefactoring;
 import gr.uom.java.xmi.diff.MoveAndRenameAttributeRefactoring;
+import gr.uom.java.xmi.diff.MoveAnnotationRefactoring;
 import gr.uom.java.xmi.diff.MoveAttributeRefactoring;
 import gr.uom.java.xmi.diff.MoveCodeRefactoring;
 import gr.uom.java.xmi.diff.MoveOperationRefactoring;
@@ -460,7 +462,14 @@ public class AnnotationTrackerChangeHistory extends AbstractChangeHistory<Annota
     }
 
     private boolean isAdded(UMLAbstractClassDiff classDiff, Version currentVersion, Version parentVersion, Predicate<Annotation> equalOperator) {
-        for (UMLAnnotation annotation : classDiff.getAnnotationListDiff().getAddedAnnotations()) {
+        List<UMLAnnotation> addedAnnotations = new ArrayList<>(classDiff.getAnnotationListDiff().getAddedAnnotations());
+        //RefactoringMiner does not report an annotation that moves from a method to the class as added
+        for (Refactoring refactoring : classDiff.getRefactoringsBeforePostProcessing()) {
+            if (refactoring instanceof MoveAnnotationRefactoring && ((MoveAnnotationRefactoring) refactoring).getMovedAnnotationProvider() == classDiff.getNextClass()) {
+                addedAnnotations.add(((MoveAnnotationRefactoring) refactoring).getMovedAnnotation());
+            }
+        }
+        for (UMLAnnotation annotation : addedAnnotations) {
         	Annotation annotationAfter = Annotation.of(annotation, classDiff.getNextClass(), currentVersion);
             if (equalOperator.test(annotationAfter)) {
             	Annotation annotationBefore = Annotation.of(annotation, classDiff.getNextClass(), parentVersion);

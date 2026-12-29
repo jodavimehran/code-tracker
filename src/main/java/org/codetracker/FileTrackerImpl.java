@@ -361,7 +361,7 @@ public class FileTrackerImpl extends BaseTracker {
 								modelDiffCache.clear();
 								modelDiffCache.put(currentVersion.getId(), umlModelDiffLocal);
 							}
-							List<Refactoring> refactorings = umlModelDiffLocal.getRefactorings();
+							List<Refactoring> refactorings = MovedAnnotations.refactorings(umlModelDiffLocal);
 							processLocallyRefactoredMethods(notFoundMethods, umlModelDiffLocal, currentVersion, parentVersion, refactorings);
 							processLocallyRefactoredAttributes(notFoundAttributes, umlModelDiffLocal, currentVersion, parentVersion, refactorings);
 							processLocallyRefactoredInnerClasses(notFoundInnerClasses, umlModelDiffLocal, currentVersion, parentVersion, refactorings);
@@ -380,7 +380,7 @@ public class FileTrackerImpl extends BaseTracker {
 					}
 					else if (leftClass != null && (annotationChanged || modifiersChanged)) {
 						UMLModelDiff umlModelDiffLocal = leftModel.diff(rightModel);
-						List<Refactoring> refactorings = umlModelDiffLocal.getRefactorings();
+						List<Refactoring> refactorings = MovedAnnotations.refactorings(umlModelDiffLocal);
 						Set<Class> classRefactored = startClassChangeHistory.analyseClassRefactorings(refactorings, currentVersion, parentVersion, rightClass::equalIdentifierIgnoringVersion);
 						boolean refactored = !classRefactored.isEmpty();
 						if (refactored) {
@@ -433,7 +433,7 @@ public class FileTrackerImpl extends BaseTracker {
 					if (!commitModel.moveSourceFolderRefactorings.isEmpty()) {
 						Pair<UMLModel, UMLModel> umlModelPairPartial = getUMLModelPair(commitModel, rightClass, s -> true, true);
 						UMLModelDiff umlModelDiffPartial = umlModelPairPartial.getLeft().diff(umlModelPairPartial.getRight());
-						List<Refactoring> refactoringsPartial = umlModelDiffPartial.getRefactorings();
+						List<Refactoring> refactoringsPartial = MovedAnnotations.refactorings(umlModelDiffPartial);
 						Set<Class> classRefactored = startClassChangeHistory.analyseClassRefactorings(refactoringsPartial, currentVersion, parentVersion, rightClass::equalIdentifierIgnoringVersion);
 						boolean refactored = !classRefactored.isEmpty();
 						if (refactored) {
@@ -466,7 +466,7 @@ public class FileTrackerImpl extends BaseTracker {
 
 						List<Refactoring> refactorings = umlModelPairAll.getLeft().getClassList().isEmpty() ?
 								Collections.emptyList() :
-								umlModelDiffAll.getRefactorings();
+								MovedAnnotations.refactorings(umlModelDiffAll);
 
 						Set<Class> classRefactored = startClassChangeHistory.analyseClassRefactorings(refactorings, currentVersion, parentVersion, rightClass::equalIdentifierIgnoringVersion);
 						boolean refactored = !classRefactored.isEmpty();
