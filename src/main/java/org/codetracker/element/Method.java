@@ -88,12 +88,21 @@ public class Method extends BaseCodeElement {
 		return methodSignatureStartLine;
 	}
 
+	/** The text of the signature. Empty for the members of annotation types, because RefactoringMiner does not provide it. */
+	public String getActualSignature() {
+		String signature = umlOperation instanceof UMLOperation ? ((UMLOperation) umlOperation).getActualSignature() : null;
+		return signature != null ? signature : "";
+	}
+
     public boolean isMultiLine() {
     	if (umlOperation.getBody() != null && umlOperation instanceof UMLOperation) {
     		int bodyStartLine = umlOperation.getBody().getCompositeStatement().getLocationInfo().getStartLine();
     		int methodSignatureStartLine = signatureStartLine();
     		if (methodSignatureStartLine != -1)
     			return bodyStartLine > methodSignatureStartLine;
+    	}
+    	else if (umlOperation.getBody() == null) {
+    		return signatureStartLine() != -1 && getActualSignature().contains("\n");
     	}
     	return false;
     }
@@ -501,7 +510,9 @@ public class Method extends BaseCodeElement {
     }
 
 	public void checkClosingBracket(int lineNumber) {
-		if (getLocation().getEndLine() == lineNumber) {
+		//the only line of a declaration, or the last line of one without a body, is not a closing bracket
+		if (getLocation().getEndLine() == lineNumber && umlOperation.getBody() != null &&
+				umlOperation.getBody().getCompositeStatement().getLocationInfo().getStartLine() < lineNumber) {
 			setClosingCurlyBracket(true);
 		}
 	}

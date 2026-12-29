@@ -1007,9 +1007,9 @@ public class MethodTrackerChangeHistory extends AbstractChangeHistory<Method> {
 				Pair<Method, Method> pair = Pair.of(methodBefore, methodAfter);
 				Method startMethod = getStart();
 				if (startMethod != null) {
-					List<String> start = IOUtils.readLines(new StringReader(((UMLOperation)startMethod.getUmlOperation()).getActualSignature()));
-					List<String> original = IOUtils.readLines(new StringReader(((UMLOperation)methodBefore.getUmlOperation()).getActualSignature()));
-					List<String> revised = IOUtils.readLines(new StringReader(((UMLOperation)methodAfter.getUmlOperation()).getActualSignature()));
+					List<String> start = IOUtils.readLines(new StringReader(startMethod.getActualSignature()));
+					List<String> original = IOUtils.readLines(new StringReader(methodBefore.getActualSignature()));
+					List<String> revised = IOUtils.readLines(new StringReader(methodAfter.getActualSignature()));
 		
 					Patch<String> patch = DiffUtils.diff(original, revised);
 					List<AbstractDelta<String>> deltas = patch.getDeltas();
