@@ -214,7 +214,7 @@ public class MethodTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles i
         //Local Refactoring
         UMLModelDiff umlModelDiffLocal = leftModel.diff(rightModel);
         {
-            List<Refactoring> refactorings = umlModelDiffLocal.getRefactorings();
+            List<Refactoring> refactorings = MovedAnnotations.refactorings(umlModelDiffLocal);
             Set<Method> leftSideMethods = changeHistory.analyseMethodRefactorings(refactorings, currentVersion, parentVersion, rightMethod::equalIdentifierIgnoringVersion);
             boolean refactored = !leftSideMethods.isEmpty();
             if (refactored) {
@@ -285,7 +285,7 @@ public class MethodTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles i
                 if (!methodContainerChanged.isEmpty()) {
                     UMLClassBaseDiff classDiff = umlModelDiffAll.getUMLClassDiff(rightMethod.getUmlOperation().getClassName());
                     if (classDiff != null) {
-                        List<Refactoring> classLevelRefactorings = classDiff.getRefactorings();
+                        List<Refactoring> classLevelRefactorings = MovedAnnotations.refactorings(classDiff);
                         changeHistory.analyseMethodRefactorings(classLevelRefactorings, currentVersion, parentVersion, rightMethod::equalIdentifierIgnoringVersion);
                     }
                     Set<Method> leftMethods = new HashSet<>();
@@ -295,7 +295,7 @@ public class MethodTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles i
                     return MethodBackwardStep.stop(MethodBackwardStep.Kind.REFACTORED, leftMethods);
                 }
 
-                List<Refactoring> refactorings = umlModelDiffAll.getRefactorings();
+                List<Refactoring> refactorings = MovedAnnotations.refactorings(umlModelDiffAll);
                 boolean flag = false;
                 for (Refactoring refactoring : refactorings) {
                     if (RefactoringType.MOVE_AND_RENAME_OPERATION.equals(refactoring.getRefactoringType()) || RefactoringType.MOVE_OPERATION.equals(refactoring.getRefactoringType())) {
@@ -310,7 +310,7 @@ public class MethodTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles i
                 if (flag) {
                     umlModelPairAll = getUMLModelPair(commitModel, currentMethodFilePath, fileNames::contains, false);
                     umlModelDiffAll = umlModelPairAll.getLeft().diff(umlModelPairAll.getRight());
-                    refactorings = umlModelDiffAll.getRefactorings();
+                    refactorings = MovedAnnotations.refactorings(umlModelDiffAll);
                 }
 
                 methodContainerChanged = changeHistory.isMethodContainerChanged(umlModelDiffAll, refactorings, currentVersion, parentVersion, rightMethod::equalIdentifierIgnoringVersion, getClassMoveDiffList(umlModelDiffAll));
