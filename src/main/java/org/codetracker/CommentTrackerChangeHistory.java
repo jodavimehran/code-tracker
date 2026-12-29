@@ -65,6 +65,7 @@ import gr.uom.java.xmi.diff.RemoveAttributeAnnotationRefactoring;
 import gr.uom.java.xmi.diff.RemoveAttributeModifierRefactoring;
 import gr.uom.java.xmi.diff.RenameAttributeRefactoring;
 import gr.uom.java.xmi.diff.RenameOperationRefactoring;
+import gr.uom.java.xmi.diff.ReplaceAnonymousWithClassRefactoring;
 import gr.uom.java.xmi.diff.SplitOperationRefactoring;
 import gr.uom.java.xmi.diff.UMLAbstractClassDiff;
 import gr.uom.java.xmi.diff.UMLAnonymousClassDiff;
@@ -372,6 +373,17 @@ public class CommentTrackerChangeHistory extends AbstractChangeHistory<Comment> 
                     }
                     break;
                 }
+                case REPLACE_ANONYMOUS_WITH_CLASS: {
+                    ReplaceAnonymousWithClassRefactoring anonymousWithClassRefactoring = (ReplaceAnonymousWithClassRefactoring) refactoring;
+                    for (UMLOperationBodyMapper bodyMapper : anonymousWithClassRefactoring.getDiff().getOperationBodyMapperList()) {
+                        Method methodAfter = Method.of(bodyMapper.getContainer2(), currentVersion);
+                        if (equalMethod.test(methodAfter)) {
+                            addedMethod(methodAfter, rightComment, parentVersion);
+                            return true;
+                        }
+                    }
+                    break;
+                }
                 case MERGE_OPERATION: {
                     MergeOperationRefactoring mergeOperationRefactoring = (MergeOperationRefactoring) refactoring;
                     Method methodAfter = Method.of(mergeOperationRefactoring.getNewMethodAfterMerge(), currentVersion);
@@ -422,6 +434,11 @@ public class CommentTrackerChangeHistory extends AbstractChangeHistory<Comment> 
                                     if (isMatched(bodyMapper, currentVersion, parentVersion, rightComment::equalIdentifierIgnoringVersion))
                                         return true;
                                     }
+                                }
+                                //comments that are new in this method
+                                if (equalMethod.test(Method.of(bodyMapper.getContainer2(), currentVersion)) &&
+                                        checkBodyOfMatchedOperations(currentVersion, parentVersion, rightComment::equalIdentifierIgnoringVersion, bodyMapper)) {
+                                    return true;
                                 }
                             }
                         }

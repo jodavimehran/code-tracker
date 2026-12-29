@@ -46,6 +46,7 @@ import gr.uom.java.xmi.diff.RemoveAttributeAnnotationRefactoring;
 import gr.uom.java.xmi.diff.RemoveAttributeModifierRefactoring;
 import gr.uom.java.xmi.diff.RenameAttributeRefactoring;
 import gr.uom.java.xmi.diff.RenameOperationRefactoring;
+import gr.uom.java.xmi.diff.ReplaceAnonymousWithClassRefactoring;
 import gr.uom.java.xmi.diff.SplitOperationRefactoring;
 import gr.uom.java.xmi.diff.UMLAbstractClassDiff;
 import gr.uom.java.xmi.diff.UMLAnnotationDiff;
@@ -161,6 +162,17 @@ public class AnnotationTrackerChangeHistory extends AbstractChangeHistory<Annota
                     }
                 	break;
                 }
+                case REPLACE_ANONYMOUS_WITH_CLASS: {
+                    ReplaceAnonymousWithClassRefactoring anonymousWithClassRefactoring = (ReplaceAnonymousWithClassRefactoring) refactoring;
+                    for (UMLOperationBodyMapper bodyMapper : anonymousWithClassRefactoring.getDiff().getOperationBodyMapperList()) {
+                        Method methodAfter = Method.of(bodyMapper.getContainer2(), currentVersion);
+                        if (equalMethod.test(methodAfter)) {
+                            addedMethod(methodAfter, rightAnnotation, parentVersion);
+                            return true;
+                        }
+                    }
+                    break;
+                }
                 case MERGE_OPERATION: {
                     MergeOperationRefactoring mergeOperationRefactoring = (MergeOperationRefactoring) refactoring;
                     Method methodAfter = Method.of(mergeOperationRefactoring.getNewMethodAfterMerge(), currentVersion);
@@ -228,6 +240,11 @@ public class AnnotationTrackerChangeHistory extends AbstractChangeHistory<Annota
                         	            }
                         	        }
                             	}
+                                //annotations that are new in this method
+                                if (equalMethod.test(Method.of(bodyMapper.getContainer2(), currentVersion)) &&
+                                        checkBodyOfMatchedOperations(currentVersion, parentVersion, rightAnnotation::equalIdentifierIgnoringVersion, bodyMapper)) {
+                                    return true;
+                                }
                             }
                         }
                     }

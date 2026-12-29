@@ -13,7 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** Every line of a new statement is credited to the commit that added the statement. */
+/** The lines of new and moved statements, and of their methods and classes, are credited to a commit. */
 public class AddedStatementBlameTest {
 	private static final String PATH = "src/p/A.java";
 
@@ -33,12 +33,14 @@ public class AddedStatementBlameTest {
 
 	/**
 	 * Commits the versions of the class body, the first one as commit 0, and checks the last one. Each of its lines starts
-	 * with the number of the commit that it is credited to, or with ? if it is not checked.
+	 * with the number of the commit that it is credited to, or with ? if it is not checked. A version is null, if the file does
+	 * not exist yet.
 	 */
 	private void assertBlame(String expected, String... versions) throws Exception {
 		List<String> commits = new ArrayList<>();
 		for (int i = 0; i < versions.length; i++)
-			commits.add(r.commit(PATH, "class A {\n" + versions[i] + "}\n", "commit " + i));
+			commits.add(versions[i] == null ? r.commit("src/p/B.java", "class B {\n}\n", "commit " + i) :
+					r.commit(PATH, "class A {\n" + versions[i] + "}\n", "commit " + i));
 		commits.add(r.commit(PATH, "class A {\n" + expected.replaceAll("(?m)^[\\d?] ", "") + "}\n", "commit " + versions.length));
 		FileTrackerImpl tracker = new FileTrackerImpl(r.git.getRepository(), commits.get(versions.length), PATH);
 		tracker.blame();
@@ -172,6 +174,268 @@ public class AddedStatementBlameTest {
 				"\n" +
 				"	void setHandler(Object handler) {\n" +
 				"		this.handler = handler;\n" +
+				"	}\n");
+	}
+
+	@Test
+	public void abstractMethodGetsABody() throws Exception {
+		assertBlame(
+				"0 	int size();\n" +
+				"? 	default void close(String name) {\n" +
+				"1 		System.out.println(\"closing \" + name);\n" +
+				"1 		if (size() > 0) {\n" +
+				"1 			clear();\n" +
+				"1 		}\n" +
+				"0 	}\n",
+				"	int size();\n" +
+				"	void close(String name);\n");
+	}
+
+	/** RefactoringMiner reports a split, because the comments of the methods are similar. */
+	@Test
+	public void methodSplitIntoTwo() throws Exception {
+		assertBlame(
+				"? 	/**\n" +
+				"1 	 * Add a request parameter pair to help identify the request this FlashMap\n" +
+				"1 	 * should be made available to. If expected parameters are not set, the\n" +
+				"0 	 * FlashMap instance will match to requests with any parameters.\n" +
+				"? 	 *\n" +
+				"1 	 * @param name the name of the expected parameter (never {@code null})\n" +
+				"1 	 * @param value the value for the expected parameter (never {@code null})\n" +
+				"? 	 */\n" +
+				"1 	@Deprecated\n" +
+				"1 	public FlashMap setExpectedRequestParam(String name, String value) {\n" +
+				"1 		// the value\n" +
+				"0 		this.expectedRequestParameters.put(name, value.toString());\n" +
+				"1 		return this;\n" +
+				"1 	}\n" +
+				"? 	/**\n" +
+				"0 	 * Provide request parameter pairs to help identify the request this FlashMap\n" +
+				"1 	 * should be made available to. If expected parameters are not set, the\n" +
+				"0 	 * FlashMap instance will match to requests with any parameters.\n" +
+				"? 	 *\n" +
+				"0 	 * <p>Although the provided map contain any Object values, only non-\"simple\"\n" +
+				"0 	 * value types as defined in {@link BeanUtils#isSimpleValueType} are used.\n" +
+				"? 	 *\n" +
+				"0 	 * @param params a Map with the names and values of expected parameters.\n" +
+				"? 	 */\n" +
+				"1 	public FlashMap setExpectedRequestParams(Map<String, ?> params) {\n" +
+				"0 		if (params != null) {\n" +
+				"0 			for (String name : params.keySet()) {\n" +
+				"0 				Object value = params.get(name);\n" +
+				"0 				if ((value != null) && BeanUtils.isSimpleValueType(value.getClass())) {\n" +
+				"0 					this.expectedRequestParameters.put(name, value.toString());\n" +
+				"0 				}\n" +
+				"0 			}\n" +
+				"0 		}\n" +
+				"1 		return this;\n" +
+				"0 	}\n",
+				"	/**\n" +
+				"	 * Provide request parameter pairs to help identify the request this FlashMap\n" +
+				"	 * should be made available to. If expected parameters are not set, this\n" +
+				"	 * FlashMap instance will match to requests with any parameters.\n" +
+				"	 *\n" +
+				"	 * <p>Although the provided map contain any Object values, only non-\"simple\"\n" +
+				"	 * value types as defined in {@link BeanUtils#isSimpleValueType} are used.\n" +
+				"	 *\n" +
+				"	 * @param params a Map with the names and values of expected parameters.\n" +
+				"	 */\n" +
+				"	public void setExpectedRequestParameters(Map<String, ?> params) {\n" +
+				"		this.expectedRequestParameters = new LinkedHashMap<String, String>();\n" +
+				"		if (params != null) {\n" +
+				"			for (String name : params.keySet()) {\n" +
+				"				Object value = params.get(name);\n" +
+				"				if ((value != null) && BeanUtils.isSimpleValueType(value.getClass())) {\n" +
+				"					this.expectedRequestParameters.put(name, value.toString());\n" +
+				"				}\n" +
+				"			}\n" +
+				"		}\n" +
+				"	}\n");
+	}
+
+	@Test
+	public void anonymousClassReplacedWithClass() throws Exception {
+		assertBlame(
+				"0 	Task task() {\n" +
+				"1 		return new SimpleTask();\n" +
+				"0 	}\n" +
+				"1 	private class SimpleTask implements Task {\n" +
+				"1 		@Override\n" +
+				"1 		public String name() {\n" +
+				"1 			// the name\n" +
+				"1 			String name = prefix() + \"task\";\n" +
+				"1 			return name.trim();\n" +
+				"1 		}\n" +
+				"1 		@Override\n" +
+				"1 		public int size() {\n" +
+				"1 			int size = count() * 2;\n" +
+				"1 			return size + 1;\n" +
+				"1 		}\n" +
+				"1 	}\n",
+				"	Task task() {\n" +
+				"		return new Task() {\n" +
+				"			@Override\n" +
+				"			public String name() {\n" +
+				"				// the name\n" +
+				"				String name = prefix() + \"task\";\n" +
+				"				return name.trim();\n" +
+				"			}\n" +
+				"			@Override\n" +
+				"			public int size() {\n" +
+				"				int size = count() * 2;\n" +
+				"				return size + 1;\n" +
+				"			}\n" +
+				"		};\n" +
+				"	}\n");
+	}
+
+	/** The method comes from two methods, in the order of their hash codes, at the commit that added the file. */
+	@Test
+	public void methodWithInlinedMethodsInAFileAddedLater() throws Exception {
+		assertBlame(
+				"1 	/** Parses the element. */\n" +
+				"1 	@Override\n" +
+				"2 	protected Definition parse(Element element, Context parserContext) {\n" +
+				"1 		// the builder\n" +
+				"1 		Builder builder = Builder.root(Factory.class);\n" +
+				"1 		setType(element, builder);\n" +
+				"2 		Builder populator = Builder.generic(Populator.class);\n" +
+				"2 		populator.addProperty(\"scripts\", locations(scripts));\n" +
+				"2 		populator.setSource(parserContext.extractSource(scripts));\n" +
+				"1 		return builder.getDefinition();\n" +
+				"1 	}\n",
+				null,
+				"	/** Parses the element. */\n" +
+				"	@Override\n" +
+				"	protected Definition parse(Element element, Context context) {\n" +
+				"		// the builder\n" +
+				"		Builder builder = Builder.root(Factory.class);\n" +
+				"		setType(element, builder);\n" +
+				"		registerPopulator(element, context, builder);\n" +
+				"		return builder.getDefinition();\n" +
+				"	}\n" +
+				"	private void registerPopulator(Element element, Context context, Builder builder) {\n" +
+				"		List<Element> scripts = Utils.getChildren(element, \"script\");\n" +
+				"		if (scripts.size() > 0) {\n" +
+				"			builder.addProperty(\"populator\", createPopulator(scripts, context));\n" +
+				"		}\n" +
+				"	}\n" +
+				"	private Definition createPopulator(List<Element> scripts, Context context) {\n" +
+				"		Builder populator = Builder.generic(Populator.class);\n" +
+				"		populator.addProperty(\"scripts\", locations(scripts));\n" +
+				"		populator.setSource(context.extractSource(scripts));\n" +
+				"		return populator.getDefinition();\n" +
+				"	}\n");
+	}
+
+	@Test
+	public void methodsThatWereOneMethodRenamedBefore() throws Exception {
+		assertBlame(
+				"1 	public Method getWriteMethod() {\n" +
+				"0 		return this.writeMethod;\n" +
+				"0 	}\n" +
+				"2 	public Method getWriteMethodForAccess() {\n" +
+				"0 		Set<Method> candidates = this.ambiguousMethods;\n" +
+				"0 		if (candidates != null) {\n" +
+				"0 			this.ambiguousMethods = null;\n" +
+				"0 			logger.warn(\"Ambiguous setters: \" + candidates);\n" +
+				"0 		}\n" +
+				"0 		return this.writeMethod;\n" +
+				"0 	}\n",
+				"	public Method writeMethod() {\n" +
+				"		Set<Method> candidates = this.ambiguousMethods;\n" +
+				"		if (candidates != null) {\n" +
+				"			this.ambiguousMethods = null;\n" +
+				"			logger.warn(\"Ambiguous setters: \" + candidates);\n" +
+				"		}\n" +
+				"		return this.writeMethod;\n" +
+				"	}\n",
+				"	public Method getWriteMethod() {\n" +
+				"		Set<Method> candidates = this.ambiguousMethods;\n" +
+				"		if (candidates != null) {\n" +
+				"			this.ambiguousMethods = null;\n" +
+				"			logger.warn(\"Ambiguous setters: \" + candidates);\n" +
+				"		}\n" +
+				"		return this.writeMethod;\n" +
+				"	}\n");
+	}
+
+	@Test
+	public void statementMovedFromAMethodThatWasDeletedLater() throws Exception {
+		assertBlame(
+				"2 	void run(String name) {\n" +
+				"1 		Parser parser = new Parser(name, registry());\n" +
+				"0 		parser.run();\n" +
+				"0 		finish(parser.result());\n" +
+				"0 	}\n",
+				"	void start(String name) {\n" +
+				"		Parser parser = new Parser(name);\n" +
+				"		run(parser);\n" +
+				"		System.out.println(\"start \" + name);\n" +
+				"	}\n" +
+				"	void run(Parser parser) {\n" +
+				"		parser.run();\n" +
+				"		finish(parser.result());\n" +
+				"	}\n",
+				"	void start(String name) {\n" +
+				"		Parser parser = new Parser(name, registry());\n" +
+				"		run(parser);\n" +
+				"		System.out.println(\"start \" + name);\n" +
+				"	}\n" +
+				"	void run(Parser parser) {\n" +
+				"		parser.run();\n" +
+				"		finish(parser.result());\n" +
+				"	}\n",
+				"	void start(String name) {\n" +
+				"		run(name);\n" +
+				"		System.out.println(\"start \" + name);\n" +
+				"	}\n" +
+				"	void run(String name) {\n" +
+				"		Parser parser = new Parser(name, registry());\n" +
+				"		parser.run();\n" +
+				"		finish(parser.result());\n" +
+				"	}\n");
+	}
+
+	@Test
+	public void extractedNestedClass() throws Exception {
+		assertBlame(
+				"0 	private boolean header = false;\n" +
+				"1 	public Configurer parameters() {\n" +
+				"1 		return new Configurer();\n" +
+				"1 	}\n" +
+				"0 	public Object build() {\n" +
+				"1 		return new Object[] {header};\n" +
+				"0 	}\n" +
+				"1 	/**\n" +
+				"1 	 * Configures the parameters.\n" +
+				"1 	 */\n" +
+				"1 	@Deprecated\n" +
+				"1 	public static class Configurer {\n" +
+				"0 		private java.util.Map<String, String> types = new java.util.HashMap<>();\n" +
+				"0 		private String parameterName = \"format\";\n" +
+				"1 		public Configurer type(String key, String type) {\n" +
+				"1 			this.types.put(key, type);\n" +
+				"1 			return this;\n" +
+				"1 		}\n" +
+				"1 		public Configurer parameterName(String parameterName) {\n" +
+				"1 			this.parameterName = parameterName;\n" +
+				"1 			return this;\n" +
+				"1 		}\n" +
+				"1 	}\n",
+				"	private java.util.Map<String, String> types = new java.util.HashMap<>();\n" +
+				"	private String parameterName = \"format\";\n" +
+				"	private boolean header = false;\n" +
+				"	public A type(String key, String type) {\n" +
+				"		this.types.put(key, type);\n" +
+				"		return this;\n" +
+				"	}\n" +
+				"	public A parameterName(String parameterName) {\n" +
+				"		this.parameterName = parameterName;\n" +
+				"		return this;\n" +
+				"	}\n" +
+				"	public Object build() {\n" +
+				"		return new Object[] {types, parameterName, header};\n" +
 				"	}\n");
 	}
 }
