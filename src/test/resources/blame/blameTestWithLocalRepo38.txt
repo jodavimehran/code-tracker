@@ -1,0 +1,401 @@
+c3b2cc2d7 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-08-22 21:42:30 +0000 1)   /*
+c3b2cc2d7 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-08-22 21:42:30 +0000 2)    * Copyright (c) 2007 Mockito contributors
+c3b2cc2d7 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-08-22 21:42:30 +0000 3)    * This program is made available under the terms of the MIT License.
+c3b2cc2d7 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-08-22 21:42:30 +0000 4)    */
+                                                                                                                             5)
+c3b2cc2d7 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-08-22 21:42:30 +0000 6)   package org.mockitousage.basicapi;
+                                                                                                                             7)
+52e66b453 src/test/java/org/mockitousage/basicapi/MocksSerializationTest.java (Rafael Winterhalter 2018-04-07 12:00:11 +0000 8)   import net.bytebuddy.ClassFileVersion;
+46e0886ef test/org/mockitousage/basicapi/MocksSerializationTest.java          (Marcin Zajaczkowski 2015-07-08 15:19:34 +0000 9)   import org.assertj.core.api.Assertions;
+c3b2cc2d7 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-08-22 21:42:30 +0000 10)  import org.junit.Test;
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 11)  import org.mockito.InOrder;
+58bd18cb1 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2013-01-02 19:23:30 +0000 12)  import org.mockito.Mockito;
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 13)  import org.mockito.internal.matchers.Any;
+0898cf63b test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2010-05-08 01:04:58 +0000 14)  import org.mockito.internal.stubbing.answers.ThrowsException;
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 15)  import org.mockito.invocation.InvocationOnMock;
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 16)  import org.mockito.stubbing.Answer;
+c3b2cc2d7 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-08-22 21:42:30 +0000 17)  import org.mockitousage.IMethods;
+58bd18cb1 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2013-01-02 19:23:30 +0000 18)  import org.mockitoutil.SimpleSerializationUtil;
+c3b2cc2d7 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-08-22 21:42:30 +0000 19)  import org.mockitoutil.TestBase;
+                                                                                                                             20)
+5c9f33f7b test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-09-06 17:36:34 +0000 21)  import java.io.ByteArrayOutputStream;
+58bd18cb1 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2013-01-02 19:23:30 +0000 22)  import java.io.ObjectStreamException;
+5c9f33f7b test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-09-06 17:36:34 +0000 23)  import java.io.Serializable;
+5c9f33f7b test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-09-06 17:36:34 +0000 24)  import java.util.Collections;
+5c9f33f7b test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-09-06 17:36:34 +0000 25)  import java.util.List;
+5c9f33f7b test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-09-06 17:36:34 +0000 26)  import java.util.Observable;
+                                                                                                                             27)
+d25b75c12 src/test/java/org/mockitousage/basicapi/MocksSerializationTest.java (Allon Murienik      2017-10-15 22:02:59 +0000 28)  import static org.junit.Assert.*;
+52e66b453 src/test/java/org/mockitousage/basicapi/MocksSerializationTest.java (Rafael Winterhalter 2018-04-07 12:00:11 +0000 29)  import static org.junit.Assume.assumeTrue;
+2f92126a7 src/test/java/org/mockitousage/basicapi/MocksSerializationTest.java (Rafael Winterhalter 2016-06-19 21:30:37 +0000 30)  import static org.mockito.Mockito.*;
+2f92126a7 src/test/java/org/mockitousage/basicapi/MocksSerializationTest.java (Rafael Winterhalter 2016-06-19 21:30:37 +0000 31)  import static org.mockitoutil.SimpleSerializationUtil.*;
+                                                                                                                             32)
+419bdfb4e test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2010-02-24 23:32:34 +0000 33)  @SuppressWarnings({"unchecked", "serial"})
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 34)  public class MocksSerializationTest extends TestBase implements Serializable {
+                                                                                                                             35)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 36)      private static final long serialVersionUID = 6160482220413048624L;
+                                                                                                                             37)
+0898cf63b test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2010-05-08 01:04:58 +0000 38)      @Test
+5c9f33f7b test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-09-06 17:36:34 +0000 39)      public void should_allow_throws_exception_to_be_serializable() throws Exception {
+0898cf63b test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2010-05-08 01:04:58 +0000 40)          // given
+0898cf63b test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2010-05-08 01:04:58 +0000 41)          Bar mock = mock(Bar.class, new ThrowsException(new RuntimeException()));
+0898cf63b test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2010-05-08 01:04:58 +0000 42)          // when-serialize then-deserialize
+0898cf63b test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2010-05-08 01:04:58 +0000 43)          serializeAndBack(mock);
+0898cf63b test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2010-05-08 01:04:58 +0000 44)      }
+                                                                                                                             45)
+736d9fdc8 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2010-05-08 01:20:26 +0000 46)      @Test
+5c9f33f7b test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-09-06 17:36:34 +0000 47)      public void should_allow_method_delegation() throws Exception {
+736d9fdc8 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2010-05-08 01:20:26 +0000 48)          // given
+736d9fdc8 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2010-05-08 01:20:26 +0000 49)          Bar barMock = mock(Bar.class, withSettings().serializable());
+736d9fdc8 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2010-05-08 01:20:26 +0000 50)          Foo fooMock = mock(Foo.class);
+736d9fdc8 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2010-05-08 01:20:26 +0000 51)          when(barMock.doSomething()).thenAnswer(new ThrowsException(new RuntimeException()));
+                                                                                                                             52)
+736d9fdc8 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2010-05-08 01:20:26 +0000 53)          //when-serialize then-deserialize
+736d9fdc8 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2010-05-08 01:20:26 +0000 54)          serializeAndBack(barMock);
+736d9fdc8 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2010-05-08 01:20:26 +0000 55)      }
+                                                                                                                             56)
+c3b2cc2d7 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-08-22 21:42:30 +0000 57)      @Test
+5c9f33f7b test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-09-06 17:36:34 +0000 58)      public void should_allow_mock_to_be_serializable() throws Exception {
+c3b2cc2d7 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-08-22 21:42:30 +0000 59)          // given
+c3cbb49a9 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-11 12:01:58 +0000 60)          IMethods mock = mock(IMethods.class, withSettings().serializable());
+                                                                                                                             61)
+31fec00e6 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-11-01 03:03:08 +0000 62)          // when-serialize then-deserialize
+31fec00e6 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-11-01 03:03:08 +0000 63)          serializeAndBack(mock);
+c3b2cc2d7 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-08-22 21:42:30 +0000 64)      }
+                                                                                                                             65)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 66)      @Test
+5c9f33f7b test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-09-06 17:36:34 +0000 67)      public void should_allow_mock_and_boolean_value_to_serializable() throws Exception {
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 68)          // given
+c3cbb49a9 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-11 12:01:58 +0000 69)          IMethods mock = mock(IMethods.class, withSettings().serializable());
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 70)          when(mock.booleanReturningMethod()).thenReturn(true);
+                                                                                                                             71)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 72)          // when
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 73)          ByteArrayOutputStream serialized = serializeMock(mock);
+                                                                                                                             74)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 75)          // then
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 76)          IMethods readObject = deserializeMock(serialized, IMethods.class);
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 77)          assertTrue(readObject.booleanReturningMethod());
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 78)      }
+                                                                                                                             79)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 80)      @Test
+5c9f33f7b test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-09-06 17:36:34 +0000 81)      public void should_allow_mock_and_string_value_to_be_serializable() throws Exception {
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 82)          // given
+c3cbb49a9 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-11 12:01:58 +0000 83)          IMethods mock = mock(IMethods.class, withSettings().serializable());
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 84)          String value = "value";
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 85)          when(mock.stringReturningMethod()).thenReturn(value);
+                                                                                                                             86)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 87)          // when
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 88)          ByteArrayOutputStream serialized = serializeMock(mock);
+                                                                                                                             89)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 90)          // then
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 91)          IMethods readObject = deserializeMock(serialized, IMethods.class);
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 92)          assertEquals(value, readObject.stringReturningMethod());
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 93)      }
+                                                                                                                             94)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 95)      @Test
+5c9f33f7b test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-09-06 17:36:34 +0000 96)      public void should_all_mock_and_serializable_value_to_be_serialized() throws Exception {
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 97)          // given
+c3cbb49a9 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-11 12:01:58 +0000 98)          IMethods mock = mock(IMethods.class, withSettings().serializable());
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 99)          List<?> value = Collections.emptyList();
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 100)         when(mock.objectReturningMethodNoArgs()).thenReturn(value);
+                                                                                                                             101)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 102)         // when
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 103)         ByteArrayOutputStream serialized = serializeMock(mock);
+                                                                                                                             104)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 105)         // then
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 106)         IMethods readObject = deserializeMock(serialized, IMethods.class);
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 107)         assertEquals(value, readObject.objectReturningMethodNoArgs());
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 108)     }
+                                                                                                                             109)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 110)     @Test
+5c9f33f7b test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-09-06 17:36:34 +0000 111)     public void should_serialize_method_call_with_parameters_that_are_serializable() throws Exception {
+c3cbb49a9 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-11 12:01:58 +0000 112)         IMethods mock = mock(IMethods.class, withSettings().serializable());
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 113)         List<?> value = Collections.emptyList();
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 114)         when(mock.objectArgMethod(value)).thenReturn(value);
+                                                                                                                             115)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 116)         // when
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 117)         ByteArrayOutputStream serialized = serializeMock(mock);
+                                                                                                                             118)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 119)         // then
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 120)         IMethods readObject = deserializeMock(serialized, IMethods.class);
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 121)         assertEquals(value, readObject.objectArgMethod(value));
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 122)     }
+                                                                                                                             123)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 124)     @Test
+5c9f33f7b test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-09-06 17:36:34 +0000 125)     public void should_serialize_method_calls_using_any_string_matcher() throws Exception {
+c3cbb49a9 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-11 12:01:58 +0000 126)         IMethods mock = mock(IMethods.class, withSettings().serializable());
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 127)         List<?> value = Collections.emptyList();
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 128)         when(mock.objectArgMethod(anyString())).thenReturn(value);
+                                                                                                                             129)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 130)         // when
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 131)         ByteArrayOutputStream serialized = serializeMock(mock);
+                                                                                                                             132)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 133)         // then
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 134)         IMethods readObject = deserializeMock(serialized, IMethods.class);
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 135)         assertEquals(value, readObject.objectArgMethod(""));
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 136)     }
+                                                                                                                             137)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 138)     @Test
+5c9f33f7b test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-09-06 17:36:34 +0000 139)     public void should_verify_called_n_times_for_serialized_mock() throws Exception {
+c3cbb49a9 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-11 12:01:58 +0000 140)         IMethods mock = mock(IMethods.class, withSettings().serializable());
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 141)         List<?> value = Collections.emptyList();
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 142)         when(mock.objectArgMethod(anyString())).thenReturn(value);
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 143)         mock.objectArgMethod("");
+                                                                                                                             144)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 145)         // when
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 146)         ByteArrayOutputStream serialized = serializeMock(mock);
+                                                                                                                             147)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 148)         // then
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 149)         IMethods readObject = deserializeMock(serialized, IMethods.class);
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 150)         verify(readObject, times(1)).objectArgMethod("");
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 151)     }
+                                                                                                                             152)
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 153)     @Test
+5c9f33f7b test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-09-06 17:36:34 +0000 154)     public void should_verify_even_if_some_methods_called_after_serialization() throws Exception {
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 155)         //given
+c3cbb49a9 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-11 12:01:58 +0000 156)         IMethods mock = mock(IMethods.class, withSettings().serializable());
+                                                                                                                             157)
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 158)         // when
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 159)         mock.simpleMethod(1);
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 160)         ByteArrayOutputStream serialized = serializeMock(mock);
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 161)         IMethods readObject = deserializeMock(serialized, IMethods.class);
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 162)         readObject.simpleMethod(1);
+                                                                                                                             163)
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 164)         // then
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 165)         verify(readObject, times(2)).simpleMethod(1);
+                                                                                                                             166)
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 167)         //this test is working because it seems that java serialization mechanism replaces all instances
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 168)         //of serialized object in the object graph (if there are any)
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 169)     }
+                                                                                                                             170)
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 171)     class Bar implements Serializable {
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 172)         Foo foo;
+                                                                                                                             173)
+736d9fdc8 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2010-05-08 01:20:26 +0000 174)         public Foo doSomething() {
+736d9fdc8 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2010-05-08 01:20:26 +0000 175)             return foo;
+736d9fdc8 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2010-05-08 01:20:26 +0000 176)         }
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 177)     }
+                                                                                                                             178)
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 179)     class Foo implements Serializable {
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 180)         Bar bar;
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 181)         Foo() {
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 182)             bar = new Bar();
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 183)             bar.foo = this;
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 184)         }
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 185)     }
+                                                                                                                             186)
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 187)     @Test
+5c9f33f7b test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-09-06 17:36:34 +0000 188)     public void should_serialization_work() throws Exception {
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 189)         //given
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 190)         Foo foo = new Foo();
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 191)         //when
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 192)         foo = serializeAndBack(foo);
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 193)         //then
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 194)         assertSame(foo, foo.bar.foo);
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 195)     }
+                                                                                                                             196)
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 197)     @Test
+5c9f33f7b test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-09-06 17:36:34 +0000 198)     public void should_stub_even_if_some_methods_called_after_serialization() throws Exception {
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 199)         //given
+c3cbb49a9 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-11 12:01:58 +0000 200)         IMethods mock = mock(IMethods.class, withSettings().serializable());
+                                                                                                                             201)
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 202)         // when
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 203)         when(mock.simpleMethod(1)).thenReturn("foo");
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 204)         ByteArrayOutputStream serialized = serializeMock(mock);
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 205)         IMethods readObject = deserializeMock(serialized, IMethods.class);
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 206)         when(readObject.simpleMethod(2)).thenReturn("bar");
+                                                                                                                             207)
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 208)         // then
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 209)         assertEquals("foo", readObject.simpleMethod(1));
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 210)         assertEquals("bar", readObject.simpleMethod(2));
+ba4562d86 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-10-30 23:05:42 +0000 211)     }
+                                                                                                                             212)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 213)     @Test
+5c9f33f7b test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-09-06 17:36:34 +0000 214)     public void should_verify_call_order_for_serialized_mock() throws Exception {
+c3cbb49a9 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-11 12:01:58 +0000 215)         IMethods mock = mock(IMethods.class, withSettings().serializable());
+c3cbb49a9 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-11 12:01:58 +0000 216)         IMethods mock2 = mock(IMethods.class, withSettings().serializable());
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 217)         mock.arrayReturningMethod();
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 218)         mock2.arrayReturningMethod();
+                                                                                                                             219)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 220)         // when
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 221)         ByteArrayOutputStream serialized = serializeMock(mock);
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 222)         ByteArrayOutputStream serialized2 = serializeMock(mock2);
+                                                                                                                             223)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 224)         // then
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 225)         IMethods readObject = deserializeMock(serialized, IMethods.class);
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 226)         IMethods readObject2 = deserializeMock(serialized2, IMethods.class);
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 227)         InOrder inOrder = inOrder(readObject, readObject2);
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 228)         inOrder.verify(readObject).arrayReturningMethod();
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 229)         inOrder.verify(readObject2).arrayReturningMethod();
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 230)     }
+                                                                                                                             231)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 232)     @Test
+5c9f33f7b test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-09-06 17:36:34 +0000 233)     public void should_remember_interactions_for_serialized_mock() throws Exception {
+c3cbb49a9 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-11 12:01:58 +0000 234)         IMethods mock = mock(IMethods.class, withSettings().serializable());
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 235)         List<?> value = Collections.emptyList();
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 236)         when(mock.objectArgMethod(anyString())).thenReturn(value);
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 237)         mock.objectArgMethod("happened");
+                                                                                                                             238)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 239)         // when
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 240)         ByteArrayOutputStream serialized = serializeMock(mock);
+                                                                                                                             241)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 242)         // then
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 243)         IMethods readObject = deserializeMock(serialized, IMethods.class);
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 244)         verify(readObject, never()).objectArgMethod("never happened");
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 245)     }
+                                                                                                                             246)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 247)     @Test
+5c9f33f7b test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-09-06 17:36:34 +0000 248)     public void should_serialize_with_stubbing_callback() throws Exception {
+                                                                                                                             249)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 250)         // given
+c3cbb49a9 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-11 12:01:58 +0000 251)         IMethods mock = mock(IMethods.class, withSettings().serializable());
+3930b7dc3 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-11-18 06:54:11 +0000 252)         CustomAnswersMustImplementSerializableForSerializationToWork answer =
+3930b7dc3 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-11-18 06:54:11 +0000 253)                 new CustomAnswersMustImplementSerializableForSerializationToWork();
+3930b7dc3 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-11-18 06:54:11 +0000 254)         answer.string = "return value";
+3930b7dc3 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-11-18 06:54:11 +0000 255)         when(mock.objectArgMethod(anyString())).thenAnswer(answer);
+                                                                                                                             256)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 257)         // when
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 258)         ByteArrayOutputStream serialized = serializeMock(mock);
+                                                                                                                             259)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 260)         // then
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 261)         IMethods readObject = deserializeMock(serialized, IMethods.class);
+3930b7dc3 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-11-18 06:54:11 +0000 262)         assertEquals(answer.string, readObject.objectArgMethod(""));
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 263)     }
+                                                                                                                             264)
+3930b7dc3 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-11-18 06:54:11 +0000 265)     class CustomAnswersMustImplementSerializableForSerializationToWork
+3930b7dc3 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-11-18 06:54:11 +0000 266)             implements Answer<Object>, Serializable {
+3930b7dc3 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-11-18 06:54:11 +0000 267)         private String string;
+3930b7dc3 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-11-18 06:54:11 +0000 268)         public Object answer(InvocationOnMock invocation) throws Throwable {
+3930b7dc3 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-11-18 06:54:11 +0000 269)             invocation.getArguments();
+3930b7dc3 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-11-18 06:54:11 +0000 270)             invocation.getMock();
+3930b7dc3 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-11-18 06:54:11 +0000 271)             return string;
+3930b7dc3 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-11-18 06:54:11 +0000 272)         }
+3930b7dc3 test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-11-18 06:54:11 +0000 273)     }
+                                                                                                                             274)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 275)     @Test
+5c9f33f7b test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-09-06 17:36:34 +0000 276)     public void should_serialize_with_real_object_spy() throws Exception {
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 277)         // given
+52e66b453 src/test/java/org/mockitousage/basicapi/MocksSerializationTest.java (Rafael Winterhalter 2018-04-07 12:00:11 +0000 278)         SerializableClass sample = new SerializableClass();
+52e66b453 src/test/java/org/mockitousage/basicapi/MocksSerializationTest.java (Rafael Winterhalter 2018-04-07 12:00:11 +0000 279)         SerializableClass spy = mock(SerializableClass.class, withSettings()
+52e66b453 src/test/java/org/mockitousage/basicapi/MocksSerializationTest.java (Rafael Winterhalter 2018-04-07 12:00:11 +0000 280)                 .spiedInstance(sample)
+f8681148a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-11-05 10:48:51 +0000 281)                 .defaultAnswer(CALLS_REAL_METHODS)
+f8681148a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-11-05 10:48:51 +0000 282)                 .serializable());
+52e66b453 src/test/java/org/mockitousage/basicapi/MocksSerializationTest.java (Rafael Winterhalter 2018-04-07 12:00:11 +0000 283)         when(spy.foo()).thenReturn("foo");
+                                                                                                                             284)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 285)         // when
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 286)         ByteArrayOutputStream serialized = serializeMock(spy);
+                                                                                                                             287)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 288)         // then
+52e66b453 src/test/java/org/mockitousage/basicapi/MocksSerializationTest.java (Rafael Winterhalter 2018-04-07 12:00:11 +0000 289)         SerializableClass readObject = deserializeMock(serialized, SerializableClass.class);
+52e66b453 src/test/java/org/mockitousage/basicapi/MocksSerializationTest.java (Rafael Winterhalter 2018-04-07 12:00:11 +0000 290)         assertEquals("foo", readObject.foo());
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 291)     }
+                                                                                                                             292)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 293)     @Test
+5c9f33f7b test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-09-06 17:36:34 +0000 294)     public void should_serialize_object_mock() throws Exception {
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 295)         // given
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 296)         Any mock = mock(Any.class);
+                                                                                                                             297)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 298)         // when
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 299)         ByteArrayOutputStream serialized = serializeMock(mock);
+                                                                                                                             300)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 301)         // then
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 302)         deserializeMock(serialized, Any.class);
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 303)     }
+                                                                                                                             304)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 305)     @Test
+5c9f33f7b test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-09-06 17:36:34 +0000 306)     public void should_serialize_real_partial_mock() throws Exception {
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 307)         // given
+f8681148a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-11-05 10:48:51 +0000 308)         Any mock = mock(Any.class, withSettings().serializable());
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 309)         when(mock.matches(anyObject())).thenCallRealMethod();
+                                                                                                                             310)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 311)         // when
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 312)         ByteArrayOutputStream serialized = serializeMock(mock);
+                                                                                                                             313)
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 314)         // then
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 315)         Any readObject = deserializeMock(serialized, Any.class);
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 316)         readObject.matches("");
+cbc530c6a test/org/mockitousage/basicapi/MocksSerializationTest.java          (wesandevie          2009-10-30 06:10:17 +0000 317)     }
+                                                                                                                             318)
+b20e6e46d test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-11 12:30:51 +0000 319)     class AlreadySerializable implements Serializable {}
+                                                                                                                             320)
+b20e6e46d test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-11 12:30:51 +0000 321)     @Test
+5c9f33f7b test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-09-06 17:36:34 +0000 322)     public void should_serialize_already_serializable_class() throws Exception {
+b20e6e46d test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-11 12:30:51 +0000 323)         // given
+b20e6e46d test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-11 12:30:51 +0000 324)         AlreadySerializable mock = mock(AlreadySerializable.class, withSettings().serializable());
+b20e6e46d test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-11 12:30:51 +0000 325)         when(mock.toString()).thenReturn("foo");
+                                                                                                                             326)
+b20e6e46d test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-11 12:30:51 +0000 327)         // when
+b20e6e46d test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-11 12:30:51 +0000 328)         mock = serializeAndBack(mock);
+                                                                                                                             329)
+b20e6e46d test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-11 12:30:51 +0000 330)         // then
+b20e6e46d test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-11 12:30:51 +0000 331)         assertEquals("foo", mock.toString());
+b20e6e46d test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-11 12:30:51 +0000 332)     }
+                                                                                                                             333)
+77cb20373 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-21 23:04:52 +0000 334)     @Test
+5c9f33f7b test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-09-06 17:36:34 +0000 335)     public void should_be_serialize_and_have_extra_interfaces() throws Exception {
+77cb20373 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-21 23:04:52 +0000 336)         //when
+77cb20373 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-21 23:04:52 +0000 337)         IMethods mock = mock(IMethods.class, withSettings().serializable().extraInterfaces(List.class));
+77cb20373 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-21 23:04:52 +0000 338)         IMethods mockTwo = mock(IMethods.class, withSettings().extraInterfaces(List.class).serializable());
+                                                                                                                             339)
+77cb20373 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-21 23:04:52 +0000 340)         //then
+76507068a test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-11-25 18:34:32 +0000 341)         Assertions.assertThat((Object) serializeAndBack((List) mock))
+76507068a test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-11-25 18:34:32 +0000 342)                 .isInstanceOf(List.class)
+76507068a test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-11-25 18:34:32 +0000 343)                 .isInstanceOf(IMethods.class);
+76507068a test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-11-25 18:34:32 +0000 344)         Assertions.assertThat((Object) serializeAndBack((List) mockTwo))
+76507068a test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-11-25 18:34:32 +0000 345)                 .isInstanceOf(List.class)
+76507068a test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-11-25 18:34:32 +0000 346)                 .isInstanceOf(IMethods.class);
+77cb20373 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-11-21 23:04:52 +0000 347)     }
+                                                                                                                             348)
+dbcb29472 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-12-16 01:04:36 +0000 349)     static class SerializableAndNoDefaultConstructor implements Serializable {
+dbcb29472 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-12-16 01:04:36 +0000 350)         SerializableAndNoDefaultConstructor(Observable o) { super(); }
+dbcb29472 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-12-16 01:04:36 +0000 351)     }
+                                                                                                                             352)
+dbcb29472 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-12-16 01:04:36 +0000 353)     @Test
+dbcb29472 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-12-16 01:04:36 +0000 354)     public void should_be_able_to_serialize_type_that_implements_Serializable_but_but_dont_declare_a_no_arg_constructor() throws Exception {
+dbcb29472 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-12-16 01:04:36 +0000 355)         serializeAndBack(mock(SerializableAndNoDefaultConstructor.class));
+dbcb29472 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-12-16 01:04:36 +0000 356)     }
+                                                                                                                             357)
+                                                                                                                             358)
+                                                                                                                             359)
+58bd18cb1 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2013-01-02 19:23:30 +0000 360)     public static class AClassWithPrivateNoArgConstructor {
+58bd18cb1 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2013-01-02 19:23:30 +0000 361)         private AClassWithPrivateNoArgConstructor() {}
+58bd18cb1 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2013-01-02 19:23:30 +0000 362)         List returningSomething() { return Collections.emptyList(); }
+58bd18cb1 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2013-01-02 19:23:30 +0000 363)     }
+                                                                                                                             364)
+58bd18cb1 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2013-01-02 19:23:30 +0000 365)     @Test
+58bd18cb1 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2013-01-02 19:23:30 +0000 366)     public void private_constructor_currently_not_supported_at_the_moment_at_deserialization_time() throws Exception {
+58bd18cb1 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2013-01-02 19:23:30 +0000 367)         // given
+58bd18cb1 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2013-01-02 19:23:30 +0000 368)         AClassWithPrivateNoArgConstructor mockWithPrivateConstructor = Mockito.mock(
+58bd18cb1 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2013-01-02 19:23:30 +0000 369)                 AClassWithPrivateNoArgConstructor.class,
+58bd18cb1 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2013-01-02 19:23:30 +0000 370)                 Mockito.withSettings().serializable()
+58bd18cb1 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2013-01-02 19:23:30 +0000 371)         );
+                                                                                                                             372)
+58bd18cb1 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2013-01-02 19:23:30 +0000 373)         try {
+58bd18cb1 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2013-01-02 19:23:30 +0000 374)             // when
+58bd18cb1 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2013-01-02 19:23:30 +0000 375)             SimpleSerializationUtil.serializeAndBack(mockWithPrivateConstructor);
+3579c04d0 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2013-01-08 09:56:15 +0000 376)             fail("should have thrown an ObjectStreamException or a subclass of it");
+58bd18cb1 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2013-01-02 19:23:30 +0000 377)         } catch (ObjectStreamException e) {
+58bd18cb1 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2013-01-02 19:23:30 +0000 378)             // then
+2ad8beb52 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2013-01-04 18:00:10 +0000 379)             Assertions.assertThat(e.toString()).contains("no valid constructor");
+58bd18cb1 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2013-01-02 19:23:30 +0000 380)         }
+58bd18cb1 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2013-01-02 19:23:30 +0000 381)     }
+                                                                                                                             382)
+                                                                                                                             383)
+544ce1eeb test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-11-18 13:07:21 +0000 384)     @Test
+dbcb29472 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-12-16 01:04:36 +0000 385)     public void BUG_ISSUE_399_try_some_mocks_with_current_answers() throws Exception {
+52e66b453 src/test/java/org/mockitousage/basicapi/MocksSerializationTest.java (Rafael Winterhalter 2018-04-07 12:00:11 +0000 386)         assumeTrue(ClassFileVersion.ofThisVm().isAtLeast(ClassFileVersion.JAVA_V7));
+                                                                                                                             387)
+76507068a test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-11-25 18:34:32 +0000 388)         IMethods iMethods = mock(IMethods.class, withSettings().serializable().defaultAnswer(RETURNS_DEEP_STUBS));
+                                                                                                                             389)
+76507068a test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-11-25 18:34:32 +0000 390)         when(iMethods.iMethodsReturningMethod().linkedListReturningMethod().contains(anyString())).thenReturn(false);
+                                                                                                                             391)
+544ce1eeb test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-11-18 13:07:21 +0000 392)         serializeAndBack(iMethods);
+544ce1eeb test/org/mockitousage/basicapi/MocksSerializationTest.java          (Brice Dutheil       2012-11-18 13:07:21 +0000 393)     }
+                                                                                                                             394)
+52e66b453 src/test/java/org/mockitousage/basicapi/MocksSerializationTest.java (Rafael Winterhalter 2018-04-07 12:00:11 +0000 395)     public static class SerializableClass implements Serializable {
+                                                                                                                             396)
+52e66b453 src/test/java/org/mockitousage/basicapi/MocksSerializationTest.java (Rafael Winterhalter 2018-04-07 12:00:11 +0000 397)         public String foo() {
+52e66b453 src/test/java/org/mockitousage/basicapi/MocksSerializationTest.java (Rafael Winterhalter 2018-04-07 12:00:11 +0000 398)             return null;
+52e66b453 src/test/java/org/mockitousage/basicapi/MocksSerializationTest.java (Rafael Winterhalter 2018-04-07 12:00:11 +0000 399)         }
+52e66b453 src/test/java/org/mockitousage/basicapi/MocksSerializationTest.java (Rafael Winterhalter 2018-04-07 12:00:11 +0000 400)     }
+c3b2cc2d7 test/org/mockitousage/basicapi/MocksSerializationTest.java          (Szczepan Faber      2009-08-22 21:42:30 +0000 401) }

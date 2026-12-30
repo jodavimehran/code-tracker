@@ -1,9 +1,11 @@
 package org.codetracker;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.tuple.Pair;
 import org.codetracker.api.History;
@@ -20,12 +22,18 @@ import org.codetracker.element.Class;
 import org.codetracker.element.Method;
 import org.refactoringminer.api.Refactoring;
 
+import com.github.difflib.DiffUtils;
+import com.github.difflib.patch.AbstractDelta;
+import com.github.difflib.patch.Chunk;
+
 import gr.uom.java.xmi.LocationInfo.CodeElementType;
 import gr.uom.java.xmi.UMLAnnotation;
 import gr.uom.java.xmi.UMLAttribute;
 import gr.uom.java.xmi.UMLEnumConstant;
 import gr.uom.java.xmi.UMLModel;
 import gr.uom.java.xmi.VariableDeclarationContainer;
+import gr.uom.java.xmi.decomposition.AbstractExpression;
+import gr.uom.java.xmi.decomposition.LeafExpression;
 import gr.uom.java.xmi.decomposition.UMLOperationBodyMapper;
 import gr.uom.java.xmi.diff.AddAttributeAnnotationRefactoring;
 import gr.uom.java.xmi.diff.AddAttributeModifierRefactoring;
@@ -719,5 +727,109 @@ public class AnnotationTrackerChangeHistory extends AbstractChangeHistory<Annota
 			}
 		}
 		return null;
+	}
+
+	/** Returns the change that the given line of the start annotation is credited to, comparing the annotation line by line. */
+	public HistoryInfo<Annotation> blameReturn(Annotation startAnnotation, int exactLineNumber) {
+		if (!isMultiLine(startAnnotation)) {
+			return blameReturn();
+		}
+		List<List<String>> lines = textOfLines(startAnnotation);
+		int index = exactLineNumber - startAnnotation.getLocation().getStartLine();
+		for (History.HistoryInfo<Annotation> historyInfo : getHistory()) {
+			for (Change change : historyInfo.getChangeList()) {
+				if (change instanceof Introduced) {
+					return historyInfo;
+				}
+				else if (change instanceof BodyChange) {
+					List<List<String>> linesAfter = textOfLines(historyInfo.getElementAfter());
+					if (!flatten(linesAfter).equals(flatten(lines))) {
+						//a change of another version of the annotation, which was merged but not kept
+						continue;
+					}
+					index = sameTextLine(lines, index, linesAfter);
+					List<List<String>> linesBefore = textOfLines(historyInfo.getElementBefore());
+					if (!isMultiLine(historyInfo.getElementBefore()) || flatten(linesBefore).equals(flatten(linesAfter))) {
+						return historyInfo;
+					}
+					int shift = 0;
+					for (AbstractDelta<List<String>> delta : DiffUtils.diff(linesBefore, linesAfter).getDeltas()) {
+						Chunk<List<String>> target = delta.getTarget();
+						if (index < target.getPosition()) {
+							break;
+						}
+						if (index < target.getPosition() + target.size()) {
+							return historyInfo;
+						}
+						shift += delta.getSource().size() - target.size();
+					}
+					index += shift;
+					lines = linesBefore;
+				}
+			}
+		}
+		return null;
+	}
+
+	private static boolean isMultiLine(Annotation annotation) {
+		return annotation.getLocation().getStartLine() < annotation.getLocation().getEndLine();
+	}
+
+	private static List<String> flatten(List<List<String>> lines) {
+		return lines.stream().flatMap(List::stream).collect(Collectors.toList());
+	}
+
+	/** The line of the same annotation with other line breaks, which has the first name or value of the given line. */
+	private static int sameTextLine(List<List<String>> lines, int index, List<List<String>> otherLines) {
+		if (lines.equals(otherLines)) {
+			return index;
+		}
+		if (lines.get(index).isEmpty()) {
+			//a line with only brackets
+			return otherLines.size() - 1;
+		}
+		int position = flatten(lines.subList(0, index)).size();
+		int otherIndex = 0;
+		while (position >= otherLines.get(otherIndex).size()) {
+			position -= otherLines.get(otherIndex).size();
+			otherIndex++;
+		}
+		return otherIndex;
+	}
+
+	/** The names and values in each line of the annotation. The model does not keep the text of the annotation with its line breaks. */
+	private static List<List<String>> textOfLines(Annotation annotation) {
+		UMLAnnotation umlAnnotation = annotation.getAnnotation();
+		List<AbstractExpression> expressions = new ArrayList<>(umlAnnotation.getMemberValuePairs().values());
+		expressions.addAll(umlAnnotation.getArguments());
+		if (umlAnnotation.getValue() != null) {
+			expressions.add(umlAnnotation.getValue());
+		}
+		List<LeafExpression> leaves = new ArrayList<>();
+		for (AbstractExpression expression : expressions) {
+			leaves.addAll(expression.getVariables());
+			leaves.addAll(expression.getTypeLiterals());
+			leaves.addAll(expression.getStringLiterals());
+			leaves.addAll(expression.getTextBlocks());
+			leaves.addAll(expression.getCharLiterals());
+			leaves.addAll(expression.getNumberLiterals());
+			leaves.addAll(expression.getBooleanLiterals());
+			leaves.addAll(expression.getNullLiterals());
+		}
+		leaves.sort(Comparator.comparingInt(leaf -> leaf.getLocationInfo().getStartOffset()));
+		int startLine = annotation.getLocation().getStartLine();
+		List<List<String>> lines = new ArrayList<>();
+		for (int line = startLine; line <= annotation.getLocation().getEndLine(); line++) {
+			lines.add(new ArrayList<>());
+		}
+		lines.get(0).add(umlAnnotation.getTypeName());
+		for (LeafExpression leaf : leaves) {
+			int index = leaf.getLocationInfo().getStartLine() - startLine;
+			//a text block has more than one line
+			for (String text : leaf.getString().split("\\R")) {
+				lines.get(index++).add(text.strip());
+			}
+		}
+		return lines;
 	}
 }

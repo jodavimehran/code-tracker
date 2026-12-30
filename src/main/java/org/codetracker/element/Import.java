@@ -45,7 +45,7 @@ public class Import extends BaseCodeElement {
 		LocationInfo importLocationInfo = umlImport.getLocationInfo();
 		String statementType = importLocationInfo.getCodeElementType().name();
 		String name = clazz.getName() + "$" + statementType + "(" + importLocationInfo.getStartLine() + "-" + importLocationInfo.getEndLine() + ")";
-		String tail = IdentityMemo.get(umlImport, imp -> imp.getLocationInfo().getCodeElementType().name() + ":{" + Util.getSHA512(imp.getName()) + "}");
+		String tail = IdentityMemo.get(umlImport, imp -> imp.getLocationInfo().getCodeElementType().name() + ":{" + Util.getSHA512((imp.isStatic() ? "static " : "") + imp.getName() + (imp.isOnDemand() ? ".*" : "")) + "}");
 		String identifierExcludeVersion = clazz.getIdentifierIgnoringVersion() + "$" + tail;
 		return new Import(umlImport, clazz.getUmlClass(), identifierExcludeVersion, name, importLocationInfo.getFilePath(), clazz.getVersion());
 	}
