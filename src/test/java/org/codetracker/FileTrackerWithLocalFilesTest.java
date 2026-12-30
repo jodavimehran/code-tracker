@@ -1,10 +1,13 @@
 package org.codetracker;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.util.List;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 
@@ -29,5 +32,20 @@ public class FileTrackerWithLocalFilesTest {
 		FileTrackerWithLocalFilesImpl tracker = new FileTrackerWithLocalFilesImpl(JETTY, uncached, FROM_SIDE_BRANCH);
 		IOException e = assertThrows(IOException.class, () -> tracker.getRequiredLightCommitModel(uncached, FROM_SIDE_BRANCH));
 		assertTrue(e.getMessage().contains(uncached), e.getMessage());
+	}
+
+	private static List<Integer> linesOf(FileTrackerWithLocalFilesImpl tracker, String commitId) {
+		return tracker.getBlameInfo().entrySet().stream().filter(line -> line.getValue() != null && line.getValue().getCommitId().equals(commitId))
+				.map(line -> line.getKey()).sorted().collect(Collectors.toList());
+	}
+
+	/** The merge took the file from a branch that had it in org.springframework.context/, while the main branch had moved it to spring-context/. The lines are those of git blame. */
+	@Test
+	public void followsAFileThatAMergeTookFromAnotherSourceFolder() throws Exception {
+		FileTrackerWithLocalFilesImpl tracker = new FileTrackerWithLocalFilesImpl("https://github.com/spring-projects/spring-framework.git", "b325c74216fd9564a36602158fa1269e2e832874",
+				"spring-context/src/main/java/org/springframework/context/annotation/ConfigurationClassPostProcessor.java");
+		tracker.blame();
+		assertEquals(List.of(), linesOf(tracker, "3e81482760f742d078e71b166cc0f7c3c2eb6abb"));
+		assertEquals(List.of(49, 168, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 190, 290, 300, 309, 322, 326), linesOf(tracker, "fc416bcb0bac38805c01f65ec1a8a08a13e3836f"));
 	}
 }

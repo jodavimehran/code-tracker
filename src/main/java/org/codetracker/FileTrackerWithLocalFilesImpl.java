@@ -314,6 +314,11 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 				if (fileUnchangedOnlyInNonFirstParent(commitId, rightClass.getFilePath())) {
 					continue;
 				}
+				//the merged branch has the same content in another source folder, its history continues in that file
+				Pair<UMLModel, Version> other = identicalFileInOtherFolderOfNonFirstParent(commitId, rightClass);
+				if (other != null && continueInOtherFolder(other.getLeft(), other.getRight(), rightModel, rightClass, currentVersion, startClass)) {
+					break;
+				}
 				UMLModel leftModel = GitHistoryRefactoringMinerImpl.createModel(lightCommitModel.fileContentsBeforeOriginal, lightCommitModel.repositoryDirectoriesBefore);
 				leftModel.setPartial(true);
 				if(leftModel.getClassList().isEmpty()) {
@@ -618,6 +623,28 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 				blameInfo.put(lineNumber, null);
 			}
 		}
+	}
+
+	/** Continues with the class and its elements in the model, whose file is identical to the one of the merge, but in another source folder; false if the class is not found. */
+	private boolean continueInOtherFolder(UMLModel leftModel, Version leftVersion, UMLModel rightModel, Class rightClass, Version currentVersion, Class startClass) throws Exception {
+		ClassTrackerChangeHistory startClassChangeHistory = (ClassTrackerChangeHistory) programElementMap.get(startClass);
+		UMLModelDiff umlModelDiff = leftModel.diff(rightModel);
+		List<Refactoring> refactorings = MovedAnnotations.refactorings(umlModelDiff);
+		Set<Class> leftClasses = startClassChangeHistory.analyseClassRefactorings(refactorings, currentVersion, leftVersion, rightClass::equalIdentifierIgnoringVersion);
+		if (leftClasses.isEmpty()) {
+			return false;
+		}
+		classInFirstParent = null;
+		processLocallyRefactoredMethods(processMethodsWithSameSignature(rightModel, currentVersion, leftModel, leftVersion), umlModelDiff, currentVersion, leftVersion, refactorings);
+		processLocallyRefactoredAttributes(processAttributesWithSameSignature(rightModel, currentVersion, leftModel, leftVersion), umlModelDiff, currentVersion, leftVersion, refactorings);
+		//the identifiers of the inner classes have the source folder, so that all of them are in the second collection
+		Map<Class, ClassTrackerChangeHistory> innerClasses = new LinkedHashMap<>();
+		processInnerClassesWithSameSignature(rightModel, currentVersion, leftModel, leftVersion, startClass, new LinkedHashSet<>(), innerClasses);
+		processLocallyRefactoredInnerClasses(innerClasses, umlModelDiff, currentVersion, leftVersion, refactorings);
+		UMLAbstractClassDiff umlClassDiff = getUMLClassDiff(umlModelDiff, rightClass.getUmlClass().getLocationInfo().getSourceFolder(), rightClass.getUmlClass().getName());
+		processImportsAndClassComments(umlClassDiff, rightClass, currentVersion, leftVersion, refactorings);
+		leftClasses.forEach(startClassChangeHistory::addFirst);
+		return true;
 	}
 
 	private void processAddedImportsAndClassComments(Class rightClass, Version parentVersion) {

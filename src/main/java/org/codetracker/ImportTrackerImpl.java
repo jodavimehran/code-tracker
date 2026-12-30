@@ -149,6 +149,12 @@ public class ImportTrackerImpl extends BaseTracker implements ImportTracker {
                         historyReport.step2PlusPlus();
                         continue;
                     }
+                    //NO CHANGE IN ANOTHER SOURCE FOLDER OF A NON-FIRST PARENT OF A MERGE COMMIT
+                    if ((leftClass == null || leftClass.findImport(rightImport::equalIdentifierIgnoringVersion) == null) &&
+                            existsInOtherFolderOfNonFirstParent(commitId, rightClass, (model, version) -> SourceFolderMove.follow(changeHistory, model, version, rightClass, rightImport) != null)) {
+                        historyReport.step3PlusPlus();
+                        break;
+                    }
                     //NO CHANGE
                     if (leftClass != null) {
                         historyReport.step2PlusPlus();

@@ -4,6 +4,7 @@ import gr.uom.java.xmi.UMLModel;
 import gr.uom.java.xmi.diff.*;
 
 import org.apache.commons.io.FileUtils;
+import org.apache.commons.lang3.tuple.Pair;
 import org.codetracker.api.Version;
 import org.codetracker.element.BaseCodeElement;
 import org.eclipse.jgit.api.errors.GitAPIException;
@@ -193,6 +194,24 @@ public abstract class BaseTrackerWithLocalFiles extends AbstractTracker {
                 return null;
             return new SourceFolderMove(pathBefore, readModel(info.getParentCommitId(), pathBefore, info.getRepositoryDirectoriesBefore()), new VersionImpl(info.getParentCommitId(), 0, 0, ""),
                     filePath, readModel(commitId, filePath, info.getRepositoryDirectoriesCurrent()), new VersionImpl(commitId, 0, 0, ""));
+        }
+        return null;
+    }
+
+    /** Local counterpart of {@link BaseTracker#identicalFileInOtherFolderOfNonFirstParent}. */
+    protected Pair<UMLModel, Version> identicalFileInOtherFolderOfNonFirstParent(String commitId, BaseCodeElement element) throws Exception {
+        //the entry of the commit lists the files that differ from its first parent
+        ChangedFileInfo commitInfo = readChangedFileInfo(commitId);
+        if (commitInfo == null || !commitInfo.getFilesCurrent().contains(element.getFilePath()))
+            return null;
+        File inCommit = new File(new File(REPOS, getRepositoryName() + "-" + commitId), element.getFilePath());
+        ChangedFileInfo info;
+        for (int i = 1; (info = readChangedFileInfo(commitId + "-parent-" + i)) != null; i++) {
+            if (info.getFilesBefore().contains(element.getFilePath()))
+                continue;
+            String path = SourceFolderMove.fileInOtherSourceFolder(info.getFilesBefore(), element);
+            if (path != null && FileUtils.contentEquals(new File(new File(REPOS, getRepositoryName() + "-" + info.getParentCommitId()), path), inCommit))
+                return Pair.of(readModel(info.getParentCommitId(), path, info.getRepositoryDirectoriesBefore()), new VersionImpl(info.getParentCommitId(), 0, 0, ""));
         }
         return null;
     }
