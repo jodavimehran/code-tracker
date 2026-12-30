@@ -37,6 +37,7 @@ import org.codetracker.change.block.ReplaceLoopWithPipeline;
 import org.codetracker.change.block.ReplacePipelineWithLoop;
 import org.codetracker.change.block.SplitBlock;
 import org.codetracker.change.method.BodyChange;
+import org.codetracker.element.Attribute;
 import org.codetracker.element.Block;
 import org.codetracker.element.Method;
 import org.refactoringminer.api.Refactoring;
@@ -1438,6 +1439,13 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
     public void addedMethod(Method rightMethod, Block rightBlock, Version parentVersion) {
     	Block blockBefore = Block.of(rightBlock.getComposite(), rightMethod.getUmlOperation(), parentVersion);
     	blockChangeHistory.handleAdd(blockBefore, rightBlock, "added with method");
+        elements.add(blockBefore);
+        blockChangeHistory.connectRelatedNodes();
+    }
+
+    public void addedAttribute(Attribute rightAttribute, Block rightBlock, Version parentVersion) {
+    	Block blockBefore = Block.of(rightBlock.getComposite(), rightAttribute.getUmlAttribute(), parentVersion);
+    	blockChangeHistory.handleAdd(blockBefore, rightBlock, "added with attribute");
         elements.add(blockBefore);
         blockChangeHistory.connectRelatedNodes();
     }

@@ -219,4 +219,11 @@ public class FileTrackerMergeTest {
 	public void commentsAndAnnotationsOfAMethodChangedInBothBranches() throws Exception {
 		assertBlameOfMethod("s    /** Javadoc. */", "s    @X", "b    void m() {", "b        a();", "s        //side", "s        b();", "m        //main", "m        e();", "b    }");
 	}
+
+	/** The merge combines the statements that both branches add to the lambda of a field. */
+	@Test
+	public void statementsOfBothBranchesInTheLambdaOfAField() throws Exception {
+		assertBlame("bpackage p;", "b", "bclass A {", "b    Runnable r = () -> {", "b        a();", "-        c1(1);", "s        c1(2);", "s        if (b()) {",
+				"s            c();", "s        }", "b        z();", "m        e();", "x        f();", "b    };", "b}");
+	}
 }

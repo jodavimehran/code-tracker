@@ -1,0 +1,747 @@
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 1)   /*
+8d3264f68 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-02-16 09:23:18 +0000 2)    * Copyright 2002-2018 the original author or authors.
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 3)    *
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 4)    * Licensed under the Apache License, Version 2.0 (the "License");
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 5)    * you may not use this file except in compliance with the License.
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 6)    * You may obtain a copy of the License at
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 7)    *
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 8)    *      http://www.apache.org/licenses/LICENSE-2.0
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 9)    *
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 10)   * Unless required by applicable law or agreed to in writing, software
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 11)   * distributed under the License is distributed on an "AS IS" BASIS,
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 12)   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 13)   * See the License for the specific language governing permissions and
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 14)   * limitations under the License.
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 15)   */
+                                                                                                                                      16)
+760cab8fe org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Juergen Hoeller   2009-02-24 11:46:00 +0000 17)  package org.springframework.http;
+                                                                                                                                      18)
+1fd7bc3ee spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-22 20:05:44 +0000 19)  import java.io.Serializable;
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 20)  import java.nio.charset.Charset;
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 21)  import java.util.ArrayList;
+760cab8fe org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Juergen Hoeller   2009-02-24 11:46:00 +0000 22)  import java.util.Collection;
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 23)  import java.util.Collections;
+4343714c6 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-02 13:14:19 +0000 24)  import java.util.Comparator;
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 25)  import java.util.LinkedHashMap;
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 26)  import java.util.List;
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 27)  import java.util.Map;
+5d1b54269 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2016-07-14 16:30:35 +0000 28)  import java.util.stream.Collectors;
+                                                                                                                                      29)
+87598f48e spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2017-05-27 06:57:01 +0000 30)  import org.springframework.lang.Nullable;
+760cab8fe org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Juergen Hoeller   2009-02-24 11:46:00 +0000 31)  import org.springframework.util.Assert;
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 32)  import org.springframework.util.CollectionUtils;
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 33)  import org.springframework.util.InvalidMimeTypeException;
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 34)  import org.springframework.util.MimeType;
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 35)  import org.springframework.util.MimeTypeUtils;
+760cab8fe org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Juergen Hoeller   2009-02-24 11:46:00 +0000 36)  import org.springframework.util.StringUtils;
+                                                                                                                                      37)
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 38)  /**
+c543368aa spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-03-03 16:33:48 +0000 39)   * A subclass of {@link MimeType} that adds support for quality parameters
+c543368aa spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-03-03 16:33:48 +0000 40)   * as defined in the HTTP specification.
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 41)   *
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 42)   * @author Arjen Poutsma
+760cab8fe org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Juergen Hoeller   2009-02-24 11:46:00 +0000 43)   * @author Juergen Hoeller
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 44)   * @author Rossen Stoyanchev
+09cb286c8 spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2015-11-03 11:20:39 +0000 45)   * @author Sebastien Deleuze
+053ac6410 spring-web/src/main/java/org/springframework/http/MediaType.java               (Kazuki Shimizu    2017-01-19 14:14:35 +0000 46)   * @author Kazuki Shimizu
+8546e64b0 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2009-11-26 10:41:22 +0000 47)   * @since 3.0
+1cc5afe24 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2017-10-20 20:42:26 +0000 48)   * @see <a href="http://tools.ietf.org/html/rfc7231#section-3.1.1.1">
+1cc5afe24 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2017-10-20 20:42:26 +0000 49)   *     HTTP 1.1: Semantics and Content, section 3.1.1.1</a>
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 50)   */
+1fd7bc3ee spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-22 20:05:44 +0000 51)  public class MediaType extends MimeType implements Serializable {
+                                                                                                                                      52)
+1fd7bc3ee spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-22 20:05:44 +0000 53)  	private static final long serialVersionUID = 2069937152339670231L;
+                                                                                                                                      54)
+0135a9451 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-03 13:52:39 +0000 55)  	/**
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 56)  	 * Public constant media type that includes all media ranges (i.e. "&#42;/&#42;").
+0135a9451 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-03 13:52:39 +0000 57)  	 */
+0135a9451 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-03 13:52:39 +0000 58)  	public static final MediaType ALL;
+                                                                                                                                      59)
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 60)  	/**
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 61)  	 * A String equivalent of {@link MediaType#ALL}.
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 62)  	 */
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 63)  	public static final String ALL_VALUE = "*/*";
+                                                                                                                                      64)
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 65)  	/**
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 66)  	 *  Public constant media type for {@code application/atom+xml}.
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 67)  	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 68)  	public static final MediaType APPLICATION_ATOM_XML;
+                                                                                                                                      69)
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 70)  	/**
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 71)  	 * A String equivalent of {@link MediaType#APPLICATION_ATOM_XML}.
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 72)  	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 73)  	public static final String APPLICATION_ATOM_XML_VALUE = "application/atom+xml";
+                                                                                                                                      74)
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 75)  	/**
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 76)  	 * Public constant media type for {@code application/x-www-form-urlencoded}.
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 77)  	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 78)  	public static final MediaType APPLICATION_FORM_URLENCODED;
+                                                                                                                                      79)
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 80)  	/**
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 81)  	 * A String equivalent of {@link MediaType#APPLICATION_FORM_URLENCODED}.
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 82)  	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 83)  	public static final String APPLICATION_FORM_URLENCODED_VALUE = "application/x-www-form-urlencoded";
+                                                                                                                                      84)
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 85)  	/**
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 86)  	 * Public constant media type for {@code application/json}.
+09cb286c8 spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2015-11-03 11:20:39 +0000 87)  	 * @see #APPLICATION_JSON_UTF8
+09cb286c8 spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2015-11-03 11:20:39 +0000 88)  	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 89)  	public static final MediaType APPLICATION_JSON;
+                                                                                                                                      90)
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 91)  	/**
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 92)  	 * A String equivalent of {@link MediaType#APPLICATION_JSON}.
+09cb286c8 spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2015-11-03 11:20:39 +0000 93)  	 * @see #APPLICATION_JSON_UTF8_VALUE
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 94)  	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 95)  	public static final String APPLICATION_JSON_VALUE = "application/json";
+                                                                                                                                      96)
+09cb286c8 spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2015-11-03 11:20:39 +0000 97)  	/**
+09cb286c8 spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2015-11-03 11:20:39 +0000 98)  	 * Public constant media type for {@code application/json;charset=UTF-8}.
+27e87e559 spring-web/src/main/java/org/springframework/http/MediaType.java               (sdeleuze          2018-04-09 10:03:17 +0000 99)  	 *
+27e87e559 spring-web/src/main/java/org/springframework/http/MediaType.java               (sdeleuze          2018-04-09 10:03:17 +0000 100) 	 * <p>This {@link MediaType#APPLICATION_JSON} variant should be used to set JSON
+27e87e559 spring-web/src/main/java/org/springframework/http/MediaType.java               (sdeleuze          2018-04-09 10:03:17 +0000 101) 	 * content type because while
+27e87e559 spring-web/src/main/java/org/springframework/http/MediaType.java               (sdeleuze          2018-04-09 10:03:17 +0000 102) 	 * <a href="https://tools.ietf.org/html/rfc7159#section-11">RFC7159</a>
+27e87e559 spring-web/src/main/java/org/springframework/http/MediaType.java               (sdeleuze          2018-04-09 10:03:17 +0000 103) 	 * clearly states that "no charset parameter is defined for this registration", some
+27e87e559 spring-web/src/main/java/org/springframework/http/MediaType.java               (sdeleuze          2018-04-09 10:03:17 +0000 104) 	 * browsers require it for interpreting correctly UTF-8 special characters.
+09cb286c8 spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2015-11-03 11:20:39 +0000 105) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 106) 	public static final MediaType APPLICATION_JSON_UTF8;
+                                                                                                                                      107)
+09cb286c8 spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2015-11-03 11:20:39 +0000 108) 	/**
+09cb286c8 spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2015-11-03 11:20:39 +0000 109) 	 * A String equivalent of {@link MediaType#APPLICATION_JSON_UTF8}.
+27e87e559 spring-web/src/main/java/org/springframework/http/MediaType.java               (sdeleuze          2018-04-09 10:03:17 +0000 110) 	 *
+27e87e559 spring-web/src/main/java/org/springframework/http/MediaType.java               (sdeleuze          2018-04-09 10:03:17 +0000 111) 	 * <p>This {@link MediaType#APPLICATION_JSON_VALUE} variant should be used to set JSON
+27e87e559 spring-web/src/main/java/org/springframework/http/MediaType.java               (sdeleuze          2018-04-09 10:03:17 +0000 112) 	 * content type because while
+27e87e559 spring-web/src/main/java/org/springframework/http/MediaType.java               (sdeleuze          2018-04-09 10:03:17 +0000 113) 	 * <a href="https://tools.ietf.org/html/rfc7159#section-11">RFC7159</a>
+27e87e559 spring-web/src/main/java/org/springframework/http/MediaType.java               (sdeleuze          2018-04-09 10:03:17 +0000 114) 	 * clearly states that "no charset parameter is defined for this registration", some
+27e87e559 spring-web/src/main/java/org/springframework/http/MediaType.java               (sdeleuze          2018-04-09 10:03:17 +0000 115) 	 * browsers require it for interpreting correctly UTF-8 special characters.
+09cb286c8 spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2015-11-03 11:20:39 +0000 116) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 117) 	public static final String APPLICATION_JSON_UTF8_VALUE = "application/json;charset=UTF-8";
+                                                                                                                                      118)
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 119) 	/**
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 120) 	 * Public constant media type for {@code application/octet-stream}.
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 121) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 122) 	public static final MediaType APPLICATION_OCTET_STREAM;
+                                                                                                                                      123)
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 124) 	/**
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 125) 	 * A String equivalent of {@link MediaType#APPLICATION_OCTET_STREAM}.
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 126) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 127) 	public static final String APPLICATION_OCTET_STREAM_VALUE = "application/octet-stream";
+                                                                                                                                      128)
+7690f27c5 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2016-01-14 19:57:09 +0000 129) 	/**
+7690f27c5 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2016-01-14 19:57:09 +0000 130) 	 * Public constant media type for {@code application/pdf}.
+ab9fea6b8 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-08-31 00:08:31 +0000 131) 	 * @since 4.3
+7690f27c5 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2016-01-14 19:57:09 +0000 132) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 133) 	public static final MediaType APPLICATION_PDF;
+                                                                                                                                      134)
+7690f27c5 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2016-01-14 19:57:09 +0000 135) 	/**
+7690f27c5 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2016-01-14 19:57:09 +0000 136) 	 * A String equivalent of {@link MediaType#APPLICATION_PDF}.
+ab9fea6b8 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-08-31 00:08:31 +0000 137) 	 * @since 4.3
+7690f27c5 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2016-01-14 19:57:09 +0000 138) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 139) 	public static final String APPLICATION_PDF_VALUE = "application/pdf";
+                                                                                                                                      140)
+053ac6410 spring-web/src/main/java/org/springframework/http/MediaType.java               (Kazuki Shimizu    2017-01-19 14:14:35 +0000 141) 	/**
+053ac6410 spring-web/src/main/java/org/springframework/http/MediaType.java               (Kazuki Shimizu    2017-01-19 14:14:35 +0000 142) 	 * Public constant media type for {@code application/problem+json}.
+54e2d63d6 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2017-01-19 20:21:01 +0000 143) 	 * @since 5.0
+e0de7754c spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2017-07-07 07:44:02 +0000 144) 	 * @see <a href="https://tools.ietf.org/html/rfc7807#section-6.1">
+e0de7754c spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2017-07-07 07:44:02 +0000 145) 	 *     Problem Details for HTTP APIs, 6.1. application/problem+json</a>
+053ac6410 spring-web/src/main/java/org/springframework/http/MediaType.java               (Kazuki Shimizu    2017-01-19 14:14:35 +0000 146) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 147) 	public static final MediaType APPLICATION_PROBLEM_JSON;
+                                                                                                                                      148)
+053ac6410 spring-web/src/main/java/org/springframework/http/MediaType.java               (Kazuki Shimizu    2017-01-19 14:14:35 +0000 149) 	/**
+053ac6410 spring-web/src/main/java/org/springframework/http/MediaType.java               (Kazuki Shimizu    2017-01-19 14:14:35 +0000 150) 	 * A String equivalent of {@link MediaType#APPLICATION_PROBLEM_JSON}.
+54e2d63d6 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2017-01-19 20:21:01 +0000 151) 	 * @since 5.0
+053ac6410 spring-web/src/main/java/org/springframework/http/MediaType.java               (Kazuki Shimizu    2017-01-19 14:14:35 +0000 152) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 153) 	public static final String APPLICATION_PROBLEM_JSON_VALUE = "application/problem+json";
+                                                                                                                                      154)
+3dd606957 spring-web/src/main/java/org/springframework/http/MediaType.java               (Renato Soppelsa   2017-07-07 07:42:50 +0000 155) 	/**
+3dd606957 spring-web/src/main/java/org/springframework/http/MediaType.java               (Renato Soppelsa   2017-07-07 07:42:50 +0000 156) 	 * Public constant media type for {@code application/problem+json}.
+3dd606957 spring-web/src/main/java/org/springframework/http/MediaType.java               (Renato Soppelsa   2017-07-07 07:42:50 +0000 157) 	 * @since 5.0
+e0de7754c spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2017-07-07 07:44:02 +0000 158) 	 * @see <a href="https://tools.ietf.org/html/rfc7807#section-6.1">
+e0de7754c spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2017-07-07 07:44:02 +0000 159) 	 *     Problem Details for HTTP APIs, 6.1. application/problem+json</a>
+3dd606957 spring-web/src/main/java/org/springframework/http/MediaType.java               (Renato Soppelsa   2017-07-07 07:42:50 +0000 160) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 161) 	public static final MediaType APPLICATION_PROBLEM_JSON_UTF8;
+                                                                                                                                      162)
+3dd606957 spring-web/src/main/java/org/springframework/http/MediaType.java               (Renato Soppelsa   2017-07-07 07:42:50 +0000 163) 	/**
+3dd606957 spring-web/src/main/java/org/springframework/http/MediaType.java               (Renato Soppelsa   2017-07-07 07:42:50 +0000 164) 	 * A String equivalent of {@link MediaType#APPLICATION_PROBLEM_JSON_UTF8}.
+3dd606957 spring-web/src/main/java/org/springframework/http/MediaType.java               (Renato Soppelsa   2017-07-07 07:42:50 +0000 165) 	 * @since 5.0
+3dd606957 spring-web/src/main/java/org/springframework/http/MediaType.java               (Renato Soppelsa   2017-07-07 07:42:50 +0000 166) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 167) 	public static final String APPLICATION_PROBLEM_JSON_UTF8_VALUE = "application/problem+json;charset=UTF-8";
+                                                                                                                                      168)
+053ac6410 spring-web/src/main/java/org/springframework/http/MediaType.java               (Kazuki Shimizu    2017-01-19 14:14:35 +0000 169) 	/**
+053ac6410 spring-web/src/main/java/org/springframework/http/MediaType.java               (Kazuki Shimizu    2017-01-19 14:14:35 +0000 170) 	 * Public constant media type for {@code application/problem+xml}.
+54e2d63d6 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2017-01-19 20:21:01 +0000 171) 	 * @since 5.0
+e0de7754c spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2017-07-07 07:44:02 +0000 172) 	 * @see <a href="https://tools.ietf.org/html/rfc7807#section-6.2">
+e0de7754c spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2017-07-07 07:44:02 +0000 173) 	 *     Problem Details for HTTP APIs, 6.2. application/problem+xml</a>
+053ac6410 spring-web/src/main/java/org/springframework/http/MediaType.java               (Kazuki Shimizu    2017-01-19 14:14:35 +0000 174) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 175) 	public static final MediaType APPLICATION_PROBLEM_XML;
+                                                                                                                                      176)
+053ac6410 spring-web/src/main/java/org/springframework/http/MediaType.java               (Kazuki Shimizu    2017-01-19 14:14:35 +0000 177) 	/**
+053ac6410 spring-web/src/main/java/org/springframework/http/MediaType.java               (Kazuki Shimizu    2017-01-19 14:14:35 +0000 178) 	 * A String equivalent of {@link MediaType#APPLICATION_PROBLEM_XML}.
+54e2d63d6 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2017-01-19 20:21:01 +0000 179) 	 * @since 5.0
+053ac6410 spring-web/src/main/java/org/springframework/http/MediaType.java               (Kazuki Shimizu    2017-01-19 14:14:35 +0000 180) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 181) 	public static final String APPLICATION_PROBLEM_XML_VALUE = "application/problem+xml";
+                                                                                                                                      182)
+2ce2f7d9a spring-web/src/main/java/org/springframework/http/MediaType.java               (Mark Hobson       2017-01-07 17:13:32 +0000 183) 	/**
+2ce2f7d9a spring-web/src/main/java/org/springframework/http/MediaType.java               (Mark Hobson       2017-01-07 17:13:32 +0000 184) 	 * Public constant media type for {@code application/rss+xml}.
+e19dff179 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2017-01-12 20:18:01 +0000 185) 	 * @since 4.3.6
+2ce2f7d9a spring-web/src/main/java/org/springframework/http/MediaType.java               (Mark Hobson       2017-01-07 17:13:32 +0000 186) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 187) 	public static final MediaType APPLICATION_RSS_XML;
+                                                                                                                                      188)
+2ce2f7d9a spring-web/src/main/java/org/springframework/http/MediaType.java               (Mark Hobson       2017-01-07 17:13:32 +0000 189) 	/**
+2ce2f7d9a spring-web/src/main/java/org/springframework/http/MediaType.java               (Mark Hobson       2017-01-07 17:13:32 +0000 190) 	 * A String equivalent of {@link MediaType#APPLICATION_RSS_XML}.
+e19dff179 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2017-01-12 20:18:01 +0000 191) 	 * @since 4.3.6
+2ce2f7d9a spring-web/src/main/java/org/springframework/http/MediaType.java               (Mark Hobson       2017-01-07 17:13:32 +0000 192) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 193) 	public static final String APPLICATION_RSS_XML_VALUE = "application/rss+xml";
+                                                                                                                                      194)
+6b9b0230c spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2017-02-06 17:14:53 +0000 195) 	/**
+6b9b0230c spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2017-02-06 17:14:53 +0000 196) 	 * Public constant media type for {@code application/stream+json}.
+6b9b0230c spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2017-02-06 17:14:53 +0000 197) 	 * @since 5.0
+6b9b0230c spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2017-02-06 17:14:53 +0000 198) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 199) 	public static final MediaType APPLICATION_STREAM_JSON;
+                                                                                                                                      200)
+6b9b0230c spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2017-02-06 17:14:53 +0000 201) 	/**
+6b9b0230c spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2017-02-06 17:14:53 +0000 202) 	 * A String equivalent of {@link MediaType#APPLICATION_STREAM_JSON}.
+6b9b0230c spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2017-02-06 17:14:53 +0000 203) 	 * @since 5.0
+6b9b0230c spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2017-02-06 17:14:53 +0000 204) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 205) 	public static final String APPLICATION_STREAM_JSON_VALUE = "application/stream+json";
+                                                                                                                                      206)
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 207) 	/**
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 208) 	 * Public constant media type for {@code application/xhtml+xml}.
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 209) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 210) 	public static final MediaType APPLICATION_XHTML_XML;
+                                                                                                                                      211)
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 212) 	/**
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 213) 	 * A String equivalent of {@link MediaType#APPLICATION_XHTML_XML}.
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 214) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 215) 	public static final String APPLICATION_XHTML_XML_VALUE = "application/xhtml+xml";
+                                                                                                                                      216)
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 217) 	/**
+21cca695e org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-10-06 12:05:11 +0000 218) 	 * Public constant media type for {@code application/xml}.
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 219) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 220) 	public static final MediaType APPLICATION_XML;
+                                                                                                                                      221)
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 222) 	/**
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 223) 	 * A String equivalent of {@link MediaType#APPLICATION_XML}.
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 224) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 225) 	public static final String APPLICATION_XML_VALUE = "application/xml";
+                                                                                                                                      226)
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 227) 	/**
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 228) 	 * Public constant media type for {@code image/gif}.
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 229) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 230) 	public static final MediaType IMAGE_GIF;
+                                                                                                                                      231)
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 232) 	/**
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 233) 	 * A String equivalent of {@link MediaType#IMAGE_GIF}.
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 234) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 235) 	public static final String IMAGE_GIF_VALUE = "image/gif";
+                                                                                                                                      236)
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 237) 	/**
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 238) 	 * Public constant media type for {@code image/jpeg}.
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 239) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 240) 	public static final MediaType IMAGE_JPEG;
+                                                                                                                                      241)
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 242) 	/**
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 243) 	 * A String equivalent of {@link MediaType#IMAGE_JPEG}.
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 244) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 245) 	public static final String IMAGE_JPEG_VALUE = "image/jpeg";
+                                                                                                                                      246)
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 247) 	/**
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 248) 	 * Public constant media type for {@code image/png}.
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 249) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 250) 	public static final MediaType IMAGE_PNG;
+                                                                                                                                      251)
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 252) 	/**
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 253) 	 * A String equivalent of {@link MediaType#IMAGE_PNG}.
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 254) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 255) 	public static final String IMAGE_PNG_VALUE = "image/png";
+                                                                                                                                      256)
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 257) 	/**
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 258) 	 * Public constant media type for {@code multipart/form-data}.
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 259) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 260) 	public static final MediaType MULTIPART_FORM_DATA;
+                                                                                                                                      261)
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 262) 	/**
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 263) 	 * A String equivalent of {@link MediaType#MULTIPART_FORM_DATA}.
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 264) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 265) 	public static final String MULTIPART_FORM_DATA_VALUE = "multipart/form-data";
+                                                                                                                                      266)
+94930043f spring-web/src/main/java/org/springframework/http/MediaType.java               (Arjen Poutsma     2016-10-25 09:11:58 +0000 267) 	/**
+94930043f spring-web/src/main/java/org/springframework/http/MediaType.java               (Arjen Poutsma     2016-10-25 09:11:58 +0000 268) 	 * Public constant media type for {@code text/event-stream}.
+e19dff179 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2017-01-12 20:18:01 +0000 269) 	 * @since 4.3.6
+94930043f spring-web/src/main/java/org/springframework/http/MediaType.java               (Arjen Poutsma     2016-10-25 09:11:58 +0000 270) 	 * @see <a href="https://www.w3.org/TR/eventsource/">Server-Sent Events W3C recommendation</a>
+94930043f spring-web/src/main/java/org/springframework/http/MediaType.java               (Arjen Poutsma     2016-10-25 09:11:58 +0000 271) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 272) 	public static final MediaType TEXT_EVENT_STREAM;
+                                                                                                                                      273)
+94930043f spring-web/src/main/java/org/springframework/http/MediaType.java               (Arjen Poutsma     2016-10-25 09:11:58 +0000 274) 	/**
+94930043f spring-web/src/main/java/org/springframework/http/MediaType.java               (Arjen Poutsma     2016-10-25 09:11:58 +0000 275) 	 * A String equivalent of {@link MediaType#TEXT_EVENT_STREAM}.
+e19dff179 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2017-01-12 20:18:01 +0000 276) 	 * @since 4.3.6
+94930043f spring-web/src/main/java/org/springframework/http/MediaType.java               (Arjen Poutsma     2016-10-25 09:11:58 +0000 277) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 278) 	public static final String TEXT_EVENT_STREAM_VALUE = "text/event-stream";
+                                                                                                                                      279)
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 280) 	/**
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 281) 	 * Public constant media type for {@code text/html}.
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 282) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 283) 	public static final MediaType TEXT_HTML;
+                                                                                                                                      284)
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 285) 	/**
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 286) 	 * A String equivalent of {@link MediaType#TEXT_HTML}.
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 287) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 288) 	public static final String TEXT_HTML_VALUE = "text/html";
+                                                                                                                                      289)
+b2c9c8abc spring-web/src/main/java/org/springframework/http/MediaType.java               (Venil Noronha     2016-04-25 13:57:30 +0000 290) 	/**
+b2c9c8abc spring-web/src/main/java/org/springframework/http/MediaType.java               (Venil Noronha     2016-04-25 13:57:30 +0000 291) 	 * Public constant media type for {@code text/markdown}.
+ab9fea6b8 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-08-31 00:08:31 +0000 292) 	 * @since 4.3
+b2c9c8abc spring-web/src/main/java/org/springframework/http/MediaType.java               (Venil Noronha     2016-04-25 13:57:30 +0000 293) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 294) 	public static final MediaType TEXT_MARKDOWN;
+                                                                                                                                      295)
+b2c9c8abc spring-web/src/main/java/org/springframework/http/MediaType.java               (Venil Noronha     2016-04-25 13:57:30 +0000 296) 	/**
+b2c9c8abc spring-web/src/main/java/org/springframework/http/MediaType.java               (Venil Noronha     2016-04-25 13:57:30 +0000 297) 	 * A String equivalent of {@link MediaType#TEXT_MARKDOWN}.
+ab9fea6b8 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-08-31 00:08:31 +0000 298) 	 * @since 4.3
+b2c9c8abc spring-web/src/main/java/org/springframework/http/MediaType.java               (Venil Noronha     2016-04-25 13:57:30 +0000 299) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 300) 	public static final String TEXT_MARKDOWN_VALUE = "text/markdown";
+                                                                                                                                      301)
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 302) 	/**
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 303) 	 * Public constant media type for {@code text/plain}.
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 304) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 305) 	public static final MediaType TEXT_PLAIN;
+                                                                                                                                      306)
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 307) 	/**
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 308) 	 * A String equivalent of {@link MediaType#TEXT_PLAIN}.
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 309) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 310) 	public static final String TEXT_PLAIN_VALUE = "text/plain";
+                                                                                                                                      311)
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 312) 	/**
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 313) 	 * Public constant media type for {@code text/xml}.
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 314) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 315) 	public static final MediaType TEXT_XML;
+                                                                                                                                      316)
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 317) 	/**
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 318) 	 * A String equivalent of {@link MediaType#TEXT_XML}.
+4bfcb79ae org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Rossen Stoyanchev 2011-12-02 18:58:41 +0000 319) 	 */
+0f7485b01 spring-web/src/main/java/org/springframework/http/MediaType.java               (igor-suhorukov    2018-03-08 16:57:47 +0000 320) 	public static final String TEXT_XML_VALUE = "text/xml";
+                                                                                                                                      321)
+44626054c org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-04 09:47:52 +0000 322) 	private static final String PARAM_QUALITY_FACTOR = "q";
+                                                                                                                                      323)
+                                                                                                                                      324)
+0135a9451 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-03 13:52:39 +0000 325) 	static {
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 326) 		ALL = valueOf(ALL_VALUE);
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 327) 		APPLICATION_ATOM_XML = valueOf(APPLICATION_ATOM_XML_VALUE);
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 328) 		APPLICATION_FORM_URLENCODED = valueOf(APPLICATION_FORM_URLENCODED_VALUE);
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 329) 		APPLICATION_JSON = valueOf(APPLICATION_JSON_VALUE);
+09cb286c8 spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2015-11-03 11:20:39 +0000 330) 		APPLICATION_JSON_UTF8 = valueOf(APPLICATION_JSON_UTF8_VALUE);
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 331) 		APPLICATION_OCTET_STREAM = valueOf(APPLICATION_OCTET_STREAM_VALUE);
+7690f27c5 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2016-01-14 19:57:09 +0000 332) 		APPLICATION_PDF = valueOf(APPLICATION_PDF_VALUE);
+053ac6410 spring-web/src/main/java/org/springframework/http/MediaType.java               (Kazuki Shimizu    2017-01-19 14:14:35 +0000 333) 		APPLICATION_PROBLEM_JSON = valueOf(APPLICATION_PROBLEM_JSON_VALUE);
+3dd606957 spring-web/src/main/java/org/springframework/http/MediaType.java               (Renato Soppelsa   2017-07-07 07:42:50 +0000 334) 		APPLICATION_PROBLEM_JSON_UTF8 = valueOf(APPLICATION_PROBLEM_JSON_UTF8_VALUE);
+053ac6410 spring-web/src/main/java/org/springframework/http/MediaType.java               (Kazuki Shimizu    2017-01-19 14:14:35 +0000 335) 		APPLICATION_PROBLEM_XML = valueOf(APPLICATION_PROBLEM_XML_VALUE);
+2ce2f7d9a spring-web/src/main/java/org/springframework/http/MediaType.java               (Mark Hobson       2017-01-07 17:13:32 +0000 336) 		APPLICATION_RSS_XML = valueOf(APPLICATION_RSS_XML_VALUE);
+6b9b0230c spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2017-02-06 17:14:53 +0000 337) 		APPLICATION_STREAM_JSON = valueOf(APPLICATION_STREAM_JSON_VALUE);
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 338) 		APPLICATION_XHTML_XML = valueOf(APPLICATION_XHTML_XML_VALUE);
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 339) 		APPLICATION_XML = valueOf(APPLICATION_XML_VALUE);
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 340) 		IMAGE_GIF = valueOf(IMAGE_GIF_VALUE);
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 341) 		IMAGE_JPEG = valueOf(IMAGE_JPEG_VALUE);
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 342) 		IMAGE_PNG = valueOf(IMAGE_PNG_VALUE);
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 343) 		MULTIPART_FORM_DATA = valueOf(MULTIPART_FORM_DATA_VALUE);
+94930043f spring-web/src/main/java/org/springframework/http/MediaType.java               (Arjen Poutsma     2016-10-25 09:11:58 +0000 344) 		TEXT_EVENT_STREAM = valueOf(TEXT_EVENT_STREAM_VALUE);
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 345) 		TEXT_HTML = valueOf(TEXT_HTML_VALUE);
+b2c9c8abc spring-web/src/main/java/org/springframework/http/MediaType.java               (Venil Noronha     2016-04-25 13:57:30 +0000 346) 		TEXT_MARKDOWN = valueOf(TEXT_MARKDOWN_VALUE);
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 347) 		TEXT_PLAIN = valueOf(TEXT_PLAIN_VALUE);
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 348) 		TEXT_XML = valueOf(TEXT_XML_VALUE);
+0135a9451 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-03 13:52:39 +0000 349) 	}
+                                                                                                                                      350)
+                                                                                                                                      351)
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 352) 	/**
+8190b4f70 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2011-05-12 09:00:39 +0000 353) 	 * Create a new {@code MediaType} for the given primary type.
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 354) 	 * <p>The {@linkplain #getSubtype() subtype} is set to "&#42;", parameters empty.
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 355) 	 * @param type the primary type
+0135a9451 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-03 13:52:39 +0000 356) 	 * @throws IllegalArgumentException if any of the parameters contain illegal characters
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 357) 	 */
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 358) 	public MediaType(String type) {
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 359) 		super(type);
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 360) 	}
+                                                                                                                                      361)
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 362) 	/**
+8190b4f70 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2011-05-12 09:00:39 +0000 363) 	 * Create a new {@code MediaType} for the given primary type and subtype.
+96b1dc9db org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Juergen Hoeller   2010-06-14 23:23:49 +0000 364) 	 * <p>The parameters are empty.
+5367ec0ff org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2009-02-25 12:12:14 +0000 365) 	 * @param type the primary type
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 366) 	 * @param subtype the subtype
+0135a9451 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-03 13:52:39 +0000 367) 	 * @throws IllegalArgumentException if any of the parameters contain illegal characters
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 368) 	 */
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 369) 	public MediaType(String type, String subtype) {
+fb7ae010c spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-09-26 16:04:49 +0000 370) 		super(type, subtype, Collections.emptyMap());
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 371) 	}
+                                                                                                                                      372)
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 373) 	/**
+8190b4f70 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2011-05-12 09:00:39 +0000 374) 	 * Create a new {@code MediaType} for the given type, subtype, and character set.
+760cab8fe org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Juergen Hoeller   2009-02-24 11:46:00 +0000 375) 	 * @param type the primary type
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 376) 	 * @param subtype the subtype
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 377) 	 * @param charset the character set
+0135a9451 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-03 13:52:39 +0000 378) 	 * @throws IllegalArgumentException if any of the parameters contain illegal characters
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 379) 	 */
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 380) 	public MediaType(String type, String subtype, Charset charset) {
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 381) 		super(type, subtype, charset);
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 382) 	}
+                                                                                                                                      383)
+4343714c6 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-02 13:14:19 +0000 384) 	/**
+8190b4f70 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2011-05-12 09:00:39 +0000 385) 	 * Create a new {@code MediaType} for the given type, subtype, and quality value.
+4343714c6 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-02 13:14:19 +0000 386) 	 * @param type the primary type
+4343714c6 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-02 13:14:19 +0000 387) 	 * @param subtype the subtype
+4343714c6 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-02 13:14:19 +0000 388) 	 * @param qualityValue the quality value
+0135a9451 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-03 13:52:39 +0000 389) 	 * @throws IllegalArgumentException if any of the parameters contain illegal characters
+4343714c6 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-02 13:14:19 +0000 390) 	 */
+4343714c6 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-02 13:14:19 +0000 391) 	public MediaType(String type, String subtype, double qualityValue) {
+44626054c org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-04 09:47:52 +0000 392) 		this(type, subtype, Collections.singletonMap(PARAM_QUALITY_FACTOR, Double.toString(qualityValue)));
+4343714c6 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-02 13:14:19 +0000 393) 	}
+                                                                                                                                      394)
+c38542739 spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2016-02-29 22:34:32 +0000 395) 	/**
+c38542739 spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2016-02-29 22:34:32 +0000 396) 	 * Copy-constructor that copies the type, subtype and parameters of the given
+c38542739 spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2016-02-29 22:34:32 +0000 397) 	 * {@code MediaType}, and allows to set the specified character set.
+c38542739 spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2016-02-29 22:34:32 +0000 398) 	 * @param other the other media type
+c38542739 spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2016-02-29 22:34:32 +0000 399) 	 * @param charset the character set
+c38542739 spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2016-02-29 22:34:32 +0000 400) 	 * @throws IllegalArgumentException if any of the parameters contain illegal characters
+ab9fea6b8 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-08-31 00:08:31 +0000 401) 	 * @since 4.3
+c38542739 spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2016-02-29 22:34:32 +0000 402) 	 */
+c38542739 spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2016-02-29 22:34:32 +0000 403) 	public MediaType(MediaType other, Charset charset) {
+c38542739 spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2016-02-29 22:34:32 +0000 404) 		super(other, charset);
+c38542739 spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2016-02-29 22:34:32 +0000 405) 	}
+                                                                                                                                      406)
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 407) 	/**
+8190b4f70 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2011-05-12 09:00:39 +0000 408) 	 * Copy-constructor that copies the type and subtype of the given {@code MediaType},
+96b1dc9db org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Juergen Hoeller   2010-06-14 23:23:49 +0000 409) 	 * and allows for different parameter.
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 410) 	 * @param other the other media type
+9540d2c81 spring-web/src/main/java/org/springframework/http/MediaType.java               (Chris Beams       2012-12-28 21:36:02 +0000 411) 	 * @param parameters the parameters, may be {@code null}
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 412) 	 * @throws IllegalArgumentException if any of the parameters contain illegal characters
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 413) 	 */
+87598f48e spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2017-05-27 06:57:01 +0000 414) 	public MediaType(MediaType other, @Nullable Map<String, String> parameters) {
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 415) 		super(other.getType(), other.getSubtype(), parameters);
+def90d101 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-10 13:53:29 +0000 416) 	}
+                                                                                                                                      417)
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 418) 	/**
+8190b4f70 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2011-05-12 09:00:39 +0000 419) 	 * Create a new {@code MediaType} for the given type, subtype, and parameters.
+760cab8fe org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Juergen Hoeller   2009-02-24 11:46:00 +0000 420) 	 * @param type the primary type
+760cab8fe org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Juergen Hoeller   2009-02-24 11:46:00 +0000 421) 	 * @param subtype the subtype
+9540d2c81 spring-web/src/main/java/org/springframework/http/MediaType.java               (Chris Beams       2012-12-28 21:36:02 +0000 422) 	 * @param parameters the parameters, may be {@code null}
+0135a9451 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-03 13:52:39 +0000 423) 	 * @throws IllegalArgumentException if any of the parameters contain illegal characters
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 424) 	 */
+87598f48e spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2017-05-27 06:57:01 +0000 425) 	public MediaType(String type, String subtype, @Nullable Map<String, String> parameters) {
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 426) 		super(type, subtype, parameters);
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 427) 	}
+                                                                                                                                      428)
+                                                                                                                                      429)
+da4873962 spring-web/src/main/java/org/springframework/http/MediaType.java               (Arjen Poutsma     2015-03-20 19:35:43 +0000 430) 	@Override
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 431) 	protected void checkParameters(String attribute, String value) {
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 432) 		super.checkParameters(attribute, value);
+44626054c org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-04 09:47:52 +0000 433) 		if (PARAM_QUALITY_FACTOR.equals(attribute)) {
+c2707150b org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-04-27 08:26:51 +0000 434) 			value = unquote(value);
+44626054c org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-04 09:47:52 +0000 435) 			double d = Double.parseDouble(value);
+96b1dc9db org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Juergen Hoeller   2010-06-14 23:23:49 +0000 436) 			Assert.isTrue(d >= 0D && d <= 1D,
+96b1dc9db org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Juergen Hoeller   2010-06-14 23:23:49 +0000 437) 					"Invalid quality value \"" + value + "\": should be between 0.0 and 1.0");
+44626054c org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-04 09:47:52 +0000 438) 		}
+44626054c org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-04 09:47:52 +0000 439) 	}
+                                                                                                                                      440)
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 441) 	/**
+c543368aa spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-03-03 16:33:48 +0000 442) 	 * Return the quality factor, as indicated by a {@code q} parameter, if any.
+9540d2c81 spring-web/src/main/java/org/springframework/http/MediaType.java               (Chris Beams       2012-12-28 21:36:02 +0000 443) 	 * Defaults to {@code 1.0}.
+c543368aa spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-03-03 16:33:48 +0000 444) 	 * @return the quality factor as double value
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 445) 	 */
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 446) 	public double getQualityValue() {
+c543368aa spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-03-03 16:33:48 +0000 447) 		String qualityFactor = getParameter(PARAM_QUALITY_FACTOR);
+c543368aa spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-03-03 16:33:48 +0000 448) 		return (qualityFactor != null ? Double.parseDouble(unquote(qualityFactor)) : 1D);
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 449) 	}
+                                                                                                                                      450)
+38ebb6c98 spring-web/src/main/java/org/springframework/http/MediaType.java               (Stephane Nicoll   2018-03-03 11:41:58 +0000 451) 	/**
+38ebb6c98 spring-web/src/main/java/org/springframework/http/MediaType.java               (Stephane Nicoll   2018-03-03 11:41:58 +0000 452) 	 * Indicate whether this {@code MediaType} includes the given media type.
+c543368aa spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-03-03 16:33:48 +0000 453) 	 * <p>For instance, {@code text/*} includes {@code text/plain} and {@code text/html},
+c543368aa spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-03-03 16:33:48 +0000 454) 	 * and {@code application/*+xml} includes {@code application/soap+xml}, etc.
+c543368aa spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-03-03 16:33:48 +0000 455) 	 * This method is <b>not</b> symmetric.
+c543368aa spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-03-03 16:33:48 +0000 456) 	 * <p>Simply calls {@link #includes(MimeType)} but declared with a
+c543368aa spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-03-03 16:33:48 +0000 457) 	 * {@code MediaType} parameter for binary backwards compatibility.
+38ebb6c98 spring-web/src/main/java/org/springframework/http/MediaType.java               (Stephane Nicoll   2018-03-03 11:41:58 +0000 458) 	 * @param other the reference media type with which to compare
+c543368aa spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-03-03 16:33:48 +0000 459) 	 * @return {@code true} if this media type includes the given media type;
+c543368aa spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-03-03 16:33:48 +0000 460) 	 * {@code false} otherwise
+38ebb6c98 spring-web/src/main/java/org/springframework/http/MediaType.java               (Stephane Nicoll   2018-03-03 11:41:58 +0000 461) 	 */
+38ebb6c98 spring-web/src/main/java/org/springframework/http/MediaType.java               (Stephane Nicoll   2018-03-03 11:41:58 +0000 462) 	public boolean includes(@Nullable MediaType other) {
+38ebb6c98 spring-web/src/main/java/org/springframework/http/MediaType.java               (Stephane Nicoll   2018-03-03 11:41:58 +0000 463) 		return super.includes(other);
+38ebb6c98 spring-web/src/main/java/org/springframework/http/MediaType.java               (Stephane Nicoll   2018-03-03 11:41:58 +0000 464) 	}
+                                                                                                                                      465)
+38ebb6c98 spring-web/src/main/java/org/springframework/http/MediaType.java               (Stephane Nicoll   2018-03-03 11:41:58 +0000 466) 	/**
+38ebb6c98 spring-web/src/main/java/org/springframework/http/MediaType.java               (Stephane Nicoll   2018-03-03 11:41:58 +0000 467) 	 * Indicate whether this {@code MediaType} is compatible with the given media type.
+c543368aa spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-03-03 16:33:48 +0000 468) 	 * <p>For instance, {@code text/*} is compatible with {@code text/plain},
+c543368aa spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-03-03 16:33:48 +0000 469) 	 * {@code text/html}, and vice versa. In effect, this method is similar to
+c543368aa spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-03-03 16:33:48 +0000 470) 	 * {@link #includes}, except that it <b>is</b> symmetric.
+c543368aa spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-03-03 16:33:48 +0000 471) 	 * <p>Simply calls {@link #isCompatibleWith(MimeType)} but declared with a
+c543368aa spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-03-03 16:33:48 +0000 472) 	 * {@code MediaType} parameter for binary backwards compatibility.
+38ebb6c98 spring-web/src/main/java/org/springframework/http/MediaType.java               (Stephane Nicoll   2018-03-03 11:41:58 +0000 473) 	 * @param other the reference media type with which to compare
+c543368aa spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-03-03 16:33:48 +0000 474) 	 * @return {@code true} if this media type is compatible with the given media type;
+c543368aa spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-03-03 16:33:48 +0000 475) 	 * {@code false} otherwise
+38ebb6c98 spring-web/src/main/java/org/springframework/http/MediaType.java               (Stephane Nicoll   2018-03-03 11:41:58 +0000 476) 	 */
+38ebb6c98 spring-web/src/main/java/org/springframework/http/MediaType.java               (Stephane Nicoll   2018-03-03 11:41:58 +0000 477) 	public boolean isCompatibleWith(@Nullable MediaType other) {
+38ebb6c98 spring-web/src/main/java/org/springframework/http/MediaType.java               (Stephane Nicoll   2018-03-03 11:41:58 +0000 478) 		return super.isCompatibleWith(other);
+38ebb6c98 spring-web/src/main/java/org/springframework/http/MediaType.java               (Stephane Nicoll   2018-03-03 11:41:58 +0000 479) 	}
+                                                                                                                                      480)
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 481) 	/**
+c543368aa spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-03-03 16:33:48 +0000 482) 	 * Return a replica of this instance with the quality value of the given {@code MediaType}.
+c543368aa spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-03-03 16:33:48 +0000 483) 	 * @return the same instance if the given MediaType doesn't have a quality value,
+c543368aa spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-03-03 16:33:48 +0000 484) 	 * or a new one otherwise
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 485) 	 */
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 486) 	public MediaType copyQualityValue(MediaType mediaType) {
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 487) 		if (!mediaType.getParameters().containsKey(PARAM_QUALITY_FACTOR)) {
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 488) 			return this;
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 489) 		}
+00d2606b0 spring-web/src/main/java/org/springframework/http/MediaType.java               (Stephane Nicoll   2016-07-05 15:00:34 +0000 490) 		Map<String, String> params = new LinkedHashMap<>(getParameters());
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 491) 		params.put(PARAM_QUALITY_FACTOR, mediaType.getParameters().get(PARAM_QUALITY_FACTOR));
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 492) 		return new MediaType(this, params);
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 493) 	}
+                                                                                                                                      494)
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 495) 	/**
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 496) 	 * Return a replica of this instance with its quality value removed.
+c543368aa spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-03-03 16:33:48 +0000 497) 	 * @return the same instance if the media type doesn't contain a quality value,
+c543368aa spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-03-03 16:33:48 +0000 498) 	 * or a new one otherwise
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 499) 	 */
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 500) 	public MediaType removeQualityValue() {
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 501) 		if (!getParameters().containsKey(PARAM_QUALITY_FACTOR)) {
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 502) 			return this;
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 503) 		}
+00d2606b0 spring-web/src/main/java/org/springframework/http/MediaType.java               (Stephane Nicoll   2016-07-05 15:00:34 +0000 504) 		Map<String, String> params = new LinkedHashMap<>(getParameters());
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 505) 		params.remove(PARAM_QUALITY_FACTOR);
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 506) 		return new MediaType(this, params);
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 507) 	}
+                                                                                                                                      508)
+                                                                                                                                      509)
+96b1dc9db org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Juergen Hoeller   2010-06-14 23:23:49 +0000 510) 	/**
+8190b4f70 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2011-05-12 09:00:39 +0000 511) 	 * Parse the given String value into a {@code MediaType} object,
+96b1dc9db org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Juergen Hoeller   2010-06-14 23:23:49 +0000 512) 	 * with this method name following the 'valueOf' naming convention
+96b1dc9db org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Juergen Hoeller   2010-06-14 23:23:49 +0000 513) 	 * (as supported by {@link org.springframework.core.convert.ConversionService}.
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 514) 	 * @param value the string to parse
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 515) 	 * @throws InvalidMediaTypeException if the media type value cannot be parsed
+96b1dc9db org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Juergen Hoeller   2010-06-14 23:23:49 +0000 516) 	 * @see #parseMediaType(String)
+96b1dc9db org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Juergen Hoeller   2010-06-14 23:23:49 +0000 517) 	 */
+96b1dc9db org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Juergen Hoeller   2010-06-14 23:23:49 +0000 518) 	public static MediaType valueOf(String value) {
+96b1dc9db org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Juergen Hoeller   2010-06-14 23:23:49 +0000 519) 		return parseMediaType(value);
+96b1dc9db org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Juergen Hoeller   2010-06-14 23:23:49 +0000 520) 	}
+                                                                                                                                      521)
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 522) 	/**
+8190b4f70 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2011-05-12 09:00:39 +0000 523) 	 * Parse the given String into a single {@code MediaType}.
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 524) 	 * @param mediaType the string to parse
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 525) 	 * @return the media type
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 526) 	 * @throws InvalidMediaTypeException if the media type value cannot be parsed
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 527) 	 */
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 528) 	public static MediaType parseMediaType(String mediaType) {
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 529) 		MimeType type;
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 530) 		try {
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 531) 			type = MimeTypeUtils.parseMimeType(mediaType);
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 532) 		}
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 533) 		catch (InvalidMimeTypeException ex) {
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 534) 			throw new InvalidMediaTypeException(ex);
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 535) 		}
+58f59d685 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-01-30 13:58:36 +0000 536) 		try {
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 537) 			return new MediaType(type.getType(), type.getSubtype(), type.getParameters());
+58f59d685 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-01-30 13:58:36 +0000 538) 		}
+58f59d685 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-01-30 13:58:36 +0000 539) 		catch (IllegalArgumentException ex) {
+58f59d685 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-01-30 13:58:36 +0000 540) 			throw new InvalidMediaTypeException(mediaType, ex.getMessage());
+58f59d685 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-01-30 13:58:36 +0000 541) 		}
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 542) 	}
+                                                                                                                                      543)
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 544) 	/**
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 545) 	 * Parse the given comma-separated string into a list of {@code MediaType} objects.
+96b1dc9db org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Juergen Hoeller   2010-06-14 23:23:49 +0000 546) 	 * <p>This method can be used to parse an Accept or Content-Type header.
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 547) 	 * @param mediaTypes the string to parse
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 548) 	 * @return the list of media types
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 549) 	 * @throws InvalidMediaTypeException if the media type value cannot be parsed
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 550) 	 */
+47a747589 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2017-08-17 22:15:46 +0000 551) 	public static List<MediaType> parseMediaTypes(@Nullable String mediaTypes) {
+dc9031927 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2009-04-21 13:41:15 +0000 552) 		if (!StringUtils.hasLength(mediaTypes)) {
+dc9031927 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2009-04-21 13:41:15 +0000 553) 			return Collections.emptyList();
+dc9031927 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2009-04-21 13:41:15 +0000 554) 		}
+03609c151 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-08-30 21:56:58 +0000 555) 		String[] tokens = StringUtils.tokenizeToStringArray(mediaTypes, ",");
+00d2606b0 spring-web/src/main/java/org/springframework/http/MediaType.java               (Stephane Nicoll   2016-07-05 15:00:34 +0000 556) 		List<MediaType> result = new ArrayList<>(tokens.length);
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 557) 		for (String token : tokens) {
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 558) 			result.add(parseMediaType(token));
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 559) 		}
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 560) 		return result;
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 561) 	}
+                                                                                                                                      562)
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 563) 	/**
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 564) 	 * Parse the given list of (potentially) comma-separated strings into a
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 565) 	 * list of {@code MediaType} objects.
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 566) 	 * <p>This method can be used to parse an Accept or Content-Type header.
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 567) 	 * @param mediaTypes the string to parse
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 568) 	 * @return the list of media types
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 569) 	 * @throws InvalidMediaTypeException if the media type value cannot be parsed
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 570) 	 * @since 4.3.2
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 571) 	 */
+f813712f5 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2017-06-07 12:19:15 +0000 572) 	public static List<MediaType> parseMediaTypes(@Nullable List<String> mediaTypes) {
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 573) 		if (CollectionUtils.isEmpty(mediaTypes)) {
+fb7ae010c spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-09-26 16:04:49 +0000 574) 			return Collections.emptyList();
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 575) 		}
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 576) 		else if (mediaTypes.size() == 1) {
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 577) 			return parseMediaTypes(mediaTypes.get(0));
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 578) 		}
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 579) 		else {
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 580) 			List<MediaType> result = new ArrayList<>(8);
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 581) 			for (String mediaType : mediaTypes) {
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 582) 				result.addAll(parseMediaTypes(mediaType));
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 583) 			}
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 584) 			return result;
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 585) 		}
+e59a5993f spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-22 20:27:58 +0000 586) 	}
+                                                                                                                                      587)
+5d1b54269 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2016-07-14 16:30:35 +0000 588) 	/**
+5d1b54269 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2016-07-14 16:30:35 +0000 589) 	 * Re-create the given mime types as media types.
+5d1b54269 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2016-07-14 16:30:35 +0000 590) 	 * @since 5.0
+5d1b54269 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2016-07-14 16:30:35 +0000 591) 	 */
+8bb34bc96 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-19 16:53:31 +0000 592) 	public static List<MediaType> asMediaTypes(List<MimeType> mimeTypes) {
+8bb34bc96 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-19 16:53:31 +0000 593) 		return mimeTypes.stream().map(MediaType::asMediaType).collect(Collectors.toList());
+5d1b54269 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2016-07-14 16:30:35 +0000 594) 	}
+                                                                                                                                      595)
+5d1b54269 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2016-07-14 16:30:35 +0000 596) 	/**
+5d1b54269 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2016-07-14 16:30:35 +0000 597) 	 * Re-create the given mime type as a media type.
+5d1b54269 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2016-07-14 16:30:35 +0000 598) 	 * @since 5.0
+5d1b54269 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2016-07-14 16:30:35 +0000 599) 	 */
+8bb34bc96 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-19 16:53:31 +0000 600) 	public static MediaType asMediaType(MimeType mimeType) {
+8bb34bc96 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-19 16:53:31 +0000 601) 		if (mimeType instanceof MediaType) {
+8bb34bc96 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-19 16:53:31 +0000 602) 			return (MediaType) mimeType;
+8bb34bc96 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2016-07-19 16:53:31 +0000 603) 		}
+5d1b54269 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2016-07-14 16:30:35 +0000 604) 		return new MediaType(mimeType.getType(), mimeType.getSubtype(), mimeType.getParameters());
+5d1b54269 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2016-07-14 16:30:35 +0000 605) 	}
+                                                                                                                                      606)
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 607) 	/**
+8190b4f70 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2011-05-12 09:00:39 +0000 608) 	 * Return a string representation of the given list of {@code MediaType} objects.
+4343714c6 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-02 13:14:19 +0000 609) 	 * <p>This method can be used to for an {@code Accept} or {@code Content-Type} header.
+da4873962 spring-web/src/main/java/org/springframework/http/MediaType.java               (Arjen Poutsma     2015-03-20 19:35:43 +0000 610) 	 * @param mediaTypes the media types to create a string representation for
+da4873962 spring-web/src/main/java/org/springframework/http/MediaType.java               (Arjen Poutsma     2015-03-20 19:35:43 +0000 611) 	 * @return the string representation
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 612) 	 */
+760cab8fe org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Juergen Hoeller   2009-02-24 11:46:00 +0000 613) 	public static String toString(Collection<MediaType> mediaTypes) {
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 614) 		return MimeTypeUtils.toString(mediaTypes);
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 615) 	}
+                                                                                                                                      616)
+4343714c6 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-02 13:14:19 +0000 617) 	/**
+8190b4f70 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2011-05-12 09:00:39 +0000 618) 	 * Sorts the given list of {@code MediaType} objects by specificity.
+4343714c6 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-02 13:14:19 +0000 619) 	 * <p>Given two media types:
+4343714c6 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-02 13:14:19 +0000 620) 	 * <ol>
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 621) 	 * <li>if either media type has a {@linkplain #isWildcardType() wildcard type}, then the media type without the
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 622) 	 * wildcard is ordered before the other.</li>
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 623) 	 * <li>if the two media types have different {@linkplain #getType() types}, then they are considered equal and
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 624) 	 * remain their current order.</li>
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 625) 	 * <li>if either media type has a {@linkplain #isWildcardSubtype() wildcard subtype}, then the media type without
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 626) 	 * the wildcard is sorted before the other.</li>
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 627) 	 * <li>if the two media types have different {@linkplain #getSubtype() subtypes}, then they are considered equal
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 628) 	 * and remain their current order.</li>
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 629) 	 * <li>if the two media types have different {@linkplain #getQualityValue() quality value}, then the media type
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 630) 	 * with the highest quality value is ordered before the other.</li>
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 631) 	 * <li>if the two media types have a different amount of {@linkplain #getParameter(String) parameters}, then the
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 632) 	 * media type with the most parameters is ordered before the other.</li>
+4343714c6 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-02 13:14:19 +0000 633) 	 * </ol>
+4343714c6 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-02 13:14:19 +0000 634) 	 * <p>For example:
+4343714c6 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-02 13:14:19 +0000 635) 	 * <blockquote>audio/basic &lt; audio/* &lt; *&#047;*</blockquote>
+4343714c6 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-02 13:14:19 +0000 636) 	 * <blockquote>audio/* &lt; audio/*;q=0.7; audio/*;q=0.3</blockquote>
+4343714c6 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-02 13:14:19 +0000 637) 	 * <blockquote>audio/basic;level=1 &lt; audio/basic</blockquote>
+4343714c6 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-02 13:14:19 +0000 638) 	 * <blockquote>audio/basic == text/html</blockquote>
+4343714c6 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-02 13:14:19 +0000 639) 	 * <blockquote>audio/basic == audio/wave</blockquote>
+4343714c6 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-02 13:14:19 +0000 640) 	 * @param mediaTypes the list of media types to be sorted
+3922f6fc5 spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2014-08-07 12:50:45 +0000 641) 	 * @see <a href="http://tools.ietf.org/html/rfc7231#section-5.3.2">HTTP 1.1: Semantics
+3922f6fc5 spring-web/src/main/java/org/springframework/http/MediaType.java               (Sebastien Deleuze 2014-08-07 12:50:45 +0000 642) 	 * and Content, section 5.3.2</a>
+4343714c6 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-02 13:14:19 +0000 643) 	 */
+4343714c6 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-02 13:14:19 +0000 644) 	public static void sortBySpecificity(List<MediaType> mediaTypes) {
+4343714c6 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-02 13:14:19 +0000 645) 		Assert.notNull(mediaTypes, "'mediaTypes' must not be null");
+4343714c6 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-02 13:14:19 +0000 646) 		if (mediaTypes.size() > 1) {
+8d3264f68 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-02-16 09:23:18 +0000 647) 			mediaTypes.sort(SPECIFICITY_COMPARATOR);
+4343714c6 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-02 13:14:19 +0000 648) 		}
+4343714c6 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-02-02 13:14:19 +0000 649) 	}
+                                                                                                                                      650)
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 651) 	/**
+8190b4f70 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2011-05-12 09:00:39 +0000 652) 	 * Sorts the given list of {@code MediaType} objects by quality value.
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 653) 	 * <p>Given two media types:
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 654) 	 * <ol>
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 655) 	 * <li>if the two media types have different {@linkplain #getQualityValue() quality value}, then the media type
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 656) 	 * with the highest quality value is ordered before the other.</li>
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 657) 	 * <li>if either media type has a {@linkplain #isWildcardType() wildcard type}, then the media type without the
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 658) 	 * wildcard is ordered before the other.</li>
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 659) 	 * <li>if the two media types have different {@linkplain #getType() types}, then they are considered equal and
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 660) 	 * remain their current order.</li>
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 661) 	 * <li>if either media type has a {@linkplain #isWildcardSubtype() wildcard subtype}, then the media type without
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 662) 	 * the wildcard is sorted before the other.</li>
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 663) 	 * <li>if the two media types have different {@linkplain #getSubtype() subtypes}, then they are considered equal
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 664) 	 * and remain their current order.</li>
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 665) 	 * <li>if the two media types have a different amount of {@linkplain #getParameter(String) parameters}, then the
+f70739430 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2013-12-08 22:27:31 +0000 666) 	 * media type with the most parameters is ordered before the other.</li>
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 667) 	 * </ol>
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 668) 	 * @param mediaTypes the list of media types to be sorted
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 669) 	 * @see #getQualityValue()
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 670) 	 */
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 671) 	public static void sortByQualityValue(List<MediaType> mediaTypes) {
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 672) 		Assert.notNull(mediaTypes, "'mediaTypes' must not be null");
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 673) 		if (mediaTypes.size() > 1) {
+8d3264f68 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-02-16 09:23:18 +0000 674) 			mediaTypes.sort(QUALITY_VALUE_COMPARATOR);
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 675) 		}
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 676) 	}
+                                                                                                                                      677)
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 678) 	/**
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 679) 	 * Sorts the given list of {@code MediaType} objects by specificity as the
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 680) 	 * primary criteria and quality value the secondary.
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 681) 	 * @see MediaType#sortBySpecificity(List)
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 682) 	 * @see MediaType#sortByQualityValue(List)
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 683) 	 */
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 684) 	public static void sortBySpecificityAndQuality(List<MediaType> mediaTypes) {
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 685) 		Assert.notNull(mediaTypes, "'mediaTypes' must not be null");
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 686) 		if (mediaTypes.size() > 1) {
+8d3264f68 spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-02-16 09:23:18 +0000 687) 			mediaTypes.sort(MediaType.SPECIFICITY_COMPARATOR.thenComparing(MediaType.QUALITY_VALUE_COMPARATOR));
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 688) 		}
+982cb2f25 spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2012-05-11 18:43:58 +0000 689) 	}
+                                                                                                                                      690)
+                                                                                                                                      691)
+b058d1e07 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2011-05-09 11:20:49 +0000 692) 	/**
+b058d1e07 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2011-05-09 11:20:49 +0000 693) 	 * Comparator used by {@link #sortByQualityValue(List)}.
+b058d1e07 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2011-05-09 11:20:49 +0000 694) 	 */
+4b1478d83 spring-web/src/main/java/org/springframework/http/MediaType.java               (diguage           2017-06-13 06:55:38 +0000 695) 	public static final Comparator<MediaType> QUALITY_VALUE_COMPARATOR = (mediaType1, mediaType2) -> {
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 696) 		double quality1 = mediaType1.getQualityValue();
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 697) 		double quality2 = mediaType2.getQualityValue();
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 698) 		int qualityComparison = Double.compare(quality2, quality1);
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 699) 		if (qualityComparison != 0) {
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 700) 			return qualityComparison;  // audio/*;q=0.7 < audio/*;q=0.3
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 701) 		}
+4b1478d83 spring-web/src/main/java/org/springframework/http/MediaType.java               (diguage           2017-06-13 06:55:38 +0000 702) 		else if (mediaType1.isWildcardType() && !mediaType2.isWildcardType()) {  // */* < audio/*
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 703) 			return 1;
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 704) 		}
+4b1478d83 spring-web/src/main/java/org/springframework/http/MediaType.java               (diguage           2017-06-13 06:55:38 +0000 705) 		else if (mediaType2.isWildcardType() && !mediaType1.isWildcardType()) {  // audio/* > */*
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 706) 			return -1;
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 707) 		}
+4b1478d83 spring-web/src/main/java/org/springframework/http/MediaType.java               (diguage           2017-06-13 06:55:38 +0000 708) 		else if (!mediaType1.getType().equals(mediaType2.getType())) {  // audio/basic == text/html
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 709) 			return 0;
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 710) 		}
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 711) 		else {  // mediaType1.getType().equals(mediaType2.getType())
+4b1478d83 spring-web/src/main/java/org/springframework/http/MediaType.java               (diguage           2017-06-13 06:55:38 +0000 712) 			if (mediaType1.isWildcardSubtype() && !mediaType2.isWildcardSubtype()) {  // audio/* < audio/basic
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 713) 				return 1;
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 714) 			}
+4b1478d83 spring-web/src/main/java/org/springframework/http/MediaType.java               (diguage           2017-06-13 06:55:38 +0000 715) 			else if (mediaType2.isWildcardSubtype() && !mediaType1.isWildcardSubtype()) {  // audio/basic > audio/*
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 716) 				return -1;
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 717) 			}
+4b1478d83 spring-web/src/main/java/org/springframework/http/MediaType.java               (diguage           2017-06-13 06:55:38 +0000 718) 			else if (!mediaType1.getSubtype().equals(mediaType2.getSubtype())) {  // audio/basic == audio/wave
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 719) 				return 0;
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 720) 			}
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 721) 			else {
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 722) 				int paramsSize1 = mediaType1.getParameters().size();
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 723) 				int paramsSize2 = mediaType2.getParameters().size();
+c543368aa spring-web/src/main/java/org/springframework/http/MediaType.java               (Juergen Hoeller   2018-03-03 16:33:48 +0000 724) 				return Integer.compare(paramsSize2, paramsSize1);  // audio/basic;level=1 < audio/basic
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 725) 			}
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 726) 		}
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 727) 	};
+                                                                                                                                      728)
+                                                                                                                                      729)
+b058d1e07 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2011-05-09 11:20:49 +0000 730) 	/**
+b058d1e07 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2011-05-09 11:20:49 +0000 731) 	 * Comparator used by {@link #sortBySpecificity(List)}.
+b058d1e07 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2011-05-09 11:20:49 +0000 732) 	 */
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 733) 	public static final Comparator<MediaType> SPECIFICITY_COMPARATOR = new SpecificityComparator<MediaType>() {
+                                                                                                                                      734)
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 735) 		@Override
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 736) 		protected int compareParameters(MediaType mediaType1, MediaType mediaType2) {
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 737) 			double quality1 = mediaType1.getQualityValue();
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 738) 			double quality2 = mediaType2.getQualityValue();
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 739) 			int qualityComparison = Double.compare(quality2, quality1);
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 740) 			if (qualityComparison != 0) {
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 741) 				return qualityComparison;  // audio/*;q=0.7 < audio/*;q=0.3
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 742) 			}
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 743) 			return super.compareParameters(mediaType1, mediaType2);
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 744) 		}
+eb4579b4d spring-web/src/main/java/org/springframework/http/MediaType.java               (Rossen Stoyanchev 2013-08-07 17:21:37 +0000 745) 	};
+                                                                                                                                      746)
+b0180fdf3 org.springframework.core/src/main/java/org/springframework/util/MediaType.java (Arjen Poutsma     2009-02-05 15:44:16 +0000 747) }
