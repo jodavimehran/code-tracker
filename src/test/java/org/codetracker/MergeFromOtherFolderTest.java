@@ -13,6 +13,7 @@ import java.util.TreeSet;
 import org.codetracker.api.CodeElement;
 import org.codetracker.api.History;
 import org.codetracker.change.Change;
+import org.codetracker.element.BaseCodeElement;
 import org.codetracker.element.Method;
 import org.eclipse.jgit.lib.Repository;
 import org.junit.jupiter.api.AfterEach;
@@ -201,6 +202,114 @@ public class MergeFromOtherFolderTest {
 		String renamed = "src/main/java/p/B.java", changed = javaClass("class A", "int f;", "int v = 1;", "y();");
 		history(BASE, changed, renamed, BASE.replace("class A", "class B"), changed.replace("class A", "class B"));
 		assertEquals("body change", changes(new MethodTrackerImpl(repository(), merge, renamed, "m", 5).track()).get("merge"));
+	}
+
+	/** The class A, where the side branch adds an import, comments and annotations, and another method that the main branch may add. */
+	private static String annotated(boolean added, String inMain) {
+		return "package p;\n\n" + (added ? "import q.B;\n" : "\n") + "\n" + (added ? "/** Class. */\n@X\n" : "\n\n") + "class A {\n" + (added ? "    @X\n" : "\n") + "    int f;\n"
+				+ (added ? "    /** Method. */\n    @X\n" : "\n\n") + "    void m() {\n" + (added ? "        //comment\n" : "\n") + "        a();\n    }\n" + inMain + "}\n";
+	}
+
+	/** The commit that each import, comment and annotation of the merge is blamed on. */
+	private Map<String, String> blameOfAdded() throws Exception {
+		Map<String, String> blame = new TreeMap<>();
+		blame.put("import", blamed(new ImportTrackerImpl(repository(), merge, NEW_PATH, "p.A", 7, CodeElementType.IMPORT_DECLARATION, 3, 3).blame()));
+		blame.put("class javadoc", blamed(comment("p.A", 7, CodeElementType.JAVADOC, 5)));
+		blame.put("class annotation", blamed(annotation("p.A", 7, 6).blame()));
+		blame.put("field annotation", blamed(annotation("f", 9, 8).blame()));
+		blame.put("method javadoc", blamed(comment("m", 12, CodeElementType.JAVADOC, 10)));
+		blame.put("method annotation", blamed(annotation("m", 12, 11).blame()));
+		blame.put("comment in method", blamed(comment("m", 12, CodeElementType.LINE_COMMENT, 13)));
+		return blame;
+	}
+
+	private History.HistoryInfo<?> comment(String container, int containerLine, CodeElementType type, int line) throws Exception {
+		return new CommentTrackerImpl(repository(), merge, NEW_PATH, container, containerLine, type, line, line).blame();
+	}
+
+	private AnnotationTrackerImpl annotation(String container, int containerLine, int line) {
+		return new AnnotationTrackerImpl(repository(), merge, NEW_PATH, container, containerLine, CodeElementType.ANNOTATION, line, line);
+	}
+
+	private static Map<String, String> blameOfAll(String commit) {
+		Map<String, String> blame = new TreeMap<>();
+		for (String element : List.of("import", "class javadoc", "class annotation", "field annotation", "method javadoc", "method annotation", "comment in method"))
+			blame.put(element, commit);
+		return blame;
+	}
+
+	@Test
+	public void importsCommentsAndAnnotations() throws Exception {
+		history(annotated(false, ""), annotated(true, ""), NEW_PATH, annotated(false, ""), annotated(true, ""));
+		assertEquals(blameOfAll("side"), blameOfAdded());
+		for (AnnotationTrackerImpl annotation : List.of(annotation("p.A", 7, 6), annotation("f", 9, 8), annotation("m", 12, 11)))
+			assertEquals(Map.of("side", "introduced"), changes(annotation.track()));
+	}
+
+	/** The merged file differs from both parents, but the class, the attribute and the method are the same in the merged branch. */
+	@Test
+	public void importsCommentsAndAnnotationsOfAFileCombinedByTheMerge() throws Exception {
+		String inMain = "    void n() {\n        b();\n    }\n";
+		history(annotated(false, ""), annotated(true, ""), NEW_PATH, annotated(false, inMain), annotated(true, inMain));
+		assertEquals(blameOfAll("side"), blameOfAdded());
+	}
+
+	@Test
+	public void commentOfAnAttributeChangedByTheSideBranch() throws Exception {
+		String before = "package p;\n\nclass A {\n    int f;\n}\n", after = "package p;\n\nclass A {\n    //comment\n    long f;\n}\n";
+		history(before, after, NEW_PATH, before, after);
+		assertEquals("side", blamed(comment("f", 5, CodeElementType.LINE_COMMENT, 4)));
+	}
+
+	@Test
+	public void importsCommentsAndAnnotationsWithTwoCandidateFiles() throws Exception {
+		r.commit("other/p/A.java", annotated(false, ""), "introduce A in another module");
+		history(annotated(false, ""), annotated(true, ""), NEW_PATH, annotated(false, ""), annotated(true, ""));
+		assertEquals(blameOfAll("merge"), blameOfAdded());
+	}
+
+	/** A file whose lines start with b (from the base commit), s (added by the side branch), - (removed by it) or m (added by the main branch). */
+	private static final String[] FILE = {"bpackage p;", "b", "simport q.B;", "bimport q.C;", "b", "s/** Class. */", "s@X", "bclass A {", "b    int f;", "s    @X", "s    int g;",
+			"b    void m() {", "-        a(1);", "s        a(2);", "s        //comment", "b    }", "s    void n() {", "s        b();", "s    }",
+			"b    static class B {", "b        int h;", "s        int i;", "b    }", "m    void inMain() {", "m        c();", "m    }", "b}"};
+
+	/** Merges the side branch's version of the file, and checks that its lines are blamed on the given commit. */
+	private void assertBlameOfFile(String mainTags, String mergeTags, String blameOfSideBranch) throws Exception {
+		history(FileTrackerMergeTest.version(FILE, "b-"), FileTrackerMergeTest.version(FILE, "bs"), NEW_PATH, FileTrackerMergeTest.version(FILE, mainTags), FileTrackerMergeTest.version(FILE, mergeTags));
+		FileTrackerImpl tracker = new FileTrackerImpl(repository(), merge, NEW_PATH);
+		tracker.blame();
+		Map<Character, String> blameOfTag = Map.of('b', "base", 's', blameOfSideBranch, 'm', "main");
+		StringBuilder expected = new StringBuilder(), actual = new StringBuilder();
+		int lineNumber = 0;
+		for (String line : FILE) {
+			if (mergeTags.indexOf(line.charAt(0)) < 0)
+				continue;
+			lineNumber++;
+			String text = line.substring(1);
+			if (text.isEmpty())
+				continue;
+			History.HistoryInfo<? extends BaseCodeElement> blame = tracker.getBlameInfo().get(lineNumber);
+			expected.append(blameOfTag.get(line.charAt(0))).append(' ').append(text).append('\n');
+			actual.append(blame == null ? "?" : name(blame.getCommitId())).append(' ').append(text).append('\n');
+		}
+		assertEquals(expected.toString(), actual.toString());
+	}
+
+	@Test
+	public void file() throws Exception {
+		assertBlameOfFile("b-", "bs", "side");
+	}
+
+	/** The file of the merge is in no parent, so its lines cannot continue in a single one. */
+	@Test
+	public void blameOfFileCombinedByTheMerge() throws Exception {
+		assertBlameOfFile("b-m", "bsm", "merge");
+	}
+
+	@Test
+	public void fileWithTwoCandidateFiles() throws Exception {
+		r.commit("other/p/A.java", FileTrackerMergeTest.version(FILE, "b-"), "introduce A in another module");
+		assertBlameOfFile("b-", "bs", "merge");
 	}
 
 	/** The versions of the method with their lines, and the changes between them. */

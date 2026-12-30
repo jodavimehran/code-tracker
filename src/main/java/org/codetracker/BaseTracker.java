@@ -3,6 +3,7 @@ package org.codetracker;
 import gr.uom.java.xmi.*;
 import gr.uom.java.xmi.diff.*;
 
+import org.apache.commons.lang3.tuple.Pair;
 import org.codetracker.element.BaseCodeElement;
 import org.codetracker.util.CommitFiles;
 import org.codetracker.util.GitRepository;
@@ -229,6 +230,27 @@ public abstract class BaseTracker extends AbstractTracker {
                 return null;
             return new SourceFolderMove(pathBefore, getUMLModel(parentIds.get(0), Collections.singleton(pathBefore)), gitRepository.getVersion(parentIds.get(0)),
                     filePath, getUMLModel(commitId, Collections.singleton(filePath)), gitRepository.getVersion(commitId));
+        }
+        return null;
+    }
+
+    /**
+     * For a merge commit whose file differs from the first parent, the model and the version of a non-first parent that does
+     * not have the file of the code element, but has the same content in another source folder; null if there is none.
+     */
+    protected Pair<UMLModel, Version> identicalFileInOtherFolderOfNonFirstParent(String commitId, BaseCodeElement element) throws Exception {
+        List<String> parentIds = gitRepository.getParentIds(commitId);
+        if (parentIds.size() < 2)
+            return null;
+        ObjectId blobId = getBlobId(commitId, element.getFilePath());
+        if (blobId == null || blobId.equals(getBlobId(parentIds.get(0), element.getFilePath())))
+            return null;
+        for (String parentId : parentIds.subList(1, parentIds.size())) {
+            if (getBlobId(parentId, element.getFilePath()) != null)
+                continue;
+            String path = fileInOtherSourceFolder(parentId, element);
+            if (path != null && blobId.equals(getBlobId(parentId, path)))
+                return Pair.of(getUMLModel(parentId, Collections.singleton(path)), gitRepository.getVersion(parentId));
         }
         return null;
     }

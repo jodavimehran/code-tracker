@@ -46,7 +46,8 @@ public class FileTrackerMergeTest {
 		r.close();
 	}
 
-	private static String version(String[] lines, String tags) {
+	/** The lines whose first character is one of the tags, without that character. */
+	static String version(String[] lines, String tags) {
 		StringBuilder version = new StringBuilder();
 		for (String line : lines)
 			if (tags.indexOf(line.charAt(0)) >= 0)

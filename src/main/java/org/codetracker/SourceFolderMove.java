@@ -8,10 +8,13 @@ import java.util.function.Predicate;
 import org.codetracker.api.Version;
 import org.codetracker.change.Change;
 import org.codetracker.change.ChangeFactory;
+import org.codetracker.element.Annotation;
 import org.codetracker.element.Attribute;
 import org.codetracker.element.BaseCodeElement;
 import org.codetracker.element.Block;
 import org.codetracker.element.Class;
+import org.codetracker.element.Comment;
+import org.codetracker.element.Import;
 import org.codetracker.element.Method;
 import org.codetracker.element.Variable;
 
@@ -88,11 +91,11 @@ class SourceFolderMove {
     }
 
     static Attribute follow(AbstractChangeHistory<Attribute> changeHistory, UMLModel model, Version version, Attribute inMerge) {
-        return follow(changeHistory, AbstractTracker.getAttribute(model, version, attribute -> equalIgnoringSourceFolder(attribute, inMerge)), inMerge);
+        return follow(changeHistory, getIdenticalAttribute(model, version, inMerge), inMerge);
     }
 
     static Class follow(AbstractChangeHistory<Class> changeHistory, UMLModel model, Version version, Class inMerge) {
-        return follow(changeHistory, AbstractTracker.getClass(model, version, clazz -> equalIgnoringSourceFolder(clazz, inMerge)), inMerge);
+        return follow(changeHistory, getIdenticalClass(model, version, inMerge), inMerge);
     }
 
     /** Continues with the block of the method in the model that is identical to the method of the merge, except for the source folder. */
@@ -104,6 +107,43 @@ class SourceFolderMove {
     static Variable follow(AbstractChangeHistory<Variable> changeHistory, UMLModel model, Version version, Method methodInMerge, Variable inMerge) {
         Method method = getIdenticalMethod(model, version, methodInMerge);
         return follow(changeHistory, method == null ? null : method.findVariable(variable -> equalIgnoringSourceFolder(variable, inMerge)), inMerge);
+    }
+
+    static Import follow(AbstractChangeHistory<Import> changeHistory, UMLModel model, Version version, Class classInMerge, Import inMerge) {
+        Class clazz = getIdenticalClass(model, version, classInMerge);
+        return follow(changeHistory, clazz == null ? null : clazz.findImport(candidate -> equalIgnoringSourceFolder(candidate, inMerge)), inMerge);
+    }
+
+    /** Continues with the comment of the method, attribute or class in the model that is identical to the one of the merge, except for the source folder. */
+    static Comment follow(AbstractChangeHistory<Comment> changeHistory, UMLModel model, Version version, BaseCodeElement containerInMerge, Comment inMerge) {
+        BaseCodeElement container = getIdenticalContainer(model, version, containerInMerge);
+        Predicate<Comment> identical = comment -> equalIgnoringSourceFolder(comment, inMerge);
+        Comment inParent = container instanceof Method ? ((Method) container).findComment(identical) :
+                container instanceof Attribute ? ((Attribute) container).findComment(identical) :
+                container instanceof Class ? ((Class) container).findComment(identical) : null;
+        return follow(changeHistory, inParent, inMerge);
+    }
+
+    static Annotation follow(AbstractChangeHistory<Annotation> changeHistory, UMLModel model, Version version, BaseCodeElement containerInMerge, Annotation inMerge) {
+        BaseCodeElement container = getIdenticalContainer(model, version, containerInMerge);
+        Predicate<Annotation> identical = annotation -> equalIgnoringSourceFolder(annotation, inMerge);
+        Annotation inParent = container instanceof Method ? ((Method) container).findAnnotation(identical) :
+                container instanceof Attribute ? ((Attribute) container).findAnnotation(identical) :
+                container instanceof Class ? ((Class) container).findAnnotation(identical) : null;
+        return follow(changeHistory, inParent, inMerge);
+    }
+
+    private static BaseCodeElement getIdenticalContainer(UMLModel model, Version version, BaseCodeElement inMerge) {
+        return inMerge instanceof Method ? getIdenticalMethod(model, version, (Method) inMerge) :
+                inMerge instanceof Attribute ? getIdenticalAttribute(model, version, (Attribute) inMerge) : getIdenticalClass(model, version, (Class) inMerge);
+    }
+
+    private static Attribute getIdenticalAttribute(UMLModel model, Version version, Attribute inMerge) {
+        return AbstractTracker.getAttribute(model, version, attribute -> equalIgnoringSourceFolder(attribute, inMerge));
+    }
+
+    private static Class getIdenticalClass(UMLModel model, Version version, Class inMerge) {
+        return AbstractTracker.getClass(model, version, clazz -> equalIgnoringSourceFolder(clazz, inMerge));
     }
 
     /** The method of the model that is identical to the given one, except for the source folder; null if there is none. */

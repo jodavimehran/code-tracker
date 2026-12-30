@@ -184,6 +184,11 @@ public class AnnotationTrackerImpl extends BaseTracker implements AnnotationTrac
                                 historyReport.step2PlusPlus();
                                 continue;
                             }
+                            //NO CHANGE IN ANOTHER SOURCE FOLDER OF A NON-FIRST PARENT OF A MERGE COMMIT
+                            if (existsInOtherFolderOfNonFirstParent(commitId, rightMethod, (model, version) -> SourceFolderMove.follow(changeHistory, model, version, rightMethod, rightAnnotation) != null)) {
+                                historyReport.step3PlusPlus();
+                                break;
+                            }
                             //ANNOTATION WITHOUT CHANGE ONLY IN A NON-FIRST PARENT OF A MERGE COMMIT
                             final UMLModel firstParentModel = leftModel;
                             if (existsInNonFirstParent(commitId, rightMethod.getFilePath(), (model, version) -> changeHistory.checkUnchangedOnlyInNonFirstParent(firstParentModel, parentVersion, model, version, rightModel, rightMethod, rightAnnotation))) {
@@ -429,6 +434,11 @@ public class AnnotationTrackerImpl extends BaseTracker implements AnnotationTrac
                                 historyReport.step2PlusPlus();
                                 continue;
                             }
+                            //NO CHANGE IN ANOTHER SOURCE FOLDER OF A NON-FIRST PARENT OF A MERGE COMMIT
+                            if (existsInOtherFolderOfNonFirstParent(commitId, rightAttribute, (model, version) -> SourceFolderMove.follow(changeHistory, model, version, rightAttribute, rightAnnotation) != null)) {
+                                historyReport.step3PlusPlus();
+                                break;
+                            }
                             
                             carried = null;
                             UMLModelDiff umlModelDiffLocal = leftModel.diff(rightModel);
@@ -617,6 +627,12 @@ public class AnnotationTrackerImpl extends BaseTracker implements AnnotationTrac
                         lastPath = currentAnnotationFilePath;
                         //NO CHANGE
                         Class leftClass = getClass(leftModel, parentVersion, rightClass::equalIdentifierIgnoringVersion);
+                        //NO CHANGE IN ANOTHER SOURCE FOLDER OF A NON-FIRST PARENT OF A MERGE COMMIT
+                        if ((leftClass == null || leftClass.findAnnotation(rightAnnotation::equalIdentifierIgnoringVersion) == null) &&
+                                existsInOtherFolderOfNonFirstParent(commitId, rightClass, (model, version) -> SourceFolderMove.follow(changeHistory, model, version, rightClass, rightAnnotation) != null)) {
+                            historyReport.step3PlusPlus();
+                            break;
+                        }
                         if (leftClass != null) {
                             historyReport.step2PlusPlus();
                             UMLClassBaseDiff lightweightClassDiff = lightweightClassDiff(leftClass.getUmlClass(), rightClass.getUmlClass());
@@ -864,6 +880,11 @@ public class AnnotationTrackerImpl extends BaseTracker implements AnnotationTrac
                                 historyReport.step2PlusPlus();
                                 continue;
                             }
+                            //NO CHANGE IN ANOTHER SOURCE FOLDER OF A NON-FIRST PARENT OF A MERGE COMMIT
+                            if (existsInOtherFolderOfNonFirstParent(commitId, rightMethod, (model, version) -> SourceFolderMove.follow(changeHistory, model, version, rightMethod, rightAnnotation) != null)) {
+                                historyReport.step3PlusPlus();
+                                break;
+                            }
                             //ANNOTATION WITHOUT CHANGE ONLY IN A NON-FIRST PARENT OF A MERGE COMMIT
                             final UMLModel firstParentModel = leftModel;
                             if (existsInNonFirstParent(commitId, rightMethod.getFilePath(), (model, version) -> changeHistory.checkUnchangedOnlyInNonFirstParent(firstParentModel, parentVersion, model, version, rightModel, rightMethod, rightAnnotation))) {
@@ -1109,6 +1130,11 @@ public class AnnotationTrackerImpl extends BaseTracker implements AnnotationTrac
                                 historyReport.step2PlusPlus();
                                 continue;
                             }
+                            //NO CHANGE IN ANOTHER SOURCE FOLDER OF A NON-FIRST PARENT OF A MERGE COMMIT
+                            if (existsInOtherFolderOfNonFirstParent(commitId, rightAttribute, (model, version) -> SourceFolderMove.follow(changeHistory, model, version, rightAttribute, rightAnnotation) != null)) {
+                                historyReport.step3PlusPlus();
+                                break;
+                            }
                             
                             carried = null;
                             UMLModelDiff umlModelDiffLocal = leftModel.diff(rightModel);
@@ -1297,6 +1323,12 @@ public class AnnotationTrackerImpl extends BaseTracker implements AnnotationTrac
                         lastPath = currentAnnotationFilePath;
                         //NO CHANGE
                         Class leftClass = getClass(leftModel, parentVersion, rightClass::equalIdentifierIgnoringVersion);
+                        //NO CHANGE IN ANOTHER SOURCE FOLDER OF A NON-FIRST PARENT OF A MERGE COMMIT
+                        if ((leftClass == null || leftClass.findAnnotation(rightAnnotation::equalIdentifierIgnoringVersion) == null) &&
+                                existsInOtherFolderOfNonFirstParent(commitId, rightClass, (model, version) -> SourceFolderMove.follow(changeHistory, model, version, rightClass, rightAnnotation) != null)) {
+                            historyReport.step3PlusPlus();
+                            break;
+                        }
                         if (leftClass != null) {
                             historyReport.step2PlusPlus();
                             UMLClassBaseDiff lightweightClassDiff = lightweightClassDiff(leftClass.getUmlClass(), rightClass.getUmlClass());
