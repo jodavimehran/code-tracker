@@ -4,6 +4,7 @@ import java.io.StringReader;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +43,7 @@ import gr.uom.java.xmi.UMLComment;
 import gr.uom.java.xmi.UMLEnumConstant;
 import gr.uom.java.xmi.UMLJavadoc;
 import gr.uom.java.xmi.UMLModel;
+import gr.uom.java.xmi.UMLOperation;
 import gr.uom.java.xmi.decomposition.AbstractCodeFragment;
 import gr.uom.java.xmi.decomposition.UMLOperationBodyMapper;
 import gr.uom.java.xmi.diff.AddAttributeAnnotationRefactoring;
@@ -513,7 +515,7 @@ public class CommentTrackerChangeHistory extends AbstractChangeHistory<Comment> 
 
     public boolean isMatched(Pair<? extends UMLAttribute, ? extends UMLAttribute> pair, Version currentVersion, Version parentVersion, Predicate<Comment> equalOperator) {
     	int matches = 0;
-    	UMLCommentListDiff commentDiff = new UMLCommentListDiff(pair.getLeft().getComments(), pair.getRight().getComments());
+    	UMLCommentListDiff commentDiff = new UMLCommentListDiff(getComments(pair.getLeft()), getComments(pair.getRight()));
     	for (Pair<UMLComment, UMLComment> mapping : commentDiff.getCommonComments()) {
             Comment commentAfter = Comment.of(mapping.getRight(), pair.getRight(), currentVersion);
             if (commentAfter != null && equalOperator.test(commentAfter)) {
@@ -646,8 +648,26 @@ public class CommentTrackerChangeHistory extends AbstractChangeHistory<Comment> 
         commentChangeHistory.connectRelatedNodes();
     }
 
+    /** The comments that {@link Attribute#findComment} finds: also those in the anonymous classes of the attribute, which RefactoringMiner keeps in their operations. */
+    private static List<UMLComment> getComments(UMLAttribute attribute) {
+    	List<UMLComment> comments = new ArrayList<>(attribute.getComments());
+    	for (UMLAnonymousClass anonymousClass : attribute.getAnonymousClassList()) {
+    		for (UMLOperation operation : anonymousClass.getOperations()) {
+    			for (UMLComment comment : operation.getComments()) {
+    				if (!comments.contains(comment)) {
+    					comments.add(comment);
+    				}
+    			}
+    		}
+    	}
+    	if (comments.size() > attribute.getComments().size()) {
+    		comments.sort(Comparator.comparingInt(comment -> comment.getLocationInfo().getStartOffset()));
+    	}
+    	return comments;
+    }
+
     private boolean isAdded(Pair<? extends UMLAttribute, ? extends UMLAttribute> pair, Version currentVersion, Version parentVersion, Predicate<Comment> equalOperator) {
-    	UMLCommentListDiff commentDiff = new UMLCommentListDiff(pair.getLeft().getComments(), pair.getRight().getComments());
+    	UMLCommentListDiff commentDiff = new UMLCommentListDiff(getComments(pair.getLeft()), getComments(pair.getRight()));
     	for (UMLComment comment : commentDiff.getAddedComments()) {
             Comment commentAfter = Comment.of(comment, pair.getRight(), currentVersion);
             if (equalOperator.test(commentAfter)) {

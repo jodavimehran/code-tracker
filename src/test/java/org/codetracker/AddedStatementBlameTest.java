@@ -13,6 +13,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import gr.uom.java.xmi.LocationInfo.CodeElementType;
+
 /** The lines of new and moved statements, and of their methods and classes, are credited to a commit. */
 public class AddedStatementBlameTest {
 	private static final String PATH = "src/p/A.java";
@@ -873,5 +875,130 @@ public class AddedStatementBlameTest {
 				"			return 0;\n" +
 				"		}\n" +
 				"	};\n");
+	}
+
+	@Test
+	public void commentsInTheLambdaOfAFieldThatWasAnAnonymousClass() throws Exception {
+		assertBlame(
+				"? 	static final Comparator<Type> COMPARATOR = (type1, type2) -> {\n" +
+				"1 		// compares the quality\n" +
+				"0 		int comparison = Double.compare(type2.quality(), type1.quality());\n" +
+				"0 		if (comparison != 0) { // different\n" +
+				"0 			return comparison;\n" +
+				"0 		}\n" +
+				"1 		// equal\n" +
+				"0 		return 0;\n" +
+				"? 	};\n",
+				"	static final Comparator<Type> COMPARATOR = new Comparator<Type>() {\n" +
+				"		@Override\n" +
+				"		public int compare(Type type1, Type type2) {\n" +
+				"			// compares\n" +
+				"			int comparison = Double.compare(type2.quality(), type1.quality());\n" +
+				"			if (comparison != 0) { // different\n" +
+				"				return comparison;\n" +
+				"			}\n" +
+				"			return 0;\n" +
+				"		}\n" +
+				"	};\n",
+				"	static final Comparator<Type> COMPARATOR = new Comparator<Type>() {\n" +
+				"		@Override\n" +
+				"		public int compare(Type type1, Type type2) {\n" +
+				"			// compares the quality\n" +
+				"			int comparison = Double.compare(type2.quality(), type1.quality());\n" +
+				"			if (comparison != 0) { // different\n" +
+				"				return comparison;\n" +
+				"			}\n" +
+				"			// equal\n" +
+				"			return 0;\n" +
+				"		}\n" +
+				"	};\n");
+	}
+
+	@Test
+	public void commentsAddedAndChangedWithTheLambdaOfAFieldThatWasAnAnonymousClass() throws Exception {
+		assertBlame(
+				"? 	static final Comparator<Type> COMPARATOR = (type1, type2) -> {\n" +
+				"1 		// compares the quality of the types\n" +
+				"0 		int comparison = Double.compare(type2.quality(), type1.quality());\n" +
+				"0 		// the first difference counts\n" +
+				"0 		if (comparison != 0) {\n" +
+				"0 			return comparison;\n" +
+				"0 		}\n" +
+				"1 		// equal\n" +
+				"0 		return 0;\n" +
+				"? 	};\n",
+				"	static final Comparator<Type> COMPARATOR = new Comparator<Type>() {\n" +
+				"		@Override\n" +
+				"		public int compare(Type type1, Type type2) {\n" +
+				"			// compares the quality\n" +
+				"			int comparison = Double.compare(type2.quality(), type1.quality());\n" +
+				"			// the first difference counts\n" +
+				"			if (comparison != 0) {\n" +
+				"				return comparison;\n" +
+				"			}\n" +
+				"			return 0;\n" +
+				"		}\n" +
+				"	};\n");
+	}
+
+	@Test
+	public void commentsInTheLambdaOfAChangedFieldThatWasAnAnonymousClass() throws Exception {
+		assertBlame(
+				"? 	static final Order<Type> COMPARATOR = (type1, type2) -> {\n" +
+				"0 		// compares the quality\n" +
+				"0 		return Double.compare(type2.quality(), type1.quality());\n" +
+				"? 	};\n",
+				"	static Comparator<Type> COMPARATOR = new Comparator<Type>() {\n" +
+				"		@Override\n" +
+				"		public int compare(Type type1, Type type2) {\n" +
+				"			// compares the quality\n" +
+				"			return Double.compare(type2.quality(), type1.quality());\n" +
+				"		}\n" +
+				"	};\n");
+	}
+
+	@Test
+	public void commentsInTheLambdaOfARenamedFieldThatWasAnAnonymousClass() throws Exception {
+		assertBlame(
+				"? 	static final Comparator<Type> COMPARATOR = (type1, type2) -> {\n" +
+				"0 		// compares the quality\n" +
+				"0 		return Double.compare(type2.quality(), type1.quality());\n" +
+				"? 	};\n" +
+				"0 	void sort(List<Type> types) {\n" +
+				"1 		types.sort(COMPARATOR);\n" +
+				"0 	}\n",
+				"	static final Comparator<Type> QUALITY = new Comparator<Type>() {\n" +
+				"		@Override\n" +
+				"		public int compare(Type type1, Type type2) {\n" +
+				"			// compares the quality\n" +
+				"			return Double.compare(type2.quality(), type1.quality());\n" +
+				"		}\n" +
+				"	};\n" +
+				"	void sort(List<Type> types) {\n" +
+				"		types.sort(QUALITY);\n" +
+				"	}\n");
+	}
+
+	@Test
+	public void trackedCommentInTheLambdaOfAFieldThatWasAnAnonymousClass() throws Exception {
+		String anonymousClass = "class A {\n" +
+				"	static final Runnable TASK = new Runnable() {\n" +
+				"		@Override\n" +
+				"		public void run() {\n" +
+				"			// %s\n" +
+				"			start();\n" +
+				"		}\n" +
+				"	};\n" +
+				"}\n";
+		r.commit(PATH, String.format(anonymousClass, "starts"), "commit 0");
+		String changed = r.commit(PATH, String.format(anonymousClass, "starts the task"), "commit 1");
+		String lambda = r.commit(PATH, "class A {\n" +
+				"	static final Runnable TASK = () -> {\n" +
+				"		// starts the task\n" +
+				"		start();\n" +
+				"	};\n" +
+				"}\n", "commit 2");
+		CommentTrackerImpl tracker = new CommentTrackerImpl(r.git.getRepository(), lambda, PATH, "TASK", 2, CodeElementType.LINE_COMMENT, 3, 3);
+		assertEquals(changed, tracker.blame().getCommitId());
 	}
 }
