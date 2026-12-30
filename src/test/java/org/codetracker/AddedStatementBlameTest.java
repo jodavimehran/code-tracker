@@ -697,4 +697,181 @@ public class AddedStatementBlameTest {
 				"		check(1);\n" +
 				"	}\n");
 	}
+
+	/** The statements in the lambda of a field are new with the field. */
+	@Test
+	public void lambdaOfANewField() throws Exception {
+		assertBlame(
+				"0 	int size;\n" +
+				"1 	static final Comparator<Type> COMPARATOR = (type1, type2) -> {\n" +
+				"1 		int comparison = Double.compare(type2.quality(), type1.quality());\n" +
+				"1 		if (comparison != 0) {\n" +
+				"1 			return comparison;\n" +
+				"1 		}\n" +
+				"1 		return Integer.compare(type2.size(), type1.size());\n" +
+				"1 	};\n",
+				"	int size;\n");
+	}
+
+	@Test
+	public void lambdaOfAFieldInANewClass() throws Exception {
+		assertBlame(
+				"1 	static final Comparator<Type> COMPARATOR = (type1, type2) -> {\n" +
+				"1 		int comparison = Double.compare(type2.quality(), type1.quality());\n" +
+				"1 		if (comparison != 0) {\n" +
+				"1 			return comparison;\n" +
+				"1 		}\n" +
+				"1 		return Integer.compare(type2.size(), type1.size());\n" +
+				"1 	};\n",
+				(String) null);
+	}
+
+	@Test
+	public void lambdaOfARenamedField() throws Exception {
+		assertBlame(
+				"1 	static final Comparator<Type> COMPARATOR = (type1, type2) -> {\n" +
+				"0 		int comparison = Double.compare(type2.quality(), type1.quality());\n" +
+				"0 		if (comparison != 0) {\n" +
+				"0 			return comparison;\n" +
+				"0 		}\n" +
+				"0 		return Integer.compare(type2.size(), type1.size());\n" +
+				"0 	};\n" +
+				"0 	void sort(List<Type> types) {\n" +
+				"1 		types.sort(COMPARATOR);\n" +
+				"0 	}\n",
+				"	static final Comparator<Type> QUALITY_COMPARATOR = (type1, type2) -> {\n" +
+				"		int comparison = Double.compare(type2.quality(), type1.quality());\n" +
+				"		if (comparison != 0) {\n" +
+				"			return comparison;\n" +
+				"		}\n" +
+				"		return Integer.compare(type2.size(), type1.size());\n" +
+				"	};\n" +
+				"	void sort(List<Type> types) {\n" +
+				"		types.sort(QUALITY_COMPARATOR);\n" +
+				"	}\n");
+	}
+
+	@Test
+	public void changedStatementsInTheLambdaOfAField() throws Exception {
+		assertBlame(
+				"0 	static final Comparator<Type> COMPARATOR = (type1, type2) -> {\n" +
+				"0 		int comparison = Double.compare(type2.quality(), type1.quality());\n" +
+				"0 		if (comparison != 0) {\n" +
+				"0 			return comparison;\n" +
+				"0 		}\n" +
+				"1 		int size1 = type1.parameters().size();\n" +
+				"1 		int size2 = type2.parameters().size();\n" +
+				"1 		return Integer.compare(size2, size1);\n" +
+				"0 	};\n",
+				"	static final Comparator<Type> COMPARATOR = (type1, type2) -> {\n" +
+				"		int comparison = Double.compare(type2.quality(), type1.quality());\n" +
+				"		if (comparison != 0) {\n" +
+				"			return comparison;\n" +
+				"		}\n" +
+				"		return Integer.compare(type2.size(), type1.size());\n" +
+				"	};\n");
+	}
+
+	@Test
+	public void lambdaOfAFieldThatWasAnAnonymousClass() throws Exception {
+		assertBlame(
+				"1 	static final Comparator<Type> COMPARATOR = (type1, type2) -> {\n" +
+				"0 		int comparison = Double.compare(type2.quality(), type1.quality());\n" +
+				"0 		if (comparison != 0) {\n" +
+				"0 			return comparison;\n" +
+				"0 		}\n" +
+				"0 		return Integer.compare(type2.size(), type1.size());\n" +
+				"? 	};\n",
+				"	static final Comparator<Type> COMPARATOR = new Comparator<Type>() {\n" +
+				"		@Override\n" +
+				"		public int compare(Type type1, Type type2) {\n" +
+				"			int comparison = Double.compare(type2.quality(), type1.quality());\n" +
+				"			if (comparison != 0) {\n" +
+				"				return comparison;\n" +
+				"			}\n" +
+				"			return Integer.compare(type2.size(), type1.size());\n" +
+				"		}\n" +
+				"	};\n");
+	}
+
+	@Test
+	public void equalStatementsInTheLambdaOfAField() throws Exception {
+		assertBlame(
+				"0 	static final Comparator<Type> COMPARATOR = (type1, type2) -> {\n" +
+				"1 		if (type1.isAny()) {\n" +
+				"1 			return 1;\n" +
+				"1 		}\n" +
+				"0 		if (type1.isWildcard()) {\n" +
+				"0 			return 1;\n" +
+				"0 		}\n" +
+				"2 		if (type1.isEmpty()) {\n" +
+				"2 			return 1;\n" +
+				"2 		}\n" +
+				"0 		return 0;\n" +
+				"0 	};\n",
+				"	static final Comparator<Type> COMPARATOR = (type1, type2) -> {\n" +
+				"		if (type1.isWildcard()) {\n" +
+				"			return 1;\n" +
+				"		}\n" +
+				"		return 0;\n" +
+				"	};\n",
+				"	static final Comparator<Type> COMPARATOR = (type1, type2) -> {\n" +
+				"		if (type1.isAny()) {\n" +
+				"			return 1;\n" +
+				"		}\n" +
+				"		if (type1.isWildcard()) {\n" +
+				"			return 1;\n" +
+				"		}\n" +
+				"		return 0;\n" +
+				"	};\n");
+	}
+
+	@Test
+	public void wrappedStatementInTheLambdaOfAField() throws Exception {
+		assertBlame(
+				"0 	static final Comparator<Type> COMPARATOR = (type1, type2) -> {\n" +
+				"1 		int comparison = Double.compare(\n" +
+				"1 				type2.quality(), type1.quality());\n" +
+				"0 		if (comparison != 0) {\n" +
+				"0 			return comparison;\n" +
+				"0 		}\n" +
+				"0 		return Integer.compare(type2.size(), type1.size());\n" +
+				"0 	};\n",
+				"	static final Comparator<Type> COMPARATOR = (type1, type2) -> {\n" +
+				"		int comparison = Double.compare(type2.quality(), type1.quality());\n" +
+				"		if (comparison != 0) {\n" +
+				"			return comparison;\n" +
+				"		}\n" +
+				"		return Integer.compare(type2.size(), type1.size());\n" +
+				"	};\n");
+	}
+
+	@Test
+	public void lambdaOfAFieldThatWasAnAnonymousClassWithAChange() throws Exception {
+		assertBlame(
+				"2 	static final Comparator<Type> COMPARATOR = (type1, type2) -> {\n" +
+				"0 		if (type1.isAny()) {\n" +
+				"1 			return 2;\n" +
+				"0 		}\n" +
+				"0 		return 0;\n" +
+				"? 	};\n",
+				"	static final Comparator<Type> COMPARATOR = new Comparator<Type>() {\n" +
+				"		@Override\n" +
+				"		public int compare(Type type1, Type type2) {\n" +
+				"			if (type1.isAny()) {\n" +
+				"				return 1;\n" +
+				"			}\n" +
+				"			return 0;\n" +
+				"		}\n" +
+				"	};\n",
+				"	static final Comparator<Type> COMPARATOR = new Comparator<Type>() {\n" +
+				"		@Override\n" +
+				"		public int compare(Type type1, Type type2) {\n" +
+				"			if (type1.isAny()) {\n" +
+				"				return 2;\n" +
+				"			}\n" +
+				"			return 0;\n" +
+				"		}\n" +
+				"	};\n");
+	}
 }

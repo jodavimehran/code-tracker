@@ -81,6 +81,7 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 	private final List<String> lines = new ArrayList<>();
 	private final Map<CodeElement, AbstractChangeHistory<? extends BaseCodeElement>> programElementMap = new LinkedHashMap<>();
 	private final Map<CodeElement, AbstractChangeHistory<? extends BaseCodeElement>> nestedProgramElementMap = new LinkedHashMap<>();
+	private final AttributeStatements attributeStatements = new AttributeStatements(programElementMap, nestedProgramElementMap);
 	private final Map<Integer, HistoryInfo<? extends BaseCodeElement>> blameInfo = new LinkedHashMap<>();
 	/** The start class in the first parent of the analysed commit, or null if the commit renames or moves it. */
 	private Class classInFirstParent;
@@ -888,6 +889,7 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 						//a nested class that was moved into the new file, only if this version of the attribute is in the file
 						(rightAttribute != currentAttribute && isNestedIn(rightClass, rightAttribute.getUmlAttribute().getClassName()) &&
 								startAttributeChangeHistory.handleAddAttribute(currentVersion, parentVersion, rightAttribute::equalIdentifierIgnoringVersion, rightAttribute.getUmlAttribute(), "added with new class"))) {
+					attributeStatements.add(rightAttribute, parentVersion);
 					for (CodeElement key2 : programElementMap.keySet()) {
 						if (key2 instanceof Comment) {
 							Comment startComment = (Comment)key2;
@@ -1074,6 +1076,7 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 				leftSideAttributes.addAll(attributeContainerChanged);
 				leftSideAttributes.addAll(attributeRefactored);
 				leftSideAttributes.forEach(startAttributeChangeHistory::addFirst);
+				attributeStatements.follow(leftSideAttributes.iterator().next(), rightAttribute, hasElement -> isInFollowedParent(currentVersion, rightAttribute.getFilePath(), hasElement));
 				if (leftSideAttributes.size() == 1) {
 					startAttributeChangeHistory.setCurrent(leftSideAttributes.iterator().next());
 				}
@@ -1154,6 +1157,7 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 				}
 			}
 			else if(startAttributeChangeHistory.isAttributeAdded(umlModelDiff, rightAttribute.getUmlAttribute().getLocationInfo().getSourceFolder(), rightAttribute.getUmlAttribute().getClassName(), currentVersion, parentVersion, rightAttribute::equalIdentifierIgnoringVersion, getAllClassesDiff(umlModelDiff))) {
+				attributeStatements.add(rightAttribute, parentVersion);
 				for (CodeElement key2 : programElementMap.keySet()) {
 					if (key2 instanceof Comment) {
 						Comment startComment = (Comment)key2;
@@ -1813,6 +1817,7 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 					startAttributeChangeHistory.setCurrent(leftAttribute);
 					startAttributeChangeHistory.checkInitializerChange(rightAttribute, leftAttribute);
 					checkSignatureFormatChange(startAttributeChangeHistory, leftAttribute, rightAttribute);
+					attributeStatements.follow(leftAttribute, rightAttribute, hasElement -> isInFollowedParent(currentVersion, rightAttribute.getFilePath(), hasElement));
 					for (CodeElement key2 : programElementMap.keySet()) {
 						if (key2 instanceof Comment) {
 							Comment startComment = (Comment)key2;

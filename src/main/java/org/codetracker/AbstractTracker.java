@@ -866,7 +866,9 @@ public abstract class AbstractTracker {
 		            }
 	            }
 	        }
-	    return null;
+	    //in the initializer of an attribute, i.e., in a lambda or an anonymous class
+	    Attribute attribute = getAttribute(umlModel, version, a -> a.findBlockWithoutName(predicate) != null);
+	    return attribute != null ? attribute.findBlockWithoutName(predicate) : null;
 	}
 
 	protected static Annotation getAnnotation(UMLModel umlModel, Version version, Predicate<Annotation> predicate) {

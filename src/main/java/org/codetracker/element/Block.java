@@ -1,6 +1,7 @@
 package org.codetracker.element;
 
 import gr.uom.java.xmi.LocationInfo;
+import gr.uom.java.xmi.UMLAttribute;
 import gr.uom.java.xmi.VariableDeclarationContainer;
 import gr.uom.java.xmi.LocationInfo.CodeElementType;
 import gr.uom.java.xmi.decomposition.*;
@@ -35,6 +36,8 @@ public class Block extends BaseCodeElement {
     }
 
     public static Block of(CompositeStatementObject composite, VariableDeclarationContainer operation, Version version) {
+        if (operation instanceof UMLAttribute)
+            return of(composite, Attribute.of((UMLAttribute) operation, version));
         Method method = Method.of(operation, version);
         return of(composite, method);
     }
@@ -64,6 +67,8 @@ public class Block extends BaseCodeElement {
     }
 
     public static Block of(StatementObject statement, VariableDeclarationContainer operation, Version version) {
+        if (operation instanceof UMLAttribute)
+            return of(statement, Attribute.of((UMLAttribute) operation, version));
         Method method = Method.of(operation, version);
         return of(statement, method);
     }
@@ -158,11 +163,10 @@ public class Block extends BaseCodeElement {
     }
 
     public static Block of(AbstractStatement statement, VariableDeclarationContainer operation, Version version) {
-        Method method = Method.of(operation, version);
         if (statement instanceof StatementObject)
-            return of((StatementObject) statement, method);
+            return of((StatementObject) statement, operation, version);
         else
-            return of((CompositeStatementObject) statement, method);
+            return of((CompositeStatementObject) statement, operation, version);
     }
 
     public static Block of(AbstractStatement statement, Method method) {
