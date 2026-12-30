@@ -27,6 +27,7 @@ import org.codetracker.api.CodeElement;
 import org.codetracker.api.CodeElementNotFoundException;
 import org.codetracker.api.Version;
 import org.codetracker.api.History.HistoryInfo;
+import org.codetracker.change.AbstractChange;
 import org.codetracker.change.Change;
 import org.codetracker.change.ChangeFactory;
 import org.codetracker.element.Annotation;
@@ -1316,6 +1317,26 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 			Set<Method> leftSideMethods = startMethodChangeHistory.analyseMethodRefactorings(refactorings, currentVersion, parentVersion, rightMethod::equalIdentifierIgnoringVersion);
 			Set<Method> methodContainerChanged = startMethodChangeHistory.isMethodContainerChanged(umlModelDiff, refactorings, currentVersion, parentVersion, rightMethod::equalIdentifierIgnoringVersion, getClassMoveDiffList(umlModelDiff));
 			leftSideMethods.addAll(methodContainerChanged);
+			if (leftSideMethods.isEmpty() && !moved) {
+				UMLOperationBodyMapper mapper = findBodyMapper(umlModelDiff, rightMethod, currentVersion, parentVersion);
+				if (mapper == null) {
+					Method leftMethod = MethodVersions.sameMethodInOtherSourceFolder(umlModelDiff.getParentModel(), parentVersion, rightMethod);
+					if (leftMethod != null) {
+						startMethodChangeHistory.get().addChange(leftMethod, rightMethod, ChangeFactory.of(AbstractChange.Type.NO_CHANGE));
+						startMethodChangeHistory.get().connectRelatedNodes();
+						startMethodChangeHistory.addFirst(leftMethod);
+						startMethodChangeHistory.setCurrent(leftMethod);
+						processNestedStatementsAndComments(umlModelDiff.getChildModel(), currentVersion, umlModelDiff.getParentModel(), parentVersion,
+								startMethod, rightMethod, leftMethod);
+						continue;
+					}
+				}
+				else if (rightMethod.equalIdentifierIgnoringVersion(Method.of(mapper.getContainer2(), currentVersion))) {
+					Method leftMethod = Method.of(mapper.getContainer1(), parentVersion);
+					addChangesWithoutRefactoring(startMethodChangeHistory, leftMethod, rightMethod);
+					leftSideMethods.add(leftMethod);
+				}
+			}
 			boolean refactored = !leftSideMethods.isEmpty();
 			if (refactored || moved) {
 				leftSideMethods.forEach(startMethodChangeHistory::addFirst);
@@ -1379,6 +1400,7 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 								nestedProgramElementMap.putAll(startBlockChangeHistory.getNested());
 								continue;
 							}
+							startBlockChangeHistory.followSameTextOrAdd(rightMethod, rightBlock, findBodyMapper(umlModelDiff, rightMethod, currentVersion, parentVersion), parentVersion);
 						}
 					}
 					else if (key2 instanceof Comment) {
@@ -1422,6 +1444,7 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 							if (found) {
 								continue;
 							}
+							startCommentChangeHistory.addedMethod(rightMethod, rightComment, parentVersion);
 						}
 					}
 					else if (key2 instanceof Annotation) {
@@ -1455,6 +1478,7 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 							if (found) {
 								continue;
 							}
+							startAnnotationChangeHistory.addedMethod(rightMethod, rightAnnotation, parentVersion);
 						}
 					}
 				}
@@ -1469,7 +1493,9 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 					startMethodChangeHistory.handleAddOperation(currentVersion, parentVersion, rightMethod::equalIdentifierIgnoringVersion, rightMethod.getUmlOperation(), "moved method");
 				}
 			}
-			else if(startMethodChangeHistory.isMethodAdded(umlModelDiff, rightMethod.getUmlOperation().getLocationInfo().getSourceFolder(), rightMethod.getUmlOperation().getClassName(), currentVersion, parentVersion, rightMethod::equalIdentifierIgnoringVersion, getAllClassesDiff(umlModelDiff))) {
+			else if(startMethodChangeHistory.isMethodAdded(umlModelDiff, rightMethod.getUmlOperation().getLocationInfo().getSourceFolder(), rightMethod.getUmlOperation().getClassName(), currentVersion, parentVersion, rightMethod::equalIdentifierIgnoringVersion, getAllClassesDiff(umlModelDiff)) ||
+					//RefactoringMiner reports the method neither as matched nor as new, e.g., in a new local class
+					startMethodChangeHistory.handleAddOperation(currentVersion, parentVersion, rightMethod::equalIdentifierIgnoringVersion, rightMethod.getUmlOperation(), "new method")) {
 				for (CodeElement key2 : programElementMap.keySet()) {
 					if (!methodVersions.isInSelected(key2)) {
 						continue;
@@ -1947,7 +1973,7 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 							int rightBodyLines = rightBody.getCompositeStatement().getLocationInfo().getEndLine() - rightBody.getCompositeStatement().getLocationInfo().getStartLine();
 							differInBodyLines = leftBodyLines != rightBodyLines;
 						}
-						if (leftLines != rightLines || differInBodyLines) {
+						if (leftLines != rightLines || differInBodyLines || !leftMethod.getUmlOperation().getAnnotations().equals(rightMethod.getUmlOperation().getAnnotations())) {
 							processNestedStatementsAndComments(rightModel, currentVersion, leftModel, parentVersion,
 									startMethod, rightMethod, leftMethod);
 						}
@@ -2020,6 +2046,23 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 			startMethodChangeHistory.processChange(leftMethod, rightMethod);
 			startMethodChangeHistory.get().connectRelatedNodes();
 		}
+	}
+
+	/** Adds the changes of a method that RefactoringMiner matches without reporting a refactoring, e.g., if only the order of its exceptions changed. */
+	private void addChangesWithoutRefactoring(MethodTrackerChangeHistory startMethodChangeHistory, Method leftMethod, Method rightMethod) {
+		if (!leftMethod.equalBody(rightMethod))
+			startMethodChangeHistory.get().addChange(leftMethod, rightMethod, ChangeFactory.forMethod(Change.Type.BODY_CHANGE));
+		if (!leftMethod.equalDocuments(rightMethod))
+			startMethodChangeHistory.get().addChange(leftMethod, rightMethod, ChangeFactory.forMethod(Change.Type.DOCUMENTATION_CHANGE));
+		checkSignatureFormatChange(startMethodChangeHistory, leftMethod, rightMethod);
+		if (leftMethod.getUmlOperation() instanceof UMLOperation && rightMethod.getUmlOperation() instanceof UMLOperation) {
+			UMLOperation leftOperation = (UMLOperation)leftMethod.getUmlOperation();
+			UMLOperation rightOperation = (UMLOperation)rightMethod.getUmlOperation();
+			if (!leftOperation.getParameterTypeList().equals(rightOperation.getParameterTypeList()) ||
+					!leftOperation.getThrownExceptionTypes().equals(rightOperation.getThrownExceptionTypes()))
+				startMethodChangeHistory.get().addChange(leftMethod, rightMethod, ChangeFactory.forMethod(Change.Type.SIGNATURE_FORMAT_CHANGE));
+		}
+		startMethodChangeHistory.get().connectRelatedNodes();
 	}
 
 	private void checkSignatureFormatChange(AttributeTrackerChangeHistory startAtributeChangeHistory, Attribute leftAttribute, Attribute rightAttribute) {
@@ -2145,6 +2188,7 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 							nestedProgramElementMap.putAll(startBlockChangeHistory.getNested());
 							continue;
 						}
+						startBlockChangeHistory.followSameTextOrAdd(rightMethod, rightBlock, bodyMapper, parentVersion);
 					}
 				}
 				else if (key2 instanceof Comment) {
@@ -2165,6 +2209,7 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 						if (startCommentChangeHistory.checkBodyOfMatchedOperations(currentVersion, parentVersion, rightComment::equalIdentifierIgnoringVersion, bodyMapper)) {
 							continue;
 						}
+						startCommentChangeHistory.addedMethod(rightMethod, rightComment, parentVersion);
 					}
 				}
 				else if (key2 instanceof Annotation) {
@@ -2185,6 +2230,7 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 						if (startAnnotationChangeHistory.checkBodyOfMatchedOperations(currentVersion, parentVersion, rightAnnotation::equalIdentifierIgnoringVersion, bodyMapper)) {
 							continue;
 						}
+						startAnnotationChangeHistory.addedMethod(rightMethod, rightAnnotation, parentVersion);
 					}
 				}
 			}
@@ -2270,6 +2316,7 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 						nestedProgramElementMap.putAll(startBlockChangeHistory.getNested());
 						continue;
 					}
+					startBlockChangeHistory.followSameTextOrAdd(rightMethod, rightBlock, bodyMapper, parentVersion);
 				}
 			}
 			else if (key2 instanceof Comment) {
@@ -2289,6 +2336,7 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 					if (startCommentChangeHistory.checkBodyOfMatchedOperations(currentVersion, parentVersion, rightComment::equalIdentifierIgnoringVersion, bodyMapper)) {
 						continue;
 					}
+					startCommentChangeHistory.addedMethod(rightMethod, rightComment, parentVersion);
 				}
 			}
 			else if (key2 instanceof Annotation) {
@@ -2308,6 +2356,7 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 					if (startAnnotationChangeHistory.checkBodyOfMatchedOperations(currentVersion, parentVersion, rightAnnotation::equalIdentifierIgnoringVersion, bodyMapper)) {
 						continue;
 					}
+					startAnnotationChangeHistory.addedMethod(rightMethod, rightAnnotation, parentVersion);
 				}
 			}
 		}

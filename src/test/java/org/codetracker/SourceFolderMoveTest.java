@@ -87,4 +87,28 @@ public class SourceFolderMoveTest {
 	public void blameOfLineComment() throws Exception {
 		assertBlamesAdded(new CommentTrackerImpl(history("//text of A\n", ""), moved, NEW_PATH, "p.A", 4, CodeElementType.LINE_COMMENT, 3, 3).blame());
 	}
+
+	/** RefactoringMiner matches the local class of a method with the one of another method. */
+	@Test
+	public void blameOfMethodsInLocalClassesWithTheSameName() throws Exception {
+		String getter = "            public String getFoo() { return null; }\n", setter = "            public C setFoo(String foo) { return this; }\n";
+		String source = "package p;\n\nclass A {\n" + methodWithLocalClass("getterOnly", getter) + methodWithLocalClass("setterOnly", setter) + methodWithLocalClass("both", getter + setter) +
+				methodWithLocalClass("overloaded", getter + setter + "            public C setFoo(Number foo) { return this; }\n") + "}\n";
+		String introduced = r.commit(OLD_PATH, source, "introduce A");
+		moved = r.rename(OLD_PATH, NEW_PATH, source, "move the source folder");
+		FileTrackerImpl tracker = new FileTrackerImpl(r.git.getRepository(), moved, NEW_PATH);
+		tracker.blame();
+		String[] lines = source.split("\n");
+		for (int line = 1; line <= lines.length; line++) {
+			if (!lines[line - 1].isEmpty()) {
+				History.HistoryInfo<?> blame = tracker.getBlameInfo().get(line);
+				assertNotNull(blame, "no blame of line " + line + ": " + lines[line - 1]);
+				assertEquals(introduced, blame.getCommitId(), "line " + line + ": " + lines[line - 1]);
+			}
+		}
+	}
+
+	private static String methodWithLocalClass(String name, String methods) {
+		return "    void " + name + "() {\n        class C {\n" + methods + "        }\n        check(C.class);\n    }\n\n";
+	}
 }
