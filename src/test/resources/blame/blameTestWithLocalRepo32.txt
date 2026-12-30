@@ -1,0 +1,374 @@
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 1)   /*
+e0480f75a spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Phillip Webb      2018-06-28 08:28:44 +0000 2)    * Copyright 2002-2018 the original author or authors.
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 3)    *
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 4)    * Licensed under the Apache License, Version 2.0 (the "License");
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 5)    * you may not use this file except in compliance with the License.
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 6)    * You may obtain a copy of the License at
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 7)    *
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 8)    *      http://www.apache.org/licenses/LICENSE-2.0
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 9)    *
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 10)   * Unless required by applicable law or agreed to in writing, software
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 11)   * distributed under the License is distributed on an "AS IS" BASIS,
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 12)   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 13)   * See the License for the specific language governing permissions and
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 14)   * limitations under the License.
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 15)   */
+                                                                                                                                             16)
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 17)  package org.springframework.web.util;
+                                                                                                                                             18)
+40ed4e78b spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2013-01-22 16:54:31 +0000 19)  import java.io.Serializable;
+c8add61a7 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-12 14:39:58 +0000 20)  import java.net.URI;
+99be15f58 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2016-07-19 21:43:06 +0000 21)  import java.nio.charset.Charset;
+99be15f58 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2016-07-19 21:43:06 +0000 22)  import java.nio.charset.StandardCharsets;
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 23)  import java.util.Arrays;
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 24)  import java.util.Iterator;
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 25)  import java.util.List;
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 26)  import java.util.Map;
+5fb498202 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-07-16 13:16:11 +0000 27)  import java.util.function.UnaryOperator;
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 28)  import java.util.regex.Matcher;
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 29)  import java.util.regex.Pattern;
+                                                                                                                                             30)
+87598f48e spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Sebastien Deleuze 2017-05-27 06:57:01 +0000 31)  import org.springframework.lang.Nullable;
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 32)  import org.springframework.util.Assert;
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 33)  import org.springframework.util.MultiValueMap;
+                                                                                                                                             34)
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 35)  /**
+a16eeabc4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2014-05-19 23:26:08 +0000 36)   * Represents an immutable collection of URI components, mapping component type to
+a16eeabc4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2014-05-19 23:26:08 +0000 37)   * String values. Contains convenience getters for all components. Effectively similar
+a16eeabc4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2014-05-19 23:26:08 +0000 38)   * to {@link java.net.URI}, but with more powerful encoding options and support for
+a16eeabc4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2014-05-19 23:26:08 +0000 39)   * URI template variables.
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 40)   *
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 41)   * @author Arjen Poutsma
+bea934b5b spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2017-01-17 23:43:17 +0000 42)   * @author Juergen Hoeller
+ee71e7bae spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2017-01-18 00:00:02 +0000 43)   * @author Rossen Stoyanchev
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 44)   * @since 3.1
+9eeb6f15e spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2012-10-10 21:34:21 +0000 45)   * @see UriComponentsBuilder
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 46)   */
+59002f245 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Phillip Webb      2013-11-25 20:52:42 +0000 47)  @SuppressWarnings("serial")
+40ed4e78b spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2013-01-22 16:54:31 +0000 48)  public abstract class UriComponents implements Serializable {
+                                                                                                                                             49)
+e0480f75a spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Phillip Webb      2018-06-28 08:28:44 +0000 50)  	/** Captures URI template variable names. */
+2c408b706 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-05-14 14:06:33 +0000 51)  	private static final Pattern NAMES_PATTERN = Pattern.compile("\\{([^/]+?)\\}");
+                                                                                                                                             52)
+                                                                                                                                             53)
+cc74a2891 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2017-06-29 23:54:16 +0000 54)  	@Nullable
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 55)  	private final String scheme;
+                                                                                                                                             56)
+cc74a2891 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2017-06-29 23:54:16 +0000 57)  	@Nullable
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 58)  	private final String fragment;
+                                                                                                                                             59)
+                                                                                                                                             60)
+f813712f5 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2017-06-07 12:19:15 +0000 61)  	protected UriComponents(@Nullable String scheme, @Nullable String fragment) {
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 62)  		this.scheme = scheme;
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 63)  		this.fragment = fragment;
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 64)  	}
+                                                                                                                                             65)
+                                                                                                                                             66)
+d21b6e596 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2017-01-17 23:09:06 +0000 67)  	// Component getters
+                                                                                                                                             68)
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 69)  	/**
+d21b6e596 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2017-01-17 23:09:06 +0000 70)  	 * Return the scheme. Can be {@code null}.
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 71)  	 */
+87598f48e spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Sebastien Deleuze 2017-05-27 06:57:01 +0000 72)  	@Nullable
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 73)  	public final String getScheme() {
+c3b624df2 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2013-05-03 11:22:11 +0000 74)  		return this.scheme;
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 75)  	}
+                                                                                                                                             76)
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 77)  	/**
+d21b6e596 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2017-01-17 23:09:06 +0000 78)  	 * Return the fragment. Can be {@code null}.
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 79)  	 */
+87598f48e spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Sebastien Deleuze 2017-05-27 06:57:01 +0000 80)  	@Nullable
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 81)  	public final String getFragment() {
+9eeb6f15e spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2012-10-10 21:34:21 +0000 82)  		return this.fragment;
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 83)  	}
+                                                                                                                                             84)
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 85)  	/**
+d21b6e596 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2017-01-17 23:09:06 +0000 86)  	 * Return the scheme specific part. Can be {@code null}.
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 87)  	 */
+87598f48e spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Sebastien Deleuze 2017-05-27 06:57:01 +0000 88)  	@Nullable
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 89)  	public abstract String getSchemeSpecificPart();
+                                                                                                                                             90)
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 91)  	/**
+d21b6e596 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2017-01-17 23:09:06 +0000 92)  	 * Return the user info. Can be {@code null}.
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 93)  	 */
+87598f48e spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Sebastien Deleuze 2017-05-27 06:57:01 +0000 94)  	@Nullable
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 95)  	public abstract String getUserInfo();
+                                                                                                                                             96)
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 97)  	/**
+d21b6e596 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2017-01-17 23:09:06 +0000 98)  	 * Return the host. Can be {@code null}.
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 99)  	 */
+87598f48e spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Sebastien Deleuze 2017-05-27 06:57:01 +0000 100) 	@Nullable
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 101) 	public abstract String getHost();
+                                                                                                                                             102)
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 103) 	/**
+d21b6e596 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2017-01-17 23:09:06 +0000 104) 	 * Return the port. {@code -1} if no port has been set.
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 105) 	 */
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 106) 	public abstract int getPort();
+                                                                                                                                             107)
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 108) 	/**
+d21b6e596 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2017-01-17 23:09:06 +0000 109) 	 * Return the path. Can be {@code null}.
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 110) 	 */
+87598f48e spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Sebastien Deleuze 2017-05-27 06:57:01 +0000 111) 	@Nullable
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 112) 	public abstract String getPath();
+                                                                                                                                             113)
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 114) 	/**
+d21b6e596 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2017-01-17 23:09:06 +0000 115) 	 * Return the list of path segments. Empty if no path has been set.
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 116) 	 */
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 117) 	public abstract List<String> getPathSegments();
+                                                                                                                                             118)
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 119) 	/**
+d21b6e596 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2017-01-17 23:09:06 +0000 120) 	 * Return the query. Can be {@code null}.
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 121) 	 */
+87598f48e spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Sebastien Deleuze 2017-05-27 06:57:01 +0000 122) 	@Nullable
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 123) 	public abstract String getQuery();
+                                                                                                                                             124)
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 125) 	/**
+d21b6e596 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2017-01-17 23:09:06 +0000 126) 	 * Return the map of query parameters. Empty if no query has been set.
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 127) 	 */
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 128) 	public abstract MultiValueMap<String, String> getQueryParams();
+                                                                                                                                             129)
+                                                                                                                                             130)
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 131) 	/**
+5fb498202 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-07-16 13:16:11 +0000 132) 	 * Invoke this <em>after</em> expanding URI variables to encode the
+5fb498202 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-07-16 13:16:11 +0000 133) 	 * resulting URI component values.
+5fb498202 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-07-16 13:16:11 +0000 134) 	 * <p>In comparison to {@link UriComponentsBuilder#encode()}, this method
+6c4289e23 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-07-17 21:39:16 +0000 135) 	 * <em>only</em> replaces non-ASCII and illegal (within a given URI
+6c4289e23 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-07-17 21:39:16 +0000 136) 	 * component type) characters, but not characters with reserved meaning.
+6c4289e23 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-07-17 21:39:16 +0000 137) 	 * For most cases, {@link UriComponentsBuilder#encode()} is more likely
+6c4289e23 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-07-17 21:39:16 +0000 138) 	 * to give the expected result.
+5fb498202 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-07-16 13:16:11 +0000 139) 	 * @see UriComponentsBuilder#encode()
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 140) 	 */
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 141) 	public final UriComponents encode() {
+99be15f58 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2016-07-19 21:43:06 +0000 142) 		return encode(StandardCharsets.UTF_8);
+c8add61a7 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-12 14:39:58 +0000 143) 	}
+                                                                                                                                             144)
+99be15f58 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2016-07-19 21:43:06 +0000 145) 	/**
+5fb498202 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-07-16 13:16:11 +0000 146) 	 * A variant of {@link #encode()} with a charset other than "UTF-8".
+5fb498202 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-07-16 13:16:11 +0000 147) 	 * @param charset the charset to use for encoding
+5fb498202 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-07-16 13:16:11 +0000 148) 	 * @see UriComponentsBuilder#encode(Charset)
+99be15f58 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2016-07-19 21:43:06 +0000 149) 	 */
+3d20db1e4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-02-15 20:44:37 +0000 150) 	public abstract UriComponents encode(Charset charset);
+                                                                                                                                             151)
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 152) 	/**
+a16eeabc4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2014-05-19 23:26:08 +0000 153) 	 * Replace all URI template variables with the values from a given map.
+a16eeabc4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2014-05-19 23:26:08 +0000 154) 	 * <p>The given map keys represent variable names; the corresponding values
+a16eeabc4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2014-05-19 23:26:08 +0000 155) 	 * represent variable values. The order of variables is not significant.
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 156) 	 * @param uriVariables the map of URI variables
+a16eeabc4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2014-05-19 23:26:08 +0000 157) 	 * @return the expanded URI components
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 158) 	 */
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 159) 	public final UriComponents expand(Map<String, ?> uriVariables) {
+aeba9d244 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-15 10:24:21 +0000 160) 		Assert.notNull(uriVariables, "'uriVariables' must not be null");
+aeba9d244 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-15 10:24:21 +0000 161) 		return expandInternal(new MapTemplateVariables(uriVariables));
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 162) 	}
+                                                                                                                                             163)
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 164) 	/**
+a16eeabc4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2014-05-19 23:26:08 +0000 165) 	 * Replace all URI template variables with the values from a given array.
+a16eeabc4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2014-05-19 23:26:08 +0000 166) 	 * <p>The given array represents variable values. The order of variables is significant.
+a16eeabc4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2014-05-19 23:26:08 +0000 167) 	 * @param uriVariableValues the URI variable values
+a16eeabc4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2014-05-19 23:26:08 +0000 168) 	 * @return the expanded URI components
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 169) 	 */
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 170) 	public final UriComponents expand(Object... uriVariableValues) {
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 171) 		Assert.notNull(uriVariableValues, "'uriVariableValues' must not be null");
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 172) 		return expandInternal(new VarArgsTemplateVariables(uriVariableValues));
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 173) 	}
+                                                                                                                                             174)
+08d36cf2e spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2013-08-22 20:05:44 +0000 175) 	/**
+a16eeabc4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2014-05-19 23:26:08 +0000 176) 	 * Replace all URI template variables with the values from the given
+a16eeabc4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2014-05-19 23:26:08 +0000 177) 	 * {@link UriTemplateVariables}.
+a16eeabc4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2014-05-19 23:26:08 +0000 178) 	 * @param uriVariables the URI template values
+a16eeabc4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2014-05-19 23:26:08 +0000 179) 	 * @return the expanded URI components
+08d36cf2e spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2013-08-22 20:05:44 +0000 180) 	 */
+a16eeabc4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2014-05-19 23:26:08 +0000 181) 	public final UriComponents expand(UriTemplateVariables uriVariables) {
+a16eeabc4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2014-05-19 23:26:08 +0000 182) 		Assert.notNull(uriVariables, "'uriVariables' must not be null");
+a16eeabc4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2014-05-19 23:26:08 +0000 183) 		return expandInternal(uriVariables);
+08d36cf2e spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2013-08-22 20:05:44 +0000 184) 	}
+                                                                                                                                             185)
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 186) 	/**
+d9b39ad69 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2014-05-19 22:37:09 +0000 187) 	 * Replace all URI template variables with the values from the given {@link
+e0480f75a spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Phillip Webb      2018-06-28 08:28:44 +0000 188) 	 * UriTemplateVariables}.
+e0480f75a spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Phillip Webb      2018-06-28 08:28:44 +0000 189) 	 * @param uriVariables the URI template values
+bea934b5b spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2017-01-17 23:43:17 +0000 190) 	 * @return the expanded URI components
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 191) 	 */
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 192) 	abstract UriComponents expandInternal(UriTemplateVariables uriVariables);
+                                                                                                                                             193)
+8530828eb org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Rossen Stoyanchev 2012-02-02 00:12:52 +0000 194) 	/**
+3d20db1e4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-02-15 20:44:37 +0000 195) 	 * Normalize the path removing sequences like "path/..". Note that
+3d20db1e4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-02-15 20:44:37 +0000 196) 	 * normalization is applied to the full path, and not to individual path
+3d20db1e4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-02-15 20:44:37 +0000 197) 	 * segments.
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 198) 	 * @see org.springframework.util.StringUtils#cleanPath(String)
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 199) 	 */
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 200) 	public abstract UriComponents normalize();
+                                                                                                                                             201)
+c8add61a7 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-12 14:39:58 +0000 202) 	/**
+3d20db1e4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-02-15 20:44:37 +0000 203) 	 * Concatenate all URI components to return the fully formed URI String.
+3d20db1e4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-02-15 20:44:37 +0000 204) 	 * <p>This method does nothing more than a simple concatenation based on
+3d20db1e4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-02-15 20:44:37 +0000 205) 	 * current values. That means it could produce different results if invoked
+3d20db1e4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-02-15 20:44:37 +0000 206) 	 * before vs after methods that can change individual values such as
+3d20db1e4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-02-15 20:44:37 +0000 207) 	 * {@code encode}, {@code expand}, or {@code normalize}.
+c8add61a7 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-12 14:39:58 +0000 208) 	 */
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 209) 	public abstract String toUriString();
+                                                                                                                                             210)
+c8add61a7 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-12 14:39:58 +0000 211) 	/**
+3d20db1e4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-02-15 20:44:37 +0000 212) 	 * Create a {@link URI} from this instance as follows:
+3d20db1e4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-02-15 20:44:37 +0000 213) 	 * <p>If the current instance is {@link #encode() encoded}, form the full
+3d20db1e4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-02-15 20:44:37 +0000 214) 	 * URI String via {@link #toUriString()}, and then pass it to the single
+3d20db1e4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-02-15 20:44:37 +0000 215) 	 * argument {@link URI} constructor which preserves percent encoding.
+3d20db1e4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-02-15 20:44:37 +0000 216) 	 * <p>If not yet encoded, pass individual URI component values to the
+3d20db1e4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-02-15 20:44:37 +0000 217) 	 * multi-argument {@link URI} constructor which quotes illegal characters
+3d20db1e4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-02-15 20:44:37 +0000 218) 	 * that cannot appear in their respective URI component.
+c8add61a7 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-12 14:39:58 +0000 219) 	 */
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 220) 	public abstract URI toUri();
+                                                                                                                                             221)
+3d20db1e4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-02-15 20:44:37 +0000 222) 	/**
+3d20db1e4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-02-15 20:44:37 +0000 223) 	 * A simple pass-through to {@link #toUriString()}.
+3d20db1e4 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-02-15 20:44:37 +0000 224) 	 */
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 225) 	@Override
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 226) 	public final String toString() {
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 227) 		return toUriString();
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 228) 	}
+                                                                                                                                             229)
+0e7eecfe3 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-03-20 19:35:43 +0000 230) 	/**
+0e7eecfe3 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-03-20 19:35:43 +0000 231) 	 * Set all components of the given UriComponentsBuilder.
+0e7eecfe3 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-03-20 19:35:43 +0000 232) 	 * @since 4.2
+0e7eecfe3 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-03-20 19:35:43 +0000 233) 	 */
+0e7eecfe3 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-03-20 19:35:43 +0000 234) 	protected abstract void copyToUriComponentsBuilder(UriComponentsBuilder builder);
+                                                                                                                                             235)
+                                                                                                                                             236)
+bea934b5b spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2017-01-17 23:43:17 +0000 237) 	// Static expansion helpers
+                                                                                                                                             238)
+f813712f5 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2017-06-07 12:19:15 +0000 239) 	@Nullable
+f813712f5 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2017-06-07 12:19:15 +0000 240) 	static String expandUriComponent(@Nullable String source, UriTemplateVariables uriVariables) {
+5fb498202 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-07-16 13:16:11 +0000 241) 		return expandUriComponent(source, uriVariables, null);
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 242) 	}
+                                                                                                                                             243)
+5fb498202 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-07-16 13:16:11 +0000 244) 	@Nullable
+5fb498202 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-07-16 13:16:11 +0000 245) 	static String expandUriComponent(@Nullable String source, UriTemplateVariables uriVariables,
+5fb498202 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-07-16 13:16:11 +0000 246) 			@Nullable UnaryOperator<String> variableEncoder) {
+                                                                                                                                             247)
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 248) 		if (source == null) {
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 249) 			return null;
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 250) 		}
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 251) 		if (source.indexOf('{') == -1) {
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 252) 			return source;
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 253) 		}
+2e79a30fe spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-08-26 01:48:02 +0000 254) 		if (source.indexOf(':') != -1) {
+2e79a30fe spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-08-26 01:48:02 +0000 255) 			source = sanitizeSource(source);
+2e79a30fe spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-08-26 01:48:02 +0000 256) 		}
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 257) 		Matcher matcher = NAMES_PATTERN.matcher(source);
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 258) 		StringBuffer sb = new StringBuffer();
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 259) 		while (matcher.find()) {
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 260) 			String match = matcher.group(1);
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 261) 			String variableName = getVariableName(match);
+5fb498202 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-07-16 13:16:11 +0000 262) 			Object variablesValue = uriVariables.getValue(variableName);
+5fb498202 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-07-16 13:16:11 +0000 263) 			if (UriTemplateVariables.SKIP_VALUE.equals(variablesValue)) {
+42d0470d9 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2014-02-06 21:55:19 +0000 264) 				continue;
+42d0470d9 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2014-02-06 21:55:19 +0000 265) 			}
+5fb498202 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-07-16 13:16:11 +0000 266) 			String formattedValue = getVariableValueAsString(variablesValue);
+5fb498202 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-07-16 13:16:11 +0000 267) 			formattedValue = Matcher.quoteReplacement(formattedValue);
+5fb498202 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-07-16 13:16:11 +0000 268) 			formattedValue = variableEncoder != null ? variableEncoder.apply(formattedValue) : formattedValue;
+5fb498202 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-07-16 13:16:11 +0000 269) 			matcher.appendReplacement(sb, formattedValue);
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 270) 		}
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 271) 		matcher.appendTail(sb);
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 272) 		return sb.toString();
+5fb498202 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-07-16 13:16:11 +0000 273) 	}
+                                                                                                                                             274)
+2e79a30fe spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-08-26 01:48:02 +0000 275) 	/**
+2e79a30fe spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-08-26 01:48:02 +0000 276) 	 * Remove nested "{}" such as in URI vars with regular expressions.
+2e79a30fe spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-08-26 01:48:02 +0000 277) 	 */
+2e79a30fe spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-08-26 01:48:02 +0000 278) 	private static String sanitizeSource(String source) {
+2e79a30fe spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-08-26 01:48:02 +0000 279) 		int level = 0;
+2e79a30fe spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-08-26 01:48:02 +0000 280) 		StringBuilder sb = new StringBuilder();
+2e79a30fe spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-08-26 01:48:02 +0000 281) 		for (char c : source.toCharArray()) {
+2e79a30fe spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-08-26 01:48:02 +0000 282) 			if (c == '{') {
+2e79a30fe spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-08-26 01:48:02 +0000 283) 				level++;
+2e79a30fe spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-08-26 01:48:02 +0000 284) 			}
+2e79a30fe spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-08-26 01:48:02 +0000 285) 			if (c == '}') {
+2e79a30fe spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-08-26 01:48:02 +0000 286) 				level--;
+2e79a30fe spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-08-26 01:48:02 +0000 287) 			}
+2e79a30fe spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-08-26 01:48:02 +0000 288) 			if (level > 1 || (level == 1 && c == '}')) {
+2e79a30fe spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-08-26 01:48:02 +0000 289) 				continue;
+2e79a30fe spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-08-26 01:48:02 +0000 290) 			}
+2e79a30fe spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-08-26 01:48:02 +0000 291) 			sb.append(c);
+2e79a30fe spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-08-26 01:48:02 +0000 292) 		}
+2e79a30fe spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-08-26 01:48:02 +0000 293) 		return sb.toString();
+2e79a30fe spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-08-26 01:48:02 +0000 294) 	}
+                                                                                                                                             295)
+3f2ea7f50 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:09:57 +0000 296) 	private static String getVariableName(String match) {
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 297) 		int colonIdx = match.indexOf(':');
+c3b624df2 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2013-05-03 11:22:11 +0000 298) 		return (colonIdx != -1 ? match.substring(0, colonIdx) : match);
+663f05632 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-13 14:12:54 +0000 299) 	}
+                                                                                                                                             300)
+f813712f5 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2017-06-07 12:19:15 +0000 301) 	private static String getVariableValueAsString(@Nullable Object variableValue) {
+c3b624df2 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2013-05-03 11:22:11 +0000 302) 		return (variableValue != null ? variableValue.toString() : "");
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 303) 	}
+                                                                                                                                             304)
+                                                                                                                                             305)
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 306) 	/**
+e0480f75a spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Phillip Webb      2018-06-28 08:28:44 +0000 307) 	 * Defines the contract for URI Template variables.
+6e45a79ec spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Arjen Poutsma     2012-09-25 14:18:49 +0000 308) 	 * @see HierarchicalUriComponents#expand
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 309) 	 */
+08d36cf2e spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2013-08-22 20:05:44 +0000 310) 	public interface UriTemplateVariables {
+                                                                                                                                             311)
+e0480f75a spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Phillip Webb      2018-06-28 08:28:44 +0000 312) 		/**
+5fb498202 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-07-16 13:16:11 +0000 313) 		 * Constant for a value that indicates a URI variable name should be
+5fb498202 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-07-16 13:16:11 +0000 314) 		 * ignored and left as is. This is useful for partial expanding of some
+5fb498202 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2018-07-16 13:16:11 +0000 315) 		 * but not all URI variables.
+e0480f75a spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Phillip Webb      2018-06-28 08:28:44 +0000 316) 		 */
+2c408b706 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2015-05-14 14:06:33 +0000 317) 		Object SKIP_VALUE = UriTemplateVariables.class;
+                                                                                                                                             318)
+42d0470d9 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2014-02-06 21:55:19 +0000 319) 		/**
+42d0470d9 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2014-02-06 21:55:19 +0000 320) 		 * Get the value for the given URI variable name.
+42d0470d9 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2014-02-06 21:55:19 +0000 321) 		 * If the value is {@code null}, an empty String is expanded.
+42d0470d9 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2014-02-06 21:55:19 +0000 322) 		 * If the value is {@link #SKIP_VALUE}, the URI variable is not expanded.
+42d0470d9 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2014-02-06 21:55:19 +0000 323) 		 * @param name the variable name
+42d0470d9 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2014-02-06 21:55:19 +0000 324) 		 * @return the variable value, possibly {@code null} or {@link #SKIP_VALUE}
+42d0470d9 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rossen Stoyanchev 2014-02-06 21:55:19 +0000 325) 		 */
+87598f48e spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Sebastien Deleuze 2017-05-27 06:57:01 +0000 326) 		@Nullable
+87598f48e spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Sebastien Deleuze 2017-05-27 06:57:01 +0000 327) 		Object getValue(@Nullable String name);
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 328) 	}
+                                                                                                                                             329)
+                                                                                                                                             330)
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 331) 	/**
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 332) 	 * URI template variables backed by a map.
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 333) 	 */
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 334) 	private static class MapTemplateVariables implements UriTemplateVariables {
+                                                                                                                                             335)
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 336) 		private final Map<String, ?> uriVariables;
+                                                                                                                                             337)
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 338) 		public MapTemplateVariables(Map<String, ?> uriVariables) {
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 339) 			this.uriVariables = uriVariables;
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 340) 		}
+                                                                                                                                             341)
+946854811 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rob Winch         2013-05-13 22:04:56 +0000 342) 		@Override
+b47d713e1 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Sebastien Deleuze 2017-05-31 14:56:08 +0000 343) 		@Nullable
+b47d713e1 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Sebastien Deleuze 2017-05-31 14:56:08 +0000 344) 		public Object getValue(@Nullable String name) {
+3ec78e2c0 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2012-02-07 14:40:50 +0000 345) 			if (!this.uriVariables.containsKey(name)) {
+3ec78e2c0 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2012-02-07 14:40:50 +0000 346) 				throw new IllegalArgumentException("Map has no value for '" + name + "'");
+3ec78e2c0 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2012-02-07 14:40:50 +0000 347) 			}
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 348) 			return this.uriVariables.get(name);
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 349) 		}
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 350) 	}
+                                                                                                                                             351)
+                                                                                                                                             352)
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 353) 	/**
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 354) 	 * URI template variables backed by a variable argument array.
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 355) 	 */
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 356) 	private static class VarArgsTemplateVariables implements UriTemplateVariables {
+                                                                                                                                             357)
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 358) 		private final Iterator<Object> valueIterator;
+                                                                                                                                             359)
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 360) 		public VarArgsTemplateVariables(Object... uriVariableValues) {
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 361) 			this.valueIterator = Arrays.asList(uriVariableValues).iterator();
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 362) 		}
+                                                                                                                                             363)
+946854811 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Rob Winch         2013-05-13 22:04:56 +0000 364) 		@Override
+b47d713e1 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Sebastien Deleuze 2017-05-31 14:56:08 +0000 365) 		@Nullable
+b47d713e1 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Sebastien Deleuze 2017-05-31 14:56:08 +0000 366) 		public Object getValue(@Nullable String name) {
+c3b624df2 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2013-05-03 11:22:11 +0000 367) 			if (!this.valueIterator.hasNext()) {
+a5a56d505 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2014-09-04 09:20:11 +0000 368) 				throw new IllegalArgumentException("Not enough variable values available to expand '" + name + "'");
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 369) 			}
+c3b624df2 spring-web/src/main/java/org/springframework/web/util/UriComponents.java              (Juergen Hoeller   2013-05-03 11:22:11 +0000 370) 			return this.valueIterator.next();
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 371) 		}
+38f05678c org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-14 14:36:49 +0000 372) 	}
+                                                                                                                                             373)
+6c58da0e5 org.springframework.web/src/main/java/org/springframework/web/util/UriComponents.java (Arjen Poutsma     2011-09-09 10:49:10 +0000 374) }
