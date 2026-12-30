@@ -1,0 +1,60 @@
+afd73927d test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-17 21:05:20 +0000 1)  /*
+afd73927d test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-17 21:05:20 +0000 2)   * Copyright (c) 2007 Mockito contributors
+afd73927d test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-17 21:05:20 +0000 3)   * This program is made available under the terms of the MIT License.
+afd73927d test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-17 21:05:20 +0000 4)   */
+2eb41dde4 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:20:22 +0000 5)  package org.mockito.internal.util.reflection;
+                                                                                                                                 6)
+2eb41dde4 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:20:22 +0000 7)  import org.junit.Test;
+                                                                                                                                 8)
+2eb41dde4 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:20:22 +0000 9)  import java.lang.reflect.Field;
+581d8f80b test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Brice Dutheil     2012-07-20 14:29:21 +0000 10) import java.lang.reflect.Type;
+581d8f80b test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Brice Dutheil     2012-07-20 14:29:21 +0000 11) import java.util.*;
+                                                                                                                                 12)
+581d8f80b test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Brice Dutheil     2012-07-20 14:29:21 +0000 13) import static org.junit.Assert.assertEquals;
+                                                                                                                                 14)
+2eb41dde4 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:20:22 +0000 15) public class GenericMasterTest {
+                                                                                                                                 16)
+2eb41dde4 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:20:22 +0000 17)     GenericMaster m = new GenericMaster();
+                                                                                                                                 18)
+2eb41dde4 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:20:22 +0000 19)     List<String> one;
+2eb41dde4 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:20:22 +0000 20)     Set<Integer> two;
+2eb41dde4 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:20:22 +0000 21)     Map<Double, String> map;
+2eb41dde4 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:20:22 +0000 22)     String nonGeneric;
+7a647a702 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:21:00 +0000 23)     List<Set<String>> nested;
+7a647a702 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:21:00 +0000 24)     List<Set<Collection<String>>> multiNested;
+                                                                                                                                 25)
+327b791dd src/test/java/org/mockito/internal/util/reflection/GenericMasterTest.java (Pascal Schumacher 2016-06-26 15:54:22 +0000 26)     public interface ListSet extends List<Set<?>> {}
+581d8f80b test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Brice Dutheil     2012-07-20 14:29:21 +0000 27)     public interface MapNumberString extends Map<Number, String> {}
+581d8f80b test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Brice Dutheil     2012-07-20 14:29:21 +0000 28)     public class HashMapNumberString<K extends Number> extends HashMap<K, String> {}
+                                                                                                                                 29)
+41b67b3a3 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Brice Dutheil     2012-07-04 19:08:51 +0000 30)     public List<Number> numberList() { return null; }
+41b67b3a3 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Brice Dutheil     2012-07-04 19:08:51 +0000 31)     public Comparable<Number> numberComparable() { return null; }
+327b791dd src/test/java/org/mockito/internal/util/reflection/GenericMasterTest.java (Pascal Schumacher 2016-06-26 15:54:22 +0000 32)     @SuppressWarnings("rawtypes")
+41b67b3a3 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Brice Dutheil     2012-07-04 19:08:51 +0000 33)     public List rawList() { return null; }
+581d8f80b test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Brice Dutheil     2012-07-20 14:29:21 +0000 34)     public List<? extends Type> typeList() { return null; }
+                                                                                                                                 35)
+                                                                                                                                 36)
+                                                                                                                                 37)
+2eb41dde4 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:20:22 +0000 38)     @Test
+41b67b3a3 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Brice Dutheil     2012-07-04 19:08:51 +0000 39)     public void should_find_generic_class() throws Exception {
+7a647a702 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:21:00 +0000 40)         assertEquals(String.class, m.getGenericType(field("one")));
+7a647a702 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:21:00 +0000 41)         assertEquals(Integer.class, m.getGenericType(field("two")));
+7a647a702 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:21:00 +0000 42)         assertEquals(Double.class, m.getGenericType(field("map")));
+2eb41dde4 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:20:22 +0000 43)     }
+                                                                                                                                 44)
+2eb41dde4 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:20:22 +0000 45)     @Test
+41b67b3a3 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Brice Dutheil     2012-07-04 19:08:51 +0000 46)     public void should_get_object_for_non_generic() throws Exception {
+7a647a702 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:21:00 +0000 47)         assertEquals(Object.class, m.getGenericType(field("nonGeneric")));
+2eb41dde4 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:20:22 +0000 48)     }
+                                                                                                                                 49)
+7a647a702 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:21:00 +0000 50)     @Test
+41b67b3a3 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Brice Dutheil     2012-07-04 19:08:51 +0000 51)     public void should_deal_with_nested_generics() throws Exception {
+7a647a702 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:21:00 +0000 52)         assertEquals(Set.class, m.getGenericType(field("nested")));
+7a647a702 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:21:00 +0000 53)         assertEquals(Set.class, m.getGenericType(field("multiNested")));
+7a647a702 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:21:00 +0000 54)     }
+                                                                                                                                 55)
+2eb41dde4 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:20:22 +0000 56)     private Field field(String fieldName) throws SecurityException, NoSuchFieldException {
+2eb41dde4 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:20:22 +0000 57)         return this.getClass().getDeclaredField(fieldName);
+2eb41dde4 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:20:22 +0000 58)     }
+                                                                                                                                 59)
+2eb41dde4 test/org/mockito/internal/util/reflection/GenericMasterTest.java          (Szczepan Faber    2010-05-16 16:20:22 +0000 60) }
