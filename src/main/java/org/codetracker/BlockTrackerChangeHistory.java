@@ -1442,6 +1442,61 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
         blockChangeHistory.connectRelatedNodes();
     }
 
+    /**
+     * Handles a statement that RefactoringMiner reports neither as matched nor as new. It is the same as a statement of the earlier method that has
+     * no match, e.g., in an anonymous class that is not compared. Otherwise, it is new, e.g., because it was inlined from another method.
+     */
+    public void followSameTextOrAdd(Method rightMethod, Block rightBlock, UMLOperationBodyMapper umlOperationBodyMapper, Version parentVersion) {
+    	AbstractStatement statementBefore = umlOperationBodyMapper == null || isInlined(rightBlock, umlOperationBodyMapper) ? null :
+    			unmatchedStatementWithSameText(rightBlock, umlOperationBodyMapper);
+    	Block blockBefore = statementBefore == null ? null : Block.of(statementBefore, umlOperationBodyMapper.getContainer1(), parentVersion);
+    	if (blockBefore == null) {
+    		addedMethod(rightMethod, rightBlock, parentVersion);
+    		return;
+    	}
+    	if (blockBefore.differInFormatting(rightBlock)) {
+    		addStatementChange(blockBefore, rightBlock, ChangeFactory.forBlock(Change.Type.SIGNATURE_FORMAT_CHANGE));
+    	}
+    	else {
+    		blockChangeHistory.addChange(blockBefore, rightBlock, ChangeFactory.of(AbstractChange.Type.NO_CHANGE));
+    	}
+    	elements.add(blockBefore);
+    	blockChangeHistory.connectRelatedNodes();
+    }
+
+    private static boolean isInlined(Block rightBlock, UMLOperationBodyMapper umlOperationBodyMapper) {
+    	for (UMLOperationBodyMapper childMapper : umlOperationBodyMapper.getChildMappers()) {
+    		for (AbstractCodeMapping mapping : childMapper.getMappings()) {
+    			if (mapping.getFragment2().getLocationInfo().equals(rightBlock.getLocation())) {
+    				return true;
+    			}
+    		}
+    	}
+    	return false;
+    }
+
+    private static AbstractStatement unmatchedStatementWithSameText(Block rightBlock, UMLOperationBodyMapper umlOperationBodyMapper) {
+    	List<AbstractStatement> statements = new ArrayList<>();
+    	if (umlOperationBodyMapper.getContainer1().getBody() != null) {
+    		statements.addAll(umlOperationBodyMapper.getContainer1().getBody().getCompositeStatement().getAllStatements());
+    	}
+    	for (UMLAnonymousClass anonymousClass : umlOperationBodyMapper.getContainer1().getAnonymousClassList()) {
+    		for (UMLOperation operation : anonymousClass.getOperations()) {
+    			if (operation.getBody() != null) {
+    				statements.addAll(operation.getBody().getCompositeStatement().getAllStatements());
+    			}
+    		}
+    	}
+    	List<String> text = textWithCatchAndFinally(rightBlock.getComposite());
+    	for (AbstractStatement statement : statements) {
+    		if (textWithCatchAndFinally(statement).equals(text) &&
+    				umlOperationBodyMapper.getMappings().stream().noneMatch(mapping -> mapping.getFragment1() == statement)) {
+    			return statement;
+    		}
+    	}
+    	return null;
+    }
+
     private boolean isAdded(UMLOperationBodyMapper umlOperationBodyMapper, Version currentVersion, Version parentVersion, Predicate<Block> equalOperator) {
         //a method that had no body, e.g., an interface method that became a default method
         if (umlOperationBodyMapper.getContainer1() instanceof UMLOperation && umlOperationBodyMapper.getContainer1().getBody() == null && umlOperationBodyMapper.getContainer2().getBody() != null) {

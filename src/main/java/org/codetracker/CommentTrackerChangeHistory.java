@@ -256,6 +256,10 @@ public class CommentTrackerChangeHistory extends AbstractChangeHistory<Comment> 
                                 	elements.addFirst(commentBefore);
                                 }
                     		}
+                    		else if (extractMatches == 0 && rightComment.getComment() instanceof UMLJavadoc) {
+                    			//the Javadoc of the method that the extracted method calls was compared
+                    			addedMethod(extractedMethod, rightComment, parentVersion);
+                    		}
                         }
                         else {
                         	Comment commentBefore;

@@ -438,4 +438,263 @@ public class AddedStatementBlameTest {
 				"		return new Object[] {types, parameterName, header};\n" +
 				"	}\n");
 	}
+
+	/** RefactoringMiner matches the methods, but reports no refactoring. */
+	@Test
+	public void exceptionsOfAMethodInAnotherOrder() throws Exception {
+		assertBlame(
+				"0 	/** Loads the class. */\n" +
+				"1 	Class<?> load(String name) throws IOException, ClassNotFoundException {\n" +
+				"0 		String resolved = resolve(name);\n" +
+				"1 		return loader.loadClass(resolved, true);\n" +
+				"0 	}\n",
+				"	/** Loads the class. */\n" +
+				"	Class<?> load(String name) throws ClassNotFoundException, IOException {\n" +
+				"		String resolved = resolve(name);\n" +
+				"		return loader.loadClass(resolved);\n" +
+				"	}\n");
+	}
+
+	/** RefactoringMiner matches the methods, but reports no refactoring. */
+	@Test
+	public void parametersOfAnAbstractMethod() throws Exception {
+		assertBlame(
+				"0 	protected void detect(final Object handler) {\n" +
+				"1 		final Class<?> handlerType = (handler instanceof String) ? getType((String) handler) : handler.getClass();\n" +
+				"0 		for (Method method : methods) {\n" +
+				"1 			String mapping = getMapping(method, handlerType);\n" +
+				"1 			register(handler, method, mapping);\n" +
+				"0 		}\n" +
+				"0 	}\n" +
+				"? 	/**\n" +
+				"0 	 * Provides the mapping of a method.\n" +
+				"0 	 * @param method the method to create a mapping for\n" +
+				"1 	 * @param handlerType the actual type of the handler\n" +
+				"0 	 * @return the mapping, or null\n" +
+				"0 	 */\n" +
+				"1 	protected abstract String getMapping(Method method, Class<?> handlerType);\n",
+				"	protected void detect(final Object handler) {\n" +
+				"		for (Method method : methods) {\n" +
+				"			String mapping = getMapping(beanName, method);\n" +
+				"			register(mapping, method);\n" +
+				"		}\n" +
+				"	}\n" +
+				"	/**\n" +
+				"	 * Provides the mapping of a method.\n" +
+				"	 * @param beanName the name of the bean\n" +
+				"	 * @param method the method to create a mapping for\n" +
+				"	 * @return the mapping, or null\n" +
+				"	 */\n" +
+				"	protected abstract String getMapping(String beanName, Method method);\n");
+	}
+
+	/** RefactoringMiner does not report the method of the new local class. */
+	@Test
+	public void methodOfANewLocalClass() throws Exception {
+		assertBlame(
+				"0 	void first() {\n" +
+				"0 		class C {\n" +
+				"0 			public C setFoos(String[] foos) { return this; }\n" +
+				"0 		}\n" +
+				"0 		check(C.class);\n" +
+				"0 	}\n" +
+				"1 	void second() {\n" +
+				"1 		class C {\n" +
+				"1 			// indexed\n" +
+				"1 			public String getFoos(int i) { return null; }\n" +
+				"1 			// not indexed\n" +
+				"1 			public C setFoos(String[] foos) { return this; }\n" +
+				"1 		}\n" +
+				"1 		checkIndexed(C.class);\n" +
+				"1 	}\n",
+				"	void first() {\n" +
+				"		class C {\n" +
+				"			public C setFoos(String[] foos) { return this; }\n" +
+				"		}\n" +
+				"		check(C.class);\n" +
+				"	}\n");
+	}
+
+	@Test
+	public void inlinedMethod() throws Exception {
+		assertBlame(
+				"0 	void process(String name, String[] locations) {\n" +
+				"0 		for (String location : locations) {\n" +
+				"0 			try {\n" +
+				"1 				String resolved = this.environment.resolve(location);\n" +
+				"1 				Resource resource = this.loader.getResource(resolved);\n" +
+				"1 				ResourceSource source = (hasText(name) ? new ResourceSource(name, resource) : new ResourceSource(resource));\n" +
+				"1 				addSource(source);\n" +
+				"0 			}\n" +
+				"0 			catch (IllegalArgumentException ex) {\n" +
+				"0 				ignore(ex);\n" +
+				"0 			}\n" +
+				"0 		}\n" +
+				"0 	}\n" +
+				"1 	private void addSource(ResourceSource source) {\n" +
+				"0 		String name = source.getName();\n" +
+				"0 		this.sources.put(name, source);\n" +
+				"0 		this.names.add(name);\n" +
+				"0 	}\n",
+				"	void process(String name, String[] locations) {\n" +
+				"		for (String location : locations) {\n" +
+				"			try {\n" +
+				"				processLocation(name, location);\n" +
+				"			}\n" +
+				"			catch (IllegalArgumentException ex) {\n" +
+				"				ignore(ex);\n" +
+				"			}\n" +
+				"		}\n" +
+				"	}\n" +
+				"	private void processLocation(String name, String location) {\n" +
+				"		String resolved = this.environment.resolve(location);\n" +
+				"		Resource resource = this.loader.getResource(resolved);\n" +
+				"		AnnotationSource source = (hasText(name) ? new AnnotationSource(name, resource) : new AnnotationSource(resource));\n" +
+				"		addSource(source);\n" +
+				"	}\n" +
+				"	private void addSource(AnnotationSource source) {\n" +
+				"		String name = source.getName();\n" +
+				"		this.sources.put(name, source);\n" +
+				"		this.names.add(name);\n" +
+				"	}\n");
+	}
+
+	@Test
+	public void newStatementInAnExtractedMethod() throws Exception {
+		assertBlame(
+				"1 	private Request request;\n" +
+				"1 	private Response response;\n" +
+				"1 	@Before\n" +
+				"1 	public void setUp() {\n" +
+				"? 		this.request = new Request();\n" +
+				"1 		this.request.setContextPath(\"/context\");\n" +
+				"? 		this.request.setAttribute(FLASH_MAP, new FlashMap());\n" +
+				"1 		this.response = new Response();\n" +
+				"1 	}\n" +
+				"0 	@Test\n" +
+				"0 	public void first() {\n" +
+				"0 		View view = new View(\"first\");\n" +
+				"0 		view.render(request, response);\n" +
+				"0 		assertEquals(303, response.getStatus());\n" +
+				"0 	}\n" +
+				"0 	@Test\n" +
+				"0 	public void second() {\n" +
+				"0 		View view = new View(\"second\");\n" +
+				"0 		view.render(request, response);\n" +
+				"0 		assertEquals(301, response.getStatus());\n" +
+				"0 	}\n",
+				"	@Test\n" +
+				"	public void first() {\n" +
+				"		View view = new View(\"first\");\n" +
+				"		Request request = new Request();\n" +
+				"		Response response = new Response();\n" +
+				"		request.setAttribute(FLASH_MAP, new FlashMap());\n" +
+				"		view.render(request, response);\n" +
+				"		assertEquals(303, response.getStatus());\n" +
+				"	}\n" +
+				"	@Test\n" +
+				"	public void second() {\n" +
+				"		View view = new View(\"second\");\n" +
+				"		Request request = new Request();\n" +
+				"		Response response = new Response();\n" +
+				"		request.setAttribute(FLASH_MAP, new FlashMap());\n" +
+				"		view.render(request, response);\n" +
+				"		assertEquals(301, response.getStatus());\n" +
+				"	}\n");
+	}
+
+	/** RefactoringMiner does not compare the anonymous classes, whose statements are later in a lambda. */
+	@Test
+	public void statementsOfAnAnonymousClassThatIsNotCompared() throws Exception {
+		assertBlame(
+				"0 	void providesTheForm() {\n" +
+				"2 		initServlet(wac -> {\n" +
+				"0 			wac.registerBeanDefinition(\"viewResolver\", new RootBeanDefinition(TestViewResolver.class));\n" +
+				"1 			RootBeanDefinition adapterDef = new RootBeanDefinition(RequestMappingHandlerAdapter.class);\n" +
+				"1 			List<HandlerMethodArgumentResolver> argumentResolvers = new ArrayList<HandlerMethodArgumentResolver>();\n" +
+				"1 			argumentResolvers.add(new ServletWebArgumentResolverAdapter(new MySpecialArgumentResolver()));\n" +
+				"? 		}, FormController.class);\n" +
+				"0 	}\n",
+				"	void providesTheForm() {\n" +
+				"		initDispatcherServlet(FormController.class, new BeanDefinitionRegistrar() {\n" +
+				"			public void register(GenericWebApplicationContext wac) {\n" +
+				"				wac.registerBeanDefinition(\"viewResolver\", new RootBeanDefinition(TestViewResolver.class));\n" +
+				"			}\n" +
+				"		});\n" +
+				"		servlet.init(new MockServletConfig());\n" +
+				"	}\n",
+				"	void providesTheForm() {\n" +
+				"		initServlet(new ApplicationContextInitializer<GenericWebApplicationContext>() {\n" +
+				"			public void initialize(GenericWebApplicationContext wac) {\n" +
+				"				wac.registerBeanDefinition(\"viewResolver\", new RootBeanDefinition(TestViewResolver.class));\n" +
+				"				RootBeanDefinition adapterDef = new RootBeanDefinition(RequestMappingHandlerAdapter.class);\n" +
+				"				List<HandlerMethodArgumentResolver> argumentResolvers = new ArrayList<HandlerMethodArgumentResolver>();\n" +
+				"				argumentResolvers.add(new ServletWebArgumentResolverAdapter(new MySpecialArgumentResolver()));\n" +
+				"			}\n" +
+				"		}, FormController.class);\n" +
+				"	}\n");
+	}
+
+	/** RefactoringMiner compares the Javadoc of the method that the extracted method calls. */
+	@Test
+	public void javadocOfAnExtractedMethod() throws Exception {
+		assertBlame(
+				"0 	/**\n" +
+				"0 	 * Retrieves the attributes of the annotation.\n" +
+				"0 	 * @return the attributes\n" +
+				"0 	 */\n" +
+				"0 	Map<String, Object> attributes(Annotation annotation, boolean asString) {\n" +
+				"0 		notNull(annotation);\n" +
+				"0 		log(annotation);\n" +
+				"1 		return attributes(null, annotation, asString);\n" +
+				"0 	}\n" +
+				"1 	/**\n" +
+				"1 	 * Retrieves the attributes of the annotation on an element.\n" +
+				"1 	 * @return the attributes\n" +
+				"1 	 */\n" +
+				"1 	Map<String, Object> attributes(Element element, Annotation annotation, boolean asString) {\n" +
+				"1 		return attributes(element, annotation, asString, false);\n" +
+				"1 	}\n" +
+				"? 	/**\n" +
+				"1 	 * Retrieves the attributes with or without placeholders.\n" +
+				"? 	 * @param asString whether classes are converted\n" +
+				"? 	 * @return the attributes\n" +
+				"? 	 */\n" +
+				"1 	Map<String, Object> attributes(Element element, Annotation annotation, boolean asString, boolean placeholders) {\n" +
+				"? 		Map<String, Object> map = new HashMap<>();\n" +
+				"? 		for (Method method : annotation.annotationType().getDeclaredMethods()) {\n" +
+				"? 			map.put(method.getName(), adapt(method.invoke(annotation), asString));\n" +
+				"? 		}\n" +
+				"? 		return map;\n" +
+				"1 	}\n",
+				"	/**\n" +
+				"	 * Retrieves the attributes of the annotation.\n" +
+				"	 * @param asString whether classes are converted\n" +
+				"	 * @return the attributes\n" +
+				"	 */\n" +
+				"	Map<String, Object> attributes(Annotation annotation, boolean asString) {\n" +
+				"		notNull(annotation);\n" +
+				"		log(annotation);\n" +
+				"		Map<String, Object> map = new HashMap<>();\n" +
+				"		for (Method method : annotation.annotationType().getDeclaredMethods()) {\n" +
+				"			map.put(method.getName(), adapt(method.invoke(annotation), asString));\n" +
+				"		}\n" +
+				"		return map;\n" +
+				"	}\n");
+	}
+
+	@Test
+	public void annotationsOfAMethodInAnotherOrder() throws Exception {
+		assertBlame(
+				"0 	@Test\n" +
+				"0 	@Ignore\n" +
+				"0 	public void first() {\n" +
+				"0 		check(1);\n" +
+				"0 	}\n",
+				"	@Ignore\n" +
+				"	@Test\n" +
+				"	public void first() {\n" +
+				"		check(1);\n" +
+				"	}\n");
+	}
 }

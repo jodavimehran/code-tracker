@@ -16,6 +16,7 @@ import org.codetracker.element.Block;
 import org.codetracker.element.Comment;
 import org.codetracker.element.Method;
 
+import gr.uom.java.xmi.UMLModel;
 import gr.uom.java.xmi.decomposition.AbstractStatement;
 import gr.uom.java.xmi.decomposition.UMLOperationBodyMapper;
 
@@ -35,6 +36,18 @@ class MethodVersions {
 
 	MethodVersions(Map<CodeElement, AbstractChangeHistory<? extends BaseCodeElement>> programElementMap) {
 		this.programElementMap = programElementMap;
+	}
+
+	/** The same method in another source folder. RefactoringMiner can match the local class of a moved method with the one of another method. */
+	static Method sameMethodInOtherSourceFolder(UMLModel leftModel, Version parentVersion, Method rightMethod) {
+		String sourceFolder = rightMethod.getUmlOperation().getLocationInfo().getSourceFolder();
+		if (!rightMethod.getIdentifierIgnoringVersion().startsWith(sourceFolder))
+			return null;
+		String identifier = rightMethod.getIdentifierIgnoringVersion().substring(sourceFolder.length());
+		return AbstractTracker.getMethod(leftModel, parentVersion, leftMethod -> {
+			String leftSourceFolder = leftMethod.getUmlOperation().getLocationInfo().getSourceFolder();
+			return !leftSourceFolder.equals(sourceFolder) && leftMethod.getIdentifierIgnoringVersion().equals(leftSourceFolder + identifier);
+		});
 	}
 
 	/** The methods of the start commit. */
