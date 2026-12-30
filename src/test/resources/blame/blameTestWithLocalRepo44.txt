@@ -699,23 +699,23 @@ b058d1e07 org.springframework.web/src/main/java/org/springframework/http/MediaTy
 753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 699) 		if (qualityComparison != 0) {
 753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 700) 			return qualityComparison;  // audio/*;q=0.7 < audio/*;q=0.3
 753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 701) 		}
-4b1478d83 spring-web/src/main/java/org/springframework/http/MediaType.java               (diguage           2017-06-13 06:55:38 +0000 702) 		else if (mediaType1.isWildcardType() && !mediaType2.isWildcardType()) {  // */* < audio/*
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 702) 		else if (mediaType1.isWildcardType() && !mediaType2.isWildcardType()) {  // */* < audio/*
 753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 703) 			return 1;
 753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 704) 		}
-4b1478d83 spring-web/src/main/java/org/springframework/http/MediaType.java               (diguage           2017-06-13 06:55:38 +0000 705) 		else if (mediaType2.isWildcardType() && !mediaType1.isWildcardType()) {  // audio/* > */*
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 705) 		else if (mediaType2.isWildcardType() && !mediaType1.isWildcardType()) {  // audio/* > */*
 753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 706) 			return -1;
 753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 707) 		}
-4b1478d83 spring-web/src/main/java/org/springframework/http/MediaType.java               (diguage           2017-06-13 06:55:38 +0000 708) 		else if (!mediaType1.getType().equals(mediaType2.getType())) {  // audio/basic == text/html
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 708) 		else if (!mediaType1.getType().equals(mediaType2.getType())) {  // audio/basic == text/html
 753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 709) 			return 0;
 753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 710) 		}
 753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 711) 		else {  // mediaType1.getType().equals(mediaType2.getType())
-4b1478d83 spring-web/src/main/java/org/springframework/http/MediaType.java               (diguage           2017-06-13 06:55:38 +0000 712) 			if (mediaType1.isWildcardSubtype() && !mediaType2.isWildcardSubtype()) {  // audio/* < audio/basic
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 712) 			if (mediaType1.isWildcardSubtype() && !mediaType2.isWildcardSubtype()) {  // audio/* < audio/basic
 753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 713) 				return 1;
 753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 714) 			}
-4b1478d83 spring-web/src/main/java/org/springframework/http/MediaType.java               (diguage           2017-06-13 06:55:38 +0000 715) 			else if (mediaType2.isWildcardSubtype() && !mediaType1.isWildcardSubtype()) {  // audio/basic > audio/*
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 715) 			else if (mediaType2.isWildcardSubtype() && !mediaType1.isWildcardSubtype()) {  // audio/basic > audio/*
 753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 716) 				return -1;
 753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 717) 			}
-4b1478d83 spring-web/src/main/java/org/springframework/http/MediaType.java               (diguage           2017-06-13 06:55:38 +0000 718) 			else if (!mediaType1.getSubtype().equals(mediaType2.getSubtype())) {  // audio/basic == audio/wave
+753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 718) 			else if (!mediaType1.getSubtype().equals(mediaType2.getSubtype())) {  // audio/basic == audio/wave
 753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 719) 				return 0;
 753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 720) 			}
 753a54096 org.springframework.web/src/main/java/org/springframework/http/MediaType.java  (Arjen Poutsma     2010-03-25 12:29:52 +0000 721) 			else {
