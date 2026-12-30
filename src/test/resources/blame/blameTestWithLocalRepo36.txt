@@ -1,0 +1,67 @@
+7cf6470d8 test/org/mockito/MockitoProvidesObjectMethodsTest.java                  (Szczepan Faber    2007-11-15 10:29:55 +0000 1)  /*
+5f9f61aaa test/org/mockito/usage/ReplacingObjectMethodsTest.java                  (Szczepan Faber    2007-11-25 15:13:36 +0000 2)   * Copyright (c) 2007 Mockito contributors
+7cf6470d8 test/org/mockito/MockitoProvidesObjectMethodsTest.java                  (Szczepan Faber    2007-11-15 10:29:55 +0000 3)   * This program is made available under the terms of the MIT License.
+7cf6470d8 test/org/mockito/MockitoProvidesObjectMethodsTest.java                  (Szczepan Faber    2007-11-15 10:29:55 +0000 4)   */
+                                                                                                                               5)
+c69a4d391 test/org/mockitousage/ReplacingObjectMethodsTest.java                   (Szczepan Faber    2009-05-10 21:33:27 +0000 6)  package org.mockitousage.basicapi;
+                                                                                                                               7)
+7465e7fce src/test/java/org/mockitousage/basicapi/ReplacingObjectMethodsTest.java (Pascal Schumacher 2016-07-31 00:35:08 +0000 8)  import static org.assertj.core.api.Assertions.assertThat;
+                                                                                                                               9)
+7cf6470d8 test/org/mockito/MockitoProvidesObjectMethodsTest.java                  (Szczepan Faber    2007-11-15 10:29:55 +0000 10) import org.junit.Test;
+78621206c test/org/mockitousage/ReplacingObjectMethodsTest.java                   (Szczepan Faber    2007-12-15 00:53:41 +0000 11) import org.mockito.Mockito;
+6519feaad test/org/mockitousage/ReplacingObjectMethodsTest.java                   (Szczepan Faber    2008-07-16 18:59:36 +0000 12) import org.mockitoutil.TestBase;
+                                                                                                                               13)
+d25b75c12 src/test/java/org/mockitousage/basicapi/ReplacingObjectMethodsTest.java (Allon Murienik    2017-10-15 22:02:59 +0000 14) import static org.junit.Assert.assertEquals;
+                                                                                                                               15)
+beb51da64 test/org/mockitousage/ReplacingObjectMethodsTest.java                   (Szczepan Faber    2008-02-07 21:52:59 +0000 16) public class ReplacingObjectMethodsTest extends TestBase {
+                                                                                                                               17)
+b627d3cb9 test/org/mockito/ReplacingObjectMethodsTest.java                        (Szczepan Faber    2007-11-15 20:46:51 +0000 18)     private interface DummyInterface {}
+b627d3cb9 test/org/mockito/ReplacingObjectMethodsTest.java                        (Szczepan Faber    2007-11-15 20:46:51 +0000 19)     private class DummyClass {}
+                                                                                                                               20)
+b627d3cb9 test/org/mockito/ReplacingObjectMethodsTest.java                        (Szczepan Faber    2007-11-15 20:46:51 +0000 21)     @Test
+b627d3cb9 test/org/mockito/ReplacingObjectMethodsTest.java                        (Szczepan Faber    2007-11-15 20:46:51 +0000 22)     public void shouldProvideMockyImplementationOfToString() {
+8447b46b5 test/org/mockitousage/ReplacingObjectMethodsTest.java                   (Szczepan Faber    2008-03-22 18:41:11 +0000 23)         DummyClass dummyClass = Mockito.mock(DummyClass.class);
+8447b46b5 test/org/mockitousage/ReplacingObjectMethodsTest.java                   (Szczepan Faber    2008-03-22 18:41:11 +0000 24)         assertEquals("Mock for DummyClass, hashCode: " + dummyClass.hashCode(), dummyClass.toString());
+8447b46b5 test/org/mockitousage/ReplacingObjectMethodsTest.java                   (Szczepan Faber    2008-03-22 18:41:11 +0000 25)         DummyInterface dummyInterface = Mockito.mock(DummyInterface.class);
+8447b46b5 test/org/mockitousage/ReplacingObjectMethodsTest.java                   (Szczepan Faber    2008-03-22 18:41:11 +0000 26)         assertEquals("Mock for DummyInterface, hashCode: " + dummyInterface.hashCode(), dummyInterface.toString());
+b627d3cb9 test/org/mockito/ReplacingObjectMethodsTest.java                        (Szczepan Faber    2007-11-15 20:46:51 +0000 27)     }
+                                                                                                                               28)
+7cf6470d8 test/org/mockito/MockitoProvidesObjectMethodsTest.java                  (Szczepan Faber    2007-11-15 10:29:55 +0000 29)     @Test
+1c5c8ff24 test/org/mockitousage/ReplacingObjectMethodsTest.java                   (Szczepan Faber    2009-04-19 17:13:28 +0000 30)     public void shouldReplaceObjectMethods() {
+809316fa8 test/org/mockito/usage/ReplacingObjectMethodsTest.java                  (Szczepan Faber    2007-11-18 23:53:43 +0000 31)         Object mock = Mockito.mock(ObjectMethodsOverridden.class);
+809316fa8 test/org/mockito/usage/ReplacingObjectMethodsTest.java                  (Szczepan Faber    2007-11-18 23:53:43 +0000 32)         Object otherMock = Mockito.mock(ObjectMethodsOverridden.class);
+                                                                                                                               33)
+7465e7fce src/test/java/org/mockitousage/basicapi/ReplacingObjectMethodsTest.java (Pascal Schumacher 2016-07-31 00:35:08 +0000 34)         assertThat(mock).isEqualTo(mock);
+7465e7fce src/test/java/org/mockitousage/basicapi/ReplacingObjectMethodsTest.java (Pascal Schumacher 2016-07-31 00:35:08 +0000 35)         assertThat(mock).isNotEqualTo(otherMock);
+7465e7fce src/test/java/org/mockitousage/basicapi/ReplacingObjectMethodsTest.java (Pascal Schumacher 2016-07-31 00:35:08 +0000 36)         assertThat(mock.hashCode()).isNotEqualTo(otherMock.hashCode());
+                                                                                                                               37)
+7465e7fce src/test/java/org/mockitousage/basicapi/ReplacingObjectMethodsTest.java (Pascal Schumacher 2016-07-31 00:35:08 +0000 38)         assertThat(mock.toString()).contains("Mock for ObjectMethodsOverridden");
+7cf6470d8 test/org/mockito/MockitoProvidesObjectMethodsTest.java                  (Szczepan Faber    2007-11-15 10:29:55 +0000 39)     }
+                                                                                                                               40)
+7cf6470d8 test/org/mockito/MockitoProvidesObjectMethodsTest.java                  (Szczepan Faber    2007-11-15 10:29:55 +0000 41)     @Test
+1c5c8ff24 test/org/mockitousage/ReplacingObjectMethodsTest.java                   (Szczepan Faber    2009-04-19 17:13:28 +0000 42)     public void shouldReplaceObjectMethodsWhenOverridden() {
+809316fa8 test/org/mockito/usage/ReplacingObjectMethodsTest.java                  (Szczepan Faber    2007-11-18 23:53:43 +0000 43)         Object mock = Mockito.mock(ObjectMethodsOverriddenSubclass.class);
+809316fa8 test/org/mockito/usage/ReplacingObjectMethodsTest.java                  (Szczepan Faber    2007-11-18 23:53:43 +0000 44)         Object otherMock = Mockito.mock(ObjectMethodsOverriddenSubclass.class);
+                                                                                                                               45)
+7465e7fce src/test/java/org/mockitousage/basicapi/ReplacingObjectMethodsTest.java (Pascal Schumacher 2016-07-31 00:35:08 +0000 46)         assertThat(mock).isEqualTo(mock);
+7465e7fce src/test/java/org/mockitousage/basicapi/ReplacingObjectMethodsTest.java (Pascal Schumacher 2016-07-31 00:35:08 +0000 47)         assertThat(mock).isNotEqualTo(otherMock);
+7465e7fce src/test/java/org/mockitousage/basicapi/ReplacingObjectMethodsTest.java (Pascal Schumacher 2016-07-31 00:35:08 +0000 48)         assertThat(mock.hashCode()).isNotEqualTo(otherMock.hashCode());
+                                                                                                                               49)
+7465e7fce src/test/java/org/mockitousage/basicapi/ReplacingObjectMethodsTest.java (Pascal Schumacher 2016-07-31 00:35:08 +0000 50)         assertThat(mock.toString()).contains("Mock for ObjectMethodsOverriddenSubclass");
+7cf6470d8 test/org/mockito/MockitoProvidesObjectMethodsTest.java                  (Szczepan Faber    2007-11-15 10:29:55 +0000 51)     }
+                                                                                                                               52)
+809316fa8 test/org/mockito/usage/ReplacingObjectMethodsTest.java                  (Szczepan Faber    2007-11-18 23:53:43 +0000 53)     public static class ObjectMethodsOverridden {
+7cf6470d8 test/org/mockito/MockitoProvidesObjectMethodsTest.java                  (Szczepan Faber    2007-11-15 10:29:55 +0000 54)         public boolean equals(Object o) {
+98d682f40 test/org/mockitousage/ReplacingObjectMethodsTest.java                   (Szczepan Faber    2007-12-16 17:43:14 +0000 55)             throw new RuntimeException("Should not be called. MethodInterceptorFilter provides implementation");
+7cf6470d8 test/org/mockito/MockitoProvidesObjectMethodsTest.java                  (Szczepan Faber    2007-11-15 10:29:55 +0000 56)         }
+7cf6470d8 test/org/mockito/MockitoProvidesObjectMethodsTest.java                  (Szczepan Faber    2007-11-15 10:29:55 +0000 57)         public int hashCode() {
+98d682f40 test/org/mockitousage/ReplacingObjectMethodsTest.java                   (Szczepan Faber    2007-12-16 17:43:14 +0000 58)             throw new RuntimeException("Should not be called. MethodInterceptorFilter provides implementation");
+7cf6470d8 test/org/mockito/MockitoProvidesObjectMethodsTest.java                  (Szczepan Faber    2007-11-15 10:29:55 +0000 59)         }
+7cf6470d8 test/org/mockito/MockitoProvidesObjectMethodsTest.java                  (Szczepan Faber    2007-11-15 10:29:55 +0000 60)         public String toString() {
+98d682f40 test/org/mockitousage/ReplacingObjectMethodsTest.java                   (Szczepan Faber    2007-12-16 17:43:14 +0000 61)             throw new RuntimeException("Should not be called. MethodInterceptorFilter provides implementation");
+7cf6470d8 test/org/mockito/MockitoProvidesObjectMethodsTest.java                  (Szczepan Faber    2007-11-15 10:29:55 +0000 62)         }
+7cf6470d8 test/org/mockito/MockitoProvidesObjectMethodsTest.java                  (Szczepan Faber    2007-11-15 10:29:55 +0000 63)     }
+                                                                                                                               64)
+809316fa8 test/org/mockito/usage/ReplacingObjectMethodsTest.java                  (Szczepan Faber    2007-11-18 23:53:43 +0000 65)     public static class ObjectMethodsOverriddenSubclass extends ObjectMethodsOverridden {
+809316fa8 test/org/mockito/usage/ReplacingObjectMethodsTest.java                  (Szczepan Faber    2007-11-18 23:53:43 +0000 66)     }
+7cf6470d8 test/org/mockito/MockitoProvidesObjectMethodsTest.java                  (Szczepan Faber    2007-11-15 10:29:55 +0000 67) }

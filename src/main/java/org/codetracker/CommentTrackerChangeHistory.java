@@ -1059,6 +1059,13 @@ public class CommentTrackerChangeHistory extends AbstractChangeHistory<Comment> 
 						if (!subListFound) {
 							for (String line : affectedLines) {
 								List<Integer> matchingIndices = findAllMatchingIndices(start, line);
+								if (matchingIndices.isEmpty() && !revised.contains(line.stripTrailing())) {
+									//a later commit may have removed only the trailing whitespace of the line
+									List<Integer> strippedIndices = findAllMatchingIndices(start, line.stripTrailing());
+									if (strippedIndices.size() == 1) {
+										matchingIndices = strippedIndices;
+									}
+								}
 								for (Integer index : matchingIndices) {
 									if (original.size() > index && revised.size() > index &&
 											original.get(index).equals(line) && revised.get(index).equals(line)) {

@@ -616,7 +616,7 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 			else if (startElement instanceof Annotation) {
 				Annotation startAnnotation = (Annotation)startElement;
 				AnnotationTrackerChangeHistory annotationChangeHistory = (AnnotationTrackerChangeHistory) programElementMap.get(startAnnotation);
-				HistoryInfo<Annotation> historyInfo = annotationChangeHistory.blameReturn();
+				HistoryInfo<Annotation> historyInfo = annotationChangeHistory.blameReturn(startAnnotation, lineNumber);
 				blameInfo.put(lineNumber, historyInfo);
 			}
 			else {
