@@ -562,10 +562,10 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
                                         */
                                         Set<Refactoring> mapperRefactorings = bodyMapper.getRefactoringsAfterPostProcessing();
                                         //Check if refactored
-                                        if (isBlockRefactored(mapperRefactorings, currentVersion, parentVersion, rightBlock::equalIdentifierIgnoringVersion))
+                                        if (isBlockRefactored(mapperRefactorings, currentVersion, parentVersion, rightBlock::isSameStatement))
                                         	mergeMatches++;
                                         // check if it is in the matched
-                                        if (isMatched(bodyMapper, currentVersion, parentVersion, rightBlock::equalIdentifierIgnoringVersion))
+                                        if (isMatched(bodyMapper, currentVersion, parentVersion, rightBlock::isSameStatement))
                                         	mergeMatches++;
                                     }
                                 }
@@ -582,10 +582,10 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
                                         */
                                         Set<Refactoring> mapperRefactorings = bodyMapper.getRefactoringsAfterPostProcessing();
                                         //Check if refactored
-                                        if (isBlockRefactored(mapperRefactorings, currentVersion, parentVersion, rightBlock::equalIdentifierIgnoringVersion))
+                                        if (isBlockRefactored(mapperRefactorings, currentVersion, parentVersion, rightBlock::isSameStatement))
                                         	mergeMatches++;
                                         // check if it is in the matched
-                                        if (isMatched(bodyMapper, currentVersion, parentVersion, rightBlock::equalIdentifierIgnoringVersion))
+                                        if (isMatched(bodyMapper, currentVersion, parentVersion, rightBlock::isSameStatement))
                                         	mergeMatches++;
                                     }
                                 }
@@ -649,10 +649,10 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
                                         */
                                         Set<Refactoring> mapperRefactorings = bodyMapper.getRefactoringsAfterPostProcessing();
                                         //Check if refactored
-                                        if (isBlockRefactored(mapperRefactorings, currentVersion, parentVersion, rightBlock::equalIdentifierIgnoringVersion))
+                                        if (isBlockRefactored(mapperRefactorings, currentVersion, parentVersion, rightBlock::isSameStatement))
                                             return true;
                                         // check if it is in the matched
-                                        if (isMatched(bodyMapper, currentVersion, parentVersion, rightBlock::equalIdentifierIgnoringVersion))
+                                        if (isMatched(bodyMapper, currentVersion, parentVersion, rightBlock::isSameStatement))
                                             return true;
                                         }
                                     }
@@ -669,17 +669,17 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
                                         */
                                         Set<Refactoring> mapperRefactorings = bodyMapper.getRefactoringsAfterPostProcessing();
                                         //Check if refactored
-                                        if (isBlockRefactored(mapperRefactorings, currentVersion, parentVersion, rightBlock::equalIdentifierIgnoringVersion))
+                                        if (isBlockRefactored(mapperRefactorings, currentVersion, parentVersion, rightBlock::isSameStatement))
                                             return true;
                                         // check if it is in the matched
-                                        if (isMatched(bodyMapper, currentVersion, parentVersion, rightBlock::equalIdentifierIgnoringVersion))
+                                        if (isMatched(bodyMapper, currentVersion, parentVersion, rightBlock::isSameStatement))
                                             return true;
                                         }
                                     }
                                 }
                                 //statements that are new in this method
                                 if (equalMethod.test(Method.of(bodyMapper.getContainer2(), currentVersion)) &&
-                                        checkBodyOfMatchedOperations(currentVersion, parentVersion, rightBlock::equalIdentifierIgnoringVersion, bodyMapper)) {
+                                        checkBodyOfMatchedOperations(currentVersion, parentVersion, rightBlock::isSameStatement, bodyMapper)) {
                                     return true;
                                 }
                             }
@@ -720,7 +720,7 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
 
     /** The same check with the mappers of the method in the first and in the non-first parent to the method in the merge. */
     boolean checkUnchangedOnlyInNonFirstParent(Supplier<UMLOperationBodyMapper> firstParentMapper, UMLOperationBodyMapper parentMapper, Version parentVersion, Block rightBlock) {
-        Predicate<Block> equalBlock = rightBlock::equalIdentifierIgnoringVersion;
+        Predicate<Block> equalBlock = rightBlock::isSameStatement;
         Version currentVersion = rightBlock.getVersion();
         return isUnchanged(parentMapper, currentVersion, equalBlock) &&
                 !isUnchanged(firstParentMapper.get(), currentVersion, equalBlock) &&
@@ -1219,13 +1219,13 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
 
     /**
      * Same as {@link #checkBodyOfMatchedOperations(Version, Version, Predicate, UMLOperationBodyMapper)} with
-     * {@code rightBlock::equalIdentifierIgnoringVersion}, but looks up the matched mappings in an index built by
+     * {@code rightBlock::isSameStatement}, but looks up the matched mappings in an index built by
      * {@link #mappingIndex(UMLOperationBodyMapper, Version)} instead of scanning all mappings.
      */
     public boolean checkBodyOfMatchedOperations(Version currentVersion, Version parentVersion, Block rightBlock, UMLOperationBodyMapper umlOperationBodyMapper, Map<String, List<AbstractCodeMapping>> mappingIndex) {
         if (umlOperationBodyMapper == null)
             return false;
-        Predicate<Block> equalOperator = rightBlock::equalIdentifierIgnoringVersion;
+        Predicate<Block> equalOperator = rightBlock::isSameStatement;
         Set<Refactoring> refactorings = umlOperationBodyMapper.getRefactoringsAfterPostProcessing();
         //Check if refactored
         if (isBlockRefactored(refactorings, currentVersion, parentVersion, equalOperator))
@@ -1647,7 +1647,7 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
             if (operationAfter != null) {
                 Method methodAfter = Method.of(operationAfter, currentVersion);
                 if (equalMethod.test(methodAfter)) {
-                    boolean found = checkBodyOfMatchedOperations(currentVersion, parentVersion, rightBlock::equalIdentifierIgnoringVersion, umlOperationBodyMapper);
+                    boolean found = checkBodyOfMatchedOperations(currentVersion, parentVersion, rightBlock::isSameStatement, umlOperationBodyMapper);
                     if (found)
                         return true;
                 }

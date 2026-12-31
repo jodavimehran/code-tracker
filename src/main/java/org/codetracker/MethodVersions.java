@@ -132,7 +132,7 @@ class MethodVersions {
 				continue;
 			if (key instanceof Block) {
 				BlockTrackerChangeHistory history = (BlockTrackerChangeHistory) programElementMap.get(key);
-				Block rightBlock = history.isEmpty() ? null : rightMethod.findBlock(rightBlockIndex, history.peek().getIdentifierIgnoringVersion());
+				Block rightBlock = history.isEmpty() ? null : rightMethod.findBlock(rightBlockIndex, history.peek());
 				if (rightBlock == null)
 					continue;
 				Block block = history.poll();

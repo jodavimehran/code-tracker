@@ -956,7 +956,7 @@ public class FileTrackerImpl extends BaseTracker {
 								if (currentBlock == null) {
 									continue;
 								}
-								Block rightBlock = rightMethod.findBlock(currentBlock::equalIdentifierIgnoringVersion);
+								Block rightBlock = rightMethod.findBlock(currentBlock);
 								if (rightBlock != null) {
 									startBlockChangeHistory.poll();
 									Block blockBefore = Block.of(rightBlock.getComposite(), rightBlock.getOperation(), parentVersion);
@@ -1341,7 +1341,7 @@ public class FileTrackerImpl extends BaseTracker {
 							if (currentBlock == null) {
 								continue;
 							}
-							Block rightBlock = rightMethod.findBlock(currentBlock::equalIdentifierIgnoringVersion);
+							Block rightBlock = rightMethod.findBlock(currentBlock);
 							if (rightBlock == null) {
 								//construct right block from mapper
 								UMLOperationBodyMapper mapper = findBodyMapper(umlModelDiff, rightMethod, currentVersion, parentVersion);
@@ -1376,7 +1376,7 @@ public class FileTrackerImpl extends BaseTracker {
 							if (found) {
 								continue;
 							}
-							found = startBlockChangeHistory.checkBodyOfMatchedOperations(currentVersion, parentVersion, rightBlock::equalIdentifierIgnoringVersion, findBodyMapper(umlModelDiff, rightMethod, currentVersion, parentVersion));
+							found = startBlockChangeHistory.checkBodyOfMatchedOperations(currentVersion, parentVersion, rightBlock::isSameStatement, findBodyMapper(umlModelDiff, rightMethod, currentVersion, parentVersion));
 							if (found) {
 								methodVersions.addNested(startBlockChangeHistory.getNested());
 								nestedProgramElementMap.putAll(startBlockChangeHistory.getNested());
@@ -1491,7 +1491,7 @@ public class FileTrackerImpl extends BaseTracker {
 							if (currentBlock == null) {
 								continue;
 							}
-							Block rightBlock = rightMethod.findBlock(currentBlock::equalIdentifierIgnoringVersion);
+							Block rightBlock = rightMethod.findBlock(currentBlock);
 							if (rightBlock == null) {
 								continue;
 							}
@@ -2157,7 +2157,7 @@ public class FileTrackerImpl extends BaseTracker {
 						if (rightBlockIndex == null) {
 							rightBlockIndex = rightMethod.blockIndex();
 						}
-						Block rightBlock = rightMethod.findBlock(rightBlockIndex, currentBlock.getIdentifierIgnoringVersion());
+						Block rightBlock = rightMethod.findBlock(rightBlockIndex, currentBlock);
 						if (rightBlock == null) {
 							continue;
 						}
@@ -2286,7 +2286,7 @@ public class FileTrackerImpl extends BaseTracker {
 					if (rightBlockIndex == null) {
 						rightBlockIndex = rightMethod.blockIndex();
 					}
-					Block rightBlock = rightMethod.findBlock(rightBlockIndex, currentBlock.getIdentifierIgnoringVersion());
+					Block rightBlock = rightMethod.findBlock(rightBlockIndex, currentBlock);
 					if (rightBlock == null) {
 						continue;
 					}

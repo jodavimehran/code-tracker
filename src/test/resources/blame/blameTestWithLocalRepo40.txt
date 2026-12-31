@@ -114,8 +114,8 @@ b50bb5071 spring-beans/src/test/java/org/springframework/beans/ExtendedBeanInfoT
                                                                                                                                                   114)
 2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 115) 		BeanInfo bi = Introspector.getBeanInfo(C.class);
                                                                                                                                                   116)
-2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 117) 		assertThat(hasReadMethodForProperty(bi, "foo"), is(true));
-4a8be6909 spring-beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java              (Chris Beams     2012-11-25 11:28:20 +0000 118) 		assertThat(hasWriteMethodForProperty(bi, "foo"), is(false));
+b2ae3dbb4 org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-11-19 21:07:10 +0000 117) 		assertThat(hasReadMethodForProperty(bi, "foo"), is(true));
+2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 118) 		assertThat(hasWriteMethodForProperty(bi, "foo"), is(false));
                                                                                                                                                   119)
 2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 120) 		ExtendedBeanInfo ebi = new ExtendedBeanInfo(bi);
                                                                                                                                                   121)
@@ -156,8 +156,8 @@ e0f012f32 spring-beans/src/test/java/org/springframework/beans/ExtendedBeanInfoT
                                                                                                                                                   156)
 2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 157) 		BeanInfo bi = Introspector.getBeanInfo(C.class);
                                                                                                                                                   158)
-2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 159) 		assertThat(hasReadMethodForProperty(bi, "foo"), is(true));
-4a8be6909 spring-beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java              (Chris Beams     2012-11-25 11:28:20 +0000 160) 		assertThat(hasWriteMethodForProperty(bi, "foo"), is(false));
+b2ae3dbb4 org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-11-19 21:07:10 +0000 159) 		assertThat(hasReadMethodForProperty(bi, "foo"), is(true));
+2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 160) 		assertThat(hasWriteMethodForProperty(bi, "foo"), is(false));
                                                                                                                                                   161)
 2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 162) 		ExtendedBeanInfo ebi = new ExtendedBeanInfo(bi);
                                                                                                                                                   163)
@@ -228,8 +228,8 @@ b50bb5071 spring-beans/src/test/java/org/springframework/beans/ExtendedBeanInfoT
                                                                                                                                                   228)
 2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 229) 		BeanInfo bi = Introspector.getBeanInfo(C.class);
                                                                                                                                                   230)
-2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 231) 		assertThat(hasReadMethodForProperty(bi, "foo"), is(true));
-4a8be6909 spring-beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java              (Chris Beams     2012-11-25 11:28:20 +0000 232) 		assertThat(hasWriteMethodForProperty(bi, "foo"), is(false));
+b2ae3dbb4 org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-11-19 21:07:10 +0000 231) 		assertThat(hasReadMethodForProperty(bi, "foo"), is(true));
+2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 232) 		assertThat(hasWriteMethodForProperty(bi, "foo"), is(false));
                                                                                                                                                   233)
 2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 234) 		ExtendedBeanInfo ebi = new ExtendedBeanInfo(bi);
                                                                                                                                                   235)
@@ -271,18 +271,18 @@ b50bb5071 spring-beans/src/test/java/org/springframework/beans/ExtendedBeanInfoT
                                                                                                                                                   271)
 2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 272) 		BeanInfo bi = Introspector.getBeanInfo(C.class);
                                                                                                                                                   273)
-2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 274) 		assertThat(hasReadMethodForProperty(bi, "foo"), is(true));
-4a8be6909 spring-beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java              (Chris Beams     2012-11-25 11:28:20 +0000 275) 		assertThat(hasWriteMethodForProperty(bi, "foo"), is(false));
+b2ae3dbb4 org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-11-19 21:07:10 +0000 274) 		assertThat(hasReadMethodForProperty(bi, "foo"), is(true));
+2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 275) 		assertThat(hasWriteMethodForProperty(bi, "foo"), is(false));
                                                                                                                                                   276)
 2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 277) 		assertThat(hasReadMethodForProperty(bi, "bar"), is(true));
-4a8be6909 spring-beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java              (Chris Beams     2012-11-25 11:28:20 +0000 278) 		assertThat(hasWriteMethodForProperty(bi, "bar"), is(false));
+2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 278) 		assertThat(hasWriteMethodForProperty(bi, "bar"), is(false));
                                                                                                                                                   279)
 4a8be6909 spring-beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java              (Chris Beams     2012-11-25 11:28:20 +0000 280) 		BeanInfo ebi = new ExtendedBeanInfo(bi);
                                                                                                                                                   281)
 2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 282) 		assertThat(hasReadMethodForProperty(bi, "foo"), is(true));
 4a8be6909 spring-beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java              (Chris Beams     2012-11-25 11:28:20 +0000 283) 		assertThat(hasWriteMethodForProperty(bi, "foo"), is(false));
                                                                                                                                                   284)
-2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 285) 		assertThat(hasReadMethodForProperty(bi, "bar"), is(true));
+b2ae3dbb4 org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-11-19 21:07:10 +0000 285) 		assertThat(hasReadMethodForProperty(bi, "bar"), is(true));
 4a8be6909 spring-beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java              (Chris Beams     2012-11-25 11:28:20 +0000 286) 		assertThat(hasWriteMethodForProperty(bi, "bar"), is(false));
                                                                                                                                                   287)
 2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 288) 		assertThat(hasReadMethodForProperty(ebi, "foo"), is(true));
@@ -505,8 +505,8 @@ e0f012f32 spring-beans/src/test/java/org/springframework/beans/ExtendedBeanInfoT
                                                                                                                                                   505)
 2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 506) 		BeanInfo bi = Introspector.getBeanInfo(C.class);
                                                                                                                                                   507)
-b2ae3dbb4 org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-11-19 21:07:10 +0000 508) 		assertThat(hasIndexedReadMethodForProperty(bi, "foos"), is(true));
-4a8be6909 spring-beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java              (Chris Beams     2012-11-25 11:28:20 +0000 509) 		assertThat(hasWriteMethodForProperty(bi, "foos"), is(false));
+2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 508) 		assertThat(hasIndexedReadMethodForProperty(bi, "foos"), is(true));
+2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 509) 		assertThat(hasWriteMethodForProperty(bi, "foos"), is(false));
 2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 510) 		// again as above, standard Inspector picks up non-void return types on indexed write methods by default
 e0f012f32 spring-beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java              (Juergen Hoeller 2015-08-12 16:42:36 +0000 511) 		assertThat(hasIndexedWriteMethodForProperty(bi, "foos"), is(false));
                                                                                                                                                   512)
@@ -595,8 +595,8 @@ b50bb5071 spring-beans/src/test/java/org/springframework/beans/ExtendedBeanInfoT
                                                                                                                                                   595)
 2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 596) 		BeanInfo bi = Introspector.getBeanInfo(C.class);
                                                                                                                                                   597)
-2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 598) 		assertThat(hasReadMethodForProperty(bi, "foo"), is(true));
-4a8be6909 spring-beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java              (Chris Beams     2012-11-25 11:28:20 +0000 599) 		assertThat(hasWriteMethodForProperty(bi, "foo"), is(false));
+b2ae3dbb4 org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-11-19 21:07:10 +0000 598) 		assertThat(hasReadMethodForProperty(bi, "foo"), is(true));
+2f5085aef org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-03-31 12:06:36 +0000 599) 		assertThat(hasWriteMethodForProperty(bi, "foo"), is(false));
                                                                                                                                                   600)
 4a8be6909 spring-beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java              (Chris Beams     2012-11-25 11:28:20 +0000 601) 		BeanInfo ebi = new ExtendedBeanInfo(bi);
                                                                                                                                                   602)
@@ -715,8 +715,8 @@ b50bb5071 spring-beans/src/test/java/org/springframework/beans/ExtendedBeanInfoT
 71984b803 org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-08-29 05:31:47 +0000 715) 		}
 71984b803 org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-08-29 05:31:47 +0000 716) 		BeanInfo bi = Introspector.getBeanInfo(C.class);
                                                                                                                                                   717)
-71984b803 org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-08-29 05:31:47 +0000 718) 		assertThat(hasReadMethodForProperty(bi, "dateFormat"), is(false));
-0a5392e37 org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2012-02-13 14:01:06 +0000 719) 		assertThat(hasWriteMethodForProperty(bi, "dateFormat"), is(false));
+b2ae3dbb4 org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-11-19 21:07:10 +0000 718) 		assertThat(hasReadMethodForProperty(bi, "dateFormat"), is(false));
+71984b803 org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-08-29 05:31:47 +0000 719) 		assertThat(hasWriteMethodForProperty(bi, "dateFormat"), is(false));
 71984b803 org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-08-29 05:31:47 +0000 720) 		assertThat(hasIndexedReadMethodForProperty(bi, "dateFormat"), is(false));
 e0f012f32 spring-beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java              (Juergen Hoeller 2015-08-12 16:42:36 +0000 721) 		assertThat(hasIndexedWriteMethodForProperty(bi, "dateFormat"), is(false));
                                                                                                                                                   722)
@@ -724,7 +724,7 @@ e0f012f32 spring-beans/src/test/java/org/springframework/beans/ExtendedBeanInfoT
                                                                                                                                                   724)
 71984b803 org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-08-29 05:31:47 +0000 725) 		assertThat(hasReadMethodForProperty(bi, "dateFormat"), is(false));
 0a5392e37 org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2012-02-13 14:01:06 +0000 726) 		assertThat(hasWriteMethodForProperty(bi, "dateFormat"), is(false));
-71984b803 org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-08-29 05:31:47 +0000 727) 		assertThat(hasIndexedReadMethodForProperty(bi, "dateFormat"), is(false));
+b2ae3dbb4 org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-11-19 21:07:10 +0000 727) 		assertThat(hasIndexedReadMethodForProperty(bi, "dateFormat"), is(false));
 e0f012f32 spring-beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java              (Juergen Hoeller 2015-08-12 16:42:36 +0000 728) 		assertThat(hasIndexedWriteMethodForProperty(bi, "dateFormat"), is(false));
                                                                                                                                                   729)
 71984b803 org.springframework.beans/src/test/java/org/springframework/beans/ExtendedBeanInfoTests.java (Chris Beams     2011-08-29 05:31:47 +0000 730) 		assertThat(hasReadMethodForProperty(ebi, "dateFormat"), is(false));

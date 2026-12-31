@@ -1076,7 +1076,7 @@ a6a2d0487 src/java/org/apache/commons/lang/time/DateUtils.java       (Henri Yand
 73ee6c3d2 src/java/org/apache/commons/lang/time/DateUtils.java       (Stephen Colebourne  2003-06-08 23:14:23 +0000 1076)                     }
 73ee6c3d2 src/java/org/apache/commons/lang/time/DateUtils.java       (Stephen Colebourne  2003-06-08 23:14:23 +0000 1077)                     break;
 d6a556dad src/main/java/org/apache/commons/lang3/time/DateUtils.java (Sebastian Bazley    2014-02-06 13:51:45 +0000 1078)                 default:
-73ee6c3d2 src/java/org/apache/commons/lang/time/DateUtils.java       (Stephen Colebourne  2003-06-08 23:14:23 +0000 1079)                     break;
+d6a556dad src/main/java/org/apache/commons/lang3/time/DateUtils.java (Sebastian Bazley    2014-02-06 13:51:45 +0000 1079)                     break;
 73ee6c3d2 src/java/org/apache/commons/lang/time/DateUtils.java       (Stephen Colebourne  2003-06-08 23:14:23 +0000 1080)             }
 73ee6c3d2 src/java/org/apache/commons/lang/time/DateUtils.java       (Stephen Colebourne  2003-06-08 23:14:23 +0000 1081)             if (!offsetSet) {
 5292526e4 src/main/java/org/apache/commons/lang3/time/DateUtils.java (Gary D. Gregory     2013-01-22 07:09:45 +0000 1082)                 final int min = val.getActualMinimum(aField[0]);
@@ -1198,7 +1198,7 @@ eadb45d1a src/java/org/apache/commons/lang/time/DateUtils.java       (Henri Yand
 73ee6c3d2 src/java/org/apache/commons/lang/time/DateUtils.java       (Stephen Colebourne  2003-06-08 23:14:23 +0000 1198)                         endCutoff = focus.get(Calendar.DAY_OF_WEEK) + 3;
 73ee6c3d2 src/java/org/apache/commons/lang/time/DateUtils.java       (Stephen Colebourne  2003-06-08 23:14:23 +0000 1199)                         break;
 d6a556dad src/main/java/org/apache/commons/lang3/time/DateUtils.java (Sebastian Bazley    2014-02-06 13:51:45 +0000 1200)                     default:
-73ee6c3d2 src/java/org/apache/commons/lang/time/DateUtils.java       (Stephen Colebourne  2003-06-08 23:14:23 +0000 1201)                         break;
+d6a556dad src/main/java/org/apache/commons/lang3/time/DateUtils.java (Sebastian Bazley    2014-02-06 13:51:45 +0000 1201)                         break;
 73ee6c3d2 src/java/org/apache/commons/lang/time/DateUtils.java       (Stephen Colebourne  2003-06-08 23:14:23 +0000 1202)                 }
 73ee6c3d2 src/java/org/apache/commons/lang/time/DateUtils.java       (Stephen Colebourne  2003-06-08 23:14:23 +0000 1203)                 break;
 73ee6c3d2 src/java/org/apache/commons/lang/time/DateUtils.java       (Stephen Colebourne  2003-06-08 23:14:23 +0000 1204)             default:
@@ -1679,7 +1679,7 @@ d79d88439 src/main/java/org/apache/commons/lang3/time/DateUtils.java (Gary D. Gr
 3ee44535b src/main/java/org/apache/commons/lang3/time/DateUtils.java (Duncan Jones        2014-03-14 13:23:25 +0000 1679)                 result += unit.convert(calendar.get(Calendar.DAY_OF_MONTH) - offset, TimeUnit.DAYS);
 16120b386 src/java/org/apache/commons/lang/time/DateUtils.java       (Henri Yandell       2008-02-01 07:12:56 +0000 1680)                 break;
 d6a556dad src/main/java/org/apache/commons/lang3/time/DateUtils.java (Sebastian Bazley    2014-02-06 13:51:45 +0000 1681)             default:
-16120b386 src/java/org/apache/commons/lang/time/DateUtils.java       (Henri Yandell       2008-02-01 07:12:56 +0000 1682)                 break;
+d6a556dad src/main/java/org/apache/commons/lang3/time/DateUtils.java (Sebastian Bazley    2014-02-06 13:51:45 +0000 1682)                 break;
 16120b386 src/java/org/apache/commons/lang/time/DateUtils.java       (Henri Yandell       2008-02-01 07:12:56 +0000 1683)         }
                                                                                                                     1684)
 16120b386 src/java/org/apache/commons/lang/time/DateUtils.java       (Henri Yandell       2008-02-01 07:12:56 +0000 1685)         switch (fragment) {
