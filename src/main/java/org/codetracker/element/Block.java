@@ -202,6 +202,29 @@ public class Block extends BaseCodeElement {
     	return false;
     }
 
+	/** Equal statements of a method have the same identifier, only their position tells them apart. */
+	@Override
+	public boolean equals(Object o) {
+		return super.equals(o) && getLocation().getStartLine() == ((Block) o).getLocation().getStartLine();
+	}
+
+	@Override
+	public int hashCode() {
+		return 31 * super.hashCode() + getLocation().getStartLine();
+	}
+
+	/** Checks if the other block, from the same version of the file, is this statement, and not only an equal one. */
+	public boolean isSameStatement(Block other) {
+		return equalIdentifierIgnoringVersion(other) && getLocation().getStartLine() == other.getLocation().getStartLine();
+	}
+
+	/** The line of this statement in the body of its method. It stays the same, when a commit only moves the method. */
+	int lineInBody() {
+		LocationInfo container = operation.getBody() != null ?
+				operation.getBody().getCompositeStatement().getLocationInfo() : operation.getLocationInfo();
+		return getLocation().getStartLine() - container.getStartLine();
+	}
+
 	public int signatureStartLine() {
 		return composite.getLocationInfo().getStartLine();
 	}

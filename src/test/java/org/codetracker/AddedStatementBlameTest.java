@@ -1171,4 +1171,153 @@ public class AddedStatementBlameTest {
 				"		});\n" +
 				"	}\n");
 	}
+
+	/** A new call that is equal to earlier calls of the method is credited to its own commit. */
+	@Test
+	public void callAddedAfterEqualCalls() throws Exception {
+		assertBlame("0 	void m() {\n" +
+				"0 		r = get();\n" +
+				"0 		one();\n" +
+				"0 		r = get();\n" +
+				"0 		two();\n" +
+				"1 		r = get();\n" +
+				"1 		three();\n" +
+				"0 	}\n",
+				"	void m() {\n" +
+				"		r = get();\n" +
+				"		one();\n" +
+				"		r = get();\n" +
+				"		two();\n" +
+				"	}\n");
+	}
+
+	/** A new break is credited to its own commit, although another case already had one. */
+	@Test
+	public void breakAddedAfterAnEqualBreak() throws Exception {
+		assertBlame("0 	void m() {\n" +
+				"0 		switch (x) {\n" +
+				"0 			case A:\n" +
+				"0 				one();\n" +
+				"0 				break;\n" +
+				"0 			case B:\n" +
+				"0 				two();\n" +
+				"1 				break;\n" +
+				"0 		}\n" +
+				"0 	}\n",
+				"	void m() {\n" +
+				"		switch (x) {\n" +
+				"			case A:\n" +
+				"				one();\n" +
+				"				break;\n" +
+				"			case B:\n" +
+				"				two();\n" +
+				"		}\n" +
+				"	}\n");
+	}
+
+	/** The return statement of the lambda is equal to the one of the older anonymous class. */
+	@Test
+	public void lambdaNextToAnAnonymousClassWithAnEqualStatement() throws Exception {
+		assertBlame("0 	void m() {\n" +
+				"0 		keep(Foo.class, new R() {\n" +
+				"0 			public Object r(C w) {\n" +
+				"0 				first(w);\n" +
+				"0 				return null;\n" +
+				"0 			}\n" +
+				"0 		});\n" +
+				"2 		init(w -> {\n" +
+				"1 			second(w);\n" +
+				"1 			third(w);\n" +
+				"1 			return null;\n" +
+				"1 		}, Foo.class);\n" +
+				"0 		check();\n" +
+				"0 	}\n",
+				"	void m() {\n" +
+				"		keep(Foo.class, new R() {\n" +
+				"			public Object r(C w) {\n" +
+				"				first(w);\n" +
+				"				return null;\n" +
+				"			}\n" +
+				"		});\n" +
+				"		check();\n" +
+				"	}\n",
+				"	void m() {\n" +
+				"		keep(Foo.class, new R() {\n" +
+				"			public Object r(C w) {\n" +
+				"				first(w);\n" +
+				"				return null;\n" +
+				"			}\n" +
+				"		});\n" +
+				"		init(new I<C>() {\n" +
+				"			public Object i(C w) {\n" +
+				"				second(w);\n" +
+				"				third(w);\n" +
+				"				return null;\n" +
+				"			}\n" +
+				"		}, Foo.class);\n" +
+				"		check();\n" +
+				"	}\n");
+	}
+
+	/** The equal statements are still told apart, when a commit only moved the method. */
+	@Test
+	public void equalStatementsOfAMethodThatMoved() throws Exception {
+		assertBlame("2 	int count;\n" +
+				"0 	void m() {\n" +
+				"0 		keep(Foo.class, new R() {\n" +
+				"0 			public Object r(C w) {\n" +
+				"0 				first(w);\n" +
+				"0 				return null;\n" +
+				"0 			}\n" +
+				"0 		});\n" +
+				"3 		init(w -> {\n" +
+				"1 			second(w);\n" +
+				"1 			third(w);\n" +
+				"1 			return null;\n" +
+				"1 		}, Foo.class);\n" +
+				"0 		check();\n" +
+				"0 	}\n",
+				"	void m() {\n" +
+				"		keep(Foo.class, new R() {\n" +
+				"			public Object r(C w) {\n" +
+				"				first(w);\n" +
+				"				return null;\n" +
+				"			}\n" +
+				"		});\n" +
+				"		check();\n" +
+				"	}\n",
+				"	void m() {\n" +
+				"		keep(Foo.class, new R() {\n" +
+				"			public Object r(C w) {\n" +
+				"				first(w);\n" +
+				"				return null;\n" +
+				"			}\n" +
+				"		});\n" +
+				"		init(new I<C>() {\n" +
+				"			public Object i(C w) {\n" +
+				"				second(w);\n" +
+				"				third(w);\n" +
+				"				return null;\n" +
+				"			}\n" +
+				"		}, Foo.class);\n" +
+				"		check();\n" +
+				"	}\n",
+				"	int count;\n" +
+				"	void m() {\n" +
+				"		keep(Foo.class, new R() {\n" +
+				"			public Object r(C w) {\n" +
+				"				first(w);\n" +
+				"				return null;\n" +
+				"			}\n" +
+				"		});\n" +
+				"		init(new I<C>() {\n" +
+				"			public Object i(C w) {\n" +
+				"				second(w);\n" +
+				"				third(w);\n" +
+				"				return null;\n" +
+				"			}\n" +
+				"		}, Foo.class);\n" +
+				"		check();\n" +
+				"	}\n");
+	}
 }
