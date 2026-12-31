@@ -303,7 +303,7 @@ bb91daf8e src/main/java/org/junit/runners/BlockJUnit4ClassRunner.java          (
 bd5b90f75 src/main/java/org/junit/runners/BlockJUnit4ClassRunner.java          (Peter Wright       2014-12-07 14:18:17 +0000 303)     protected Statement methodBlock(final FrameworkMethod method) {
 078e45bd3 src/main/java/org/junit/internal/runners/BlockJUnit4ClassRunner.java (kbeck              2008-06-16 17:52:02 +0000 304)         Object test;
 078e45bd3 src/main/java/org/junit/internal/runners/BlockJUnit4ClassRunner.java (kbeck              2008-06-16 17:52:02 +0000 305)         try {
-bd5b90f75 src/main/java/org/junit/runners/BlockJUnit4ClassRunner.java          (Peter Wright       2014-12-07 14:18:17 +0000 306)             test = new ReflectiveCallable() {
+078e45bd3 src/main/java/org/junit/internal/runners/BlockJUnit4ClassRunner.java (kbeck              2008-06-16 17:52:02 +0000 306)             test = new ReflectiveCallable() {
 078e45bd3 src/main/java/org/junit/internal/runners/BlockJUnit4ClassRunner.java (kbeck              2008-06-16 17:52:02 +0000 307)                 @Override
 078e45bd3 src/main/java/org/junit/internal/runners/BlockJUnit4ClassRunner.java (kbeck              2008-06-16 17:52:02 +0000 308)                 protected Object runReflectiveCall() throws Throwable {
 bd5b90f75 src/main/java/org/junit/runners/BlockJUnit4ClassRunner.java          (Peter Wright       2014-12-07 14:18:17 +0000 309)                     return createTest(method);

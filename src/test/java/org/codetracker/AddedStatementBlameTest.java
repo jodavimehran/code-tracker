@@ -1001,4 +1001,174 @@ public class AddedStatementBlameTest {
 		CommentTrackerImpl tracker = new CommentTrackerImpl(r.git.getRepository(), lambda, PATH, "TASK", 2, CodeElementType.LINE_COMMENT, 3, 3);
 		assertEquals(changed, tracker.blame().getCommitId());
 	}
+
+	@Test
+	public void closingLineOfALambdaChanged() throws Exception {
+		assertBlame(
+				"0 	void m() {\n" +
+				"0 		init(w -> {\n" +
+				"0 			a(w);\n" +
+				"1 		}, Bar.class);\n" +
+				"0 	}\n",
+				"	void m() {\n" +
+				"		init(w -> {\n" +
+				"			a(w);\n" +
+				"		}, Foo.class);\n" +
+				"	}\n");
+	}
+
+	@Test
+	public void closingLineOfALambdaThatReplacedAOneLineStatement() throws Exception {
+		assertBlame(
+				"0 	void m() {\n" +
+				"1 		init(w -> {\n" +
+				"1 			a(w);\n" +
+				"1 		}, Foo.class);\n" +
+				"0 		check();\n" +
+				"0 	}\n",
+				"	void m() {\n" +
+				"		initWith(Foo.class);\n" +
+				"		check();\n" +
+				"	}\n");
+	}
+
+	@Test
+	public void closingLineOfALambdaWithOtherChanges() throws Exception {
+		assertBlame(
+				"0 	void m() {\n" +
+				"1 		if (x) {\n" +
+				"1 			init(5, w -> {\n" +
+				"0 				a(w);\n" +
+				"1 				b(w);\n" +
+				"0 			}, Foo.class);\n" +
+				"1 		}\n" +
+				"0 	}\n",
+				"	void m() {\n" +
+				"		init(w -> {\n" +
+				"			a(w);\n" +
+				"		}, Foo.class);\n" +
+				"	}\n");
+	}
+
+	@Test
+	public void lastLineAfterTheClosingLineOfALambda() throws Exception {
+		assertBlame(
+				"0 	void m() {\n" +
+				"0 		init(w -> {\n" +
+				"0 			a(w);\n" +
+				"1 		}, Bar.class,\n" +
+				"0 		executor);\n" +
+				"0 	}\n",
+				"	void m() {\n" +
+				"		init(w -> {\n" +
+				"			a(w);\n" +
+				"		}, Foo.class,\n" +
+				"		executor);\n" +
+				"	}\n");
+	}
+
+	@Test
+	public void closingLineOfALambdaThatWasAnAnonymousClass() throws Exception {
+		assertBlame(
+				"0 	void m() {\n" +
+				"1 		init(() -> {\n" +
+				"0 			a();\n" +
+				"0 		}, Foo.class);\n" +
+				"0 	}\n",
+				"	void m() {\n" +
+				"		init(new Runnable() {\n" +
+				"			public void run() {\n" +
+				"				a();\n" +
+				"			}\n" +
+				"		}, Foo.class);\n" +
+				"	}\n");
+	}
+
+	@Test
+	public void closingLineOfALambdaWithAChangedCatchClause() throws Exception {
+		assertBlame(
+				"0 	void m() {\n" +
+				"1 		Runnable runnable = () -> {\n" +
+				"? 			try {\n" +
+				"? 				stop();\n" +
+				"? 			}\n" +
+				"1 			catch (Throwable e) {\n" +
+				"? 				fail(e);\n" +
+				"? 			}\n" +
+				"0 		};\n" +
+				"0 		execute(runnable);\n" +
+				"0 	}\n",
+				"	void m() {\n" +
+				"		Runnable runnable = new Runnable() {\n" +
+				"			@Override\n" +
+				"			public void run() {\n" +
+				"				try {\n" +
+				"					stop();\n" +
+				"				}\n" +
+				"				catch (RuntimeException e) {\n" +
+				"					fail(e);\n" +
+				"				}\n" +
+				"			}\n" +
+				"		};\n" +
+				"		execute(runnable);\n" +
+				"	}\n");
+	}
+
+	@Test
+	public void closingLineOfAnAnonymousClassChanged() throws Exception {
+		assertBlame(
+				"0 	void m() {\n" +
+				"0 		init(new Runnable() {\n" +
+				"0 			public void run() {\n" +
+				"0 				a();\n" +
+				"0 			}\n" +
+				"1 		}, Bar.class);\n" +
+				"0 	}\n",
+				"	void m() {\n" +
+				"		init(new Runnable() {\n" +
+				"			public void run() {\n" +
+				"				a();\n" +
+				"			}\n" +
+				"		}, Foo.class);\n" +
+				"	}\n");
+	}
+
+	@Test
+	public void openingAndClosingLineOfAnAnonymousClassWithAChangedBody() throws Exception {
+		assertBlame(
+				"0 	void m() {\n" +
+				"0 		init(new Runnable() {\n" +
+				"0 			public void run() {\n" +
+				"0 				a();\n" +
+				"1 				b();\n" +
+				"0 			}\n" +
+				"0 		}, Foo.class);\n" +
+				"0 	}\n",
+				"	void m() {\n" +
+				"		init(new Runnable() {\n" +
+				"			public void run() {\n" +
+				"				a();\n" +
+				"			}\n" +
+				"		}, Foo.class);\n" +
+				"	}\n");
+	}
+
+	@Test
+	public void openingAndClosingLineOfAnAnonymousClassChanged() throws Exception {
+		assertBlame(
+				"0 	void m() {\n" +
+				"1 		init(new Runnable() {\n" +
+				"0 			public void run() {\n" +
+				"0 				a();\n" +
+				"0 			}\n" +
+				"1 		}, Foo.class);\n" +
+				"0 	}\n",
+				"	void m() {\n" +
+				"		init(Foo.class, new Runnable() {\n" +
+				"			public void run() {\n" +
+				"				a();\n" +
+				"			}\n" +
+				"		});\n" +
+				"	}\n");
+	}
 }

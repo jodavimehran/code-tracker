@@ -218,7 +218,7 @@ b5971484a jetty-http2/http2-server/src/main/java/org/eclipse/jetty/http2/server/
 48b1f9f3f jetty-http2/http2-server/src/main/java/org/eclipse/jetty/http2/server/HttpTransportOverHTTP2.java (Simone Bordet  2014-08-14 21:05:35 +0000 218)                 if (LOG.isDebugEnabled())
 48b1f9f3f jetty-http2/http2-server/src/main/java/org/eclipse/jetty/http2/server/HttpTransportOverHTTP2.java (Simone Bordet  2014-08-14 21:05:35 +0000 219)                     LOG.debug("Could not push " + request, x);
 48b1f9f3f jetty-http2/http2-server/src/main/java/org/eclipse/jetty/http2/server/HttpTransportOverHTTP2.java (Simone Bordet  2014-08-14 21:05:35 +0000 220)             }
-48b1f9f3f jetty-http2/http2-server/src/main/java/org/eclipse/jetty/http2/server/HttpTransportOverHTTP2.java (Simone Bordet  2014-08-14 21:05:35 +0000 221)         }, new Stream.Listener.Adapter()); // TODO: handle reset from the client ?
+d4809e9b7 jetty-http2/http2-server/src/main/java/org/eclipse/jetty/http2/server/HttpTransportOverHTTP2.java (Simone Bordet  2015-02-18 22:00:37 +0000 221)         }, new Stream.Listener.Adapter()); // TODO: handle reset from the client ?
 b5971484a jetty-http2/http2-server/src/main/java/org/eclipse/jetty/http2/server/HttpTransportOverHTTP2.java (Greg Wilkins   2014-08-06 00:50:55 +0000 222)     }
                                                                                                                                                       223)
 06454f640 jetty-http2/http2-server/src/main/java/org/eclipse/jetty/http2/server/HttpTransportOverHTTP2.java (Simone Bordet  2018-04-07 10:25:39 +0000 224)     private void sendHeadersFrame(MetaData.Response info, boolean endStream, Callback callback)
