@@ -82,6 +82,7 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 	private final Map<CodeElement, AbstractChangeHistory<? extends BaseCodeElement>> programElementMap = new LinkedHashMap<>();
 	private final Map<CodeElement, AbstractChangeHistory<? extends BaseCodeElement>> nestedProgramElementMap = new LinkedHashMap<>();
 	private final AttributeStatements attributeStatements = new AttributeStatements(programElementMap, nestedProgramElementMap);
+	private final AnnotatedDeclarations annotatedDeclarations = new AnnotatedDeclarations(programElementMap);
 	private final Map<Integer, HistoryInfo<? extends BaseCodeElement>> blameInfo = new LinkedHashMap<>();
 	/** The start class in the first parent of the analysed commit, or null if the commit renames or moves it. */
 	private Class classInFirstParent;
@@ -617,8 +618,7 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 			}
 			else if (startElement instanceof Annotation) {
 				Annotation startAnnotation = (Annotation)startElement;
-				AnnotationTrackerChangeHistory annotationChangeHistory = (AnnotationTrackerChangeHistory) programElementMap.get(startAnnotation);
-				HistoryInfo<Annotation> historyInfo = annotationChangeHistory.blameReturn(startAnnotation, lineNumber);
+				HistoryInfo<? extends BaseCodeElement> historyInfo = annotatedDeclarations.blameReturn(startAnnotation, lineNumber, lines.get(lineNumber - 1));
 				blameInfo.put(lineNumber, historyInfo);
 			}
 			else {
