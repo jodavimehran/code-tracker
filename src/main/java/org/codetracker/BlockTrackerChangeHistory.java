@@ -1905,6 +1905,40 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
 		return null;
 	}
 
+	/** Checks if the last line of a statement that ends with the closing bracket of a lambda or an anonymous class has another text. */
+	private static boolean isClosingLineChanged(HistoryInfo<Block> historyInfo) {
+		AbstractStatement before = historyInfo.getElementBefore().getComposite();
+		AbstractStatement after = historyInfo.getElementAfter().getComposite();
+		//the history also has the changes of the catch clauses in the lambda
+		if (!(before instanceof StatementObject && after instanceof StatementObject)) {
+			return false;
+		}
+		//RefactoringMiner cuts the text of a statement with an anonymous class at the opening bracket of the class
+		if (!before.getAnonymousClassDeclarations().isEmpty() || !after.getAnonymousClassDeclarations().isEmpty()) {
+			String textAfter = textAfterLastBracket(after);
+			return textAfter != null && !textAfter.equals(textAfterLastBracket(before));
+		}
+		return !lastLine(before).equals(lastLine(after));
+	}
+
+	private static String textAfterLastBracket(AbstractStatement statement) {
+		String text = statement.getString();
+		int index = text.lastIndexOf('}');
+		return index == -1 ? null : text.substring(index + 1).replaceAll("\\s+", "");
+	}
+
+	private static String lastLine(AbstractStatement statement) {
+		String text = statement.getActualSignature() != null ? statement.getActualSignature() : statement.getString();
+		return text.substring(text.lastIndexOf('\n') + 1).strip();
+	}
+
+	private static boolean isOpeningLineOfAnonymousClassUnchanged(HistoryInfo<Block> historyInfo) {
+		AbstractStatement before = historyInfo.getElementBefore().getComposite();
+		AbstractStatement after = historyInfo.getElementAfter().getComposite();
+		return !before.getAnonymousClassDeclarations().isEmpty() && !after.getAnonymousClassDeclarations().isEmpty() &&
+				after.getActualSignature() != null && after.getActualSignature().equals(before.getActualSignature());
+	}
+
 	public HistoryInfo<Block> blameReturn(Block startBlock, int exactLineNumber) {
 		List<HistoryInfo<Block>> history = getHistory();
 		for (History.HistoryInfo<Block> historyInfo : history) {
@@ -1922,12 +1956,12 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
 					}
 				}
 				else if (startBlock.isAnonymousClosingBracket()) {
-					if (change instanceof Introduced) {
+					if (change instanceof Introduced || isClosingLineChanged(historyInfo)) {
 						return historyInfo;
 					}
 				}
 				else if (startBlock.isLambdaClosingBracket()) {
-					if (change instanceof Introduced || change instanceof ReplaceLoopWithPipeline) {
+					if (change instanceof Introduced || change instanceof ReplaceLoopWithPipeline || isClosingLineChanged(historyInfo)) {
 						return historyInfo;
 					}
 				}
@@ -1949,7 +1983,7 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
 								}
 							}
 						}
-						else {
+						else if (!isOpeningLineOfAnonymousClassUnchanged(historyInfo)) {
 							return historyInfo;
 						}
 					}
