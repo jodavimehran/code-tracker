@@ -220,4 +220,195 @@ public class DeclarationBlameTest {
 				"		String name();\n" +
 				"	}\n");
 	}
+
+	/** A line with an annotation and a declaration is credited to the last commit that changed one of them. */
+	@Test
+	public void annotatedMethodWithNewSignature() throws Exception {
+		assertBlame(
+				"1 	@Override public void execute() {\n" +
+				"0 		start();\n" +
+				"0 	}\n" +
+				"1 	@Override public void data(int id, Long size) {\n" +
+				"0 		read(id);\n" +
+				"0 	}\n" +
+				"0 	@Override public void close() {\n" +
+				"1 		stop();\n" +
+				"0 	}\n",
+				"	@Override public void run() {\n" +
+				"		start();\n" +
+				"	}\n" +
+				"	@Override public void data(int id) {\n" +
+				"		read(id);\n" +
+				"	}\n" +
+				"	@Override public void close() {\n" +
+				"		end();\n" +
+				"	}\n");
+	}
+
+	@Test
+	public void annotatedMethodWithModifierFirst() throws Exception {
+		assertBlame(
+				"1 	public @Deprecated String title() {\n" +
+				"0 		return read();\n" +
+				"0 	}\n",
+				"	public @Deprecated String name() {\n" +
+				"		return read();\n" +
+				"	}\n");
+	}
+
+	@Test
+	public void annotatedMethodWithoutBody() throws Exception {
+		assertBlame(
+				"0 	interface Store {\n" +
+				"1 		@Deprecated String size(int id, int name);\n" +
+				"0 		@Deprecated String width(int id);\n" +
+				"0 	}\n",
+				"	interface Store {\n" +
+				"		@Deprecated String size(int id);\n" +
+				"		@Deprecated String width(int id);\n" +
+				"	}\n");
+	}
+
+	@Test
+	public void annotatedConstructor() throws Exception {
+		assertBlame(
+				"0 	static class Task {\n" +
+				"1 		@Deprecated Task(int id, Long size) {\n" +
+				"0 			start(id);\n" +
+				"0 		}\n" +
+				"0 	}\n",
+				"	static class Task {\n" +
+				"		@Deprecated Task(int id) {\n" +
+				"			start(id);\n" +
+				"		}\n" +
+				"	}\n");
+	}
+
+	@Test
+	public void annotatedMethodOfAnAnonymousClass() throws Exception {
+		assertBlame(
+				"0 	void open() {\n" +
+				"1 		submit(new Named() {\n" +
+				"1 			@Override public void execute() {\n" +
+				"0 				start();\n" +
+				"0 			}\n" +
+				"0 		});\n" +
+				"0 	}\n",
+				"	void open() {\n" +
+				"		submit(new Runnable() {\n" +
+				"			@Override public void run() {\n" +
+				"				start();\n" +
+				"			}\n" +
+				"		});\n" +
+				"	}\n");
+	}
+
+	@Test
+	public void annotatedClass() throws Exception {
+		assertBlame(
+				"1 	@Deprecated static class Job {\n" +
+				"0 		int id;\n" +
+				"0 		int size;\n" +
+				"0 	}\n" +
+				"1 	@Deprecated class Part extends Thread {\n" +
+				"0 		int width;\n" +
+				"0 		int height;\n" +
+				"0 	}\n",
+				"	@Deprecated static class Task {\n" +
+				"		int id;\n" +
+				"		int size;\n" +
+				"	}\n" +
+				"	@Deprecated class Part {\n" +
+				"		int width;\n" +
+				"		int height;\n" +
+				"	}\n");
+	}
+
+	/** Only the changes of the line with the annotation count. */
+	@Test
+	public void annotatedMethodWithSignatureInManyLines() throws Exception {
+		assertBlame(
+				"1 	@Override public void open(Long id,\n" +
+				"0 			String name) {\n" +
+				"0 		start();\n" +
+				"0 	}\n" +
+				"0 	@Override public void close(Integer id,\n" +
+				"1 			Long name) {\n" +
+				"0 		stop();\n" +
+				"0 	}\n",
+				"	@Override public void open(Integer id,\n" +
+				"			String name) {\n" +
+				"		start();\n" +
+				"	}\n" +
+				"	@Override public void close(Integer id,\n" +
+				"			String name) {\n" +
+				"		stop();\n" +
+				"	}\n");
+	}
+
+	@Test
+	public void declarationAfterAnAnnotationInManyLines() throws Exception {
+		assertBlame(
+				"0 	@Test(a = 1,\n" +
+				"1 			b = 2) public void execute() {\n" +
+				"0 		start();\n" +
+				"0 	}\n",
+				"	@Test(a = 1,\n" +
+				"			b = 2) public void run() {\n" +
+				"		start();\n" +
+				"	}\n");
+	}
+
+	@Test
+	public void annotationNewerThanTheDeclaration() throws Exception {
+		assertBlame(
+				"2 	@Override public void execute() {\n" +
+				"0 		start();\n" +
+				"0 	}\n" +
+				"2 	@Named(\"b\") public void close(int id) {\n" +
+				"0 		stop();\n" +
+				"0 	}\n",
+				"	public void run() {\n" +
+				"		start();\n" +
+				"	}\n" +
+				"	@Named(\"a\") public void close() {\n" +
+				"		stop();\n" +
+				"	}\n",
+				"	public void execute() {\n" +
+				"		start();\n" +
+				"	}\n" +
+				"	@Named(\"a\") public void close(int id) {\n" +
+				"		stop();\n" +
+				"	}\n");
+	}
+
+	/** The declaration is in the next line. */
+	@Test
+	public void annotationsWithoutTheDeclaration() throws Exception {
+		assertBlame(
+				"0 	@Override\n" +
+				"1 	public void execute() {\n" +
+				"0 		start();\n" +
+				"0 	}\n" +
+				"0 	@Override // the end\n" +
+				"1 	public void close(int id) {\n" +
+				"0 		stop();\n" +
+				"0 	}\n" +
+				"0 	@Deprecated @Override\n" +
+				"1 	public void data(Long id) {\n" +
+				"0 		read();\n" +
+				"0 	}\n",
+				"	@Override\n" +
+				"	public void run() {\n" +
+				"		start();\n" +
+				"	}\n" +
+				"	@Override // the end\n" +
+				"	public void close() {\n" +
+				"		stop();\n" +
+				"	}\n" +
+				"	@Deprecated @Override\n" +
+				"	public void data(Integer id) {\n" +
+				"		read();\n" +
+				"	}\n");
+	}
 }
