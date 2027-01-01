@@ -293,6 +293,59 @@ public class Block extends BaseCodeElement {
 		}
 	}
 
+	/** The branches of the if-else-if chain that starts with this block, in order; empty if this block is not an if. */
+	private List<AbstractStatement> branches() {
+		List<AbstractStatement> branches = new ArrayList<>();
+		AbstractStatement branch = getComposite();
+		while (branch != null && isIf(branch)) {
+			branches.add(branch);
+			List<AbstractStatement> statements = ((CompositeStatementObject)branch).getStatements();
+			branch = statements.size() == 2 ? statements.get(1) : null;
+		}
+		if (branch != null && !branches.isEmpty()) {
+			branches.add(branch);
+		}
+		return branches;
+	}
+
+	private static boolean isIf(AbstractStatement statement) {
+		return statement.getLocationInfo().getCodeElementType().equals(CodeElementType.IF_STATEMENT);
+	}
+
+	private static boolean endsWithElse(List<AbstractStatement> branches) {
+		return !branches.isEmpty() && !isIf(branches.get(branches.size() - 1));
+	}
+
+	/** Checks if the chain that starts with this block has an else, and the chain of its previous version has none. */
+	public boolean isElseNew(Block before) {
+		List<AbstractStatement> branchesBefore = before.branches();
+		return !branchesBefore.isEmpty() && !endsWithElse(branchesBefore) && endsWithElse(branches());
+	}
+
+	/** Checks if the chain that starts with this block has another last branch after those of its previous version. */
+	public boolean isLastBranchNew(Block before) {
+		List<AbstractStatement> branchesBefore = before.branches();
+		List<AbstractStatement> branches = branches();
+		if (branchesBefore.isEmpty() || branches.size() <= branchesBefore.size()) {
+			return false;
+		}
+		if (endsWithElse(branches)) {
+			return !endsWithElse(branchesBefore);
+		}
+		String last = branches.get(branches.size() - 1).getString();
+		return branchesBefore.stream().noneMatch(branch -> branch.getString().equals(last));
+	}
+
+	/** The last else-if of the chain that starts with this block, if the line has only its closing bracket; null otherwise. */
+	public AbstractStatement lastElseIfClosedAt(int lineNumber) {
+		List<AbstractStatement> branches = branches();
+		if (branches.size() < 2 || endsWithElse(branches)) {
+			return null;
+		}
+		LocationInfo last = branches.get(branches.size() - 1).getLocationInfo();
+		return last.getEndLine() == lineNumber && last.getStartLine() != lineNumber ? branches.get(branches.size() - 1) : null;
+	}
+
 	public void checkElseBlockStart(int lineNumber) {
 		// in case of if-else-if chain, this method should return true only for the first if in the chain
 		// we assume the first if in the chain, introduced the else
