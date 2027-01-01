@@ -15,11 +15,52 @@
       "parentCommitId": "6a82c030756a30932406d6b807e7ca34f20631e3",
       "commitId": "3d2fb7a146e943003cb3e3cfe18c82f1663b833a",
       "commitTime": 1488755709,
-      "changeType": "introduced",
+      "changeType": "body change",
       "elementFileBefore": "src/main/java/org/mockito/internal/util/StringUtil.java",
-      "elementNameBefore": "src/main/java/org.mockito.internal.util.StringUtil#join(String, String, Collection)$for(53-55)",
+      "elementNameBefore": "src/main/java/org.mockito.internal.util.StringUtil#join(String, Iterable)$for(35-37)",
       "elementFileAfter": "src/main/java/org/mockito/internal/util/StringUtil.java",
       "elementNameAfter": "src/main/java/org.mockito.internal.util.StringUtil#join(String, String, Collection)$for(53-55)",
+      "comment": "extracted from join(String, Iterable)"
+    },
+    {
+      "parentCommitId": "67390eea81e13c4ec644c2b1d8cb4e5133c1276c",
+      "commitId": "05f8ff853250918a97a9954cd3341787fe7a1cc0",
+      "commitTime": 1460940027,
+      "changeType": "expression change",
+      "elementFileBefore": "src/main/java/org/mockito/internal/util/StringJoiner.java",
+      "elementNameBefore": "src/main/java/org.mockito.internal.util.StringJoiner#join(StringBuilder, Object[])$for(16-18)",
+      "elementFileAfter": "src/main/java/org/mockito/internal/util/StringJoiner.java",
+      "elementNameAfter": "src/main/java/org.mockito.internal.util.StringJoiner#join(Iterable)$for(29-31)"
+    },
+    {
+      "parentCommitId": "1cba44de2d98e0c5e8bde91be8a8d84d5d9e730b",
+      "commitId": "ce323f8cc060cf58418aa3b54108cd98115ea14a",
+      "commitTime": 1230739158,
+      "changeType": "expression change",
+      "elementFileBefore": "src/org/mockito/exceptions/StringJoiner.java",
+      "elementNameBefore": "src/org.mockito.exceptions.StringJoiner#join(String[])$for(11-13)",
+      "elementFileAfter": "src/org/mockito/internal/util/StringJoiner.java",
+      "elementNameAfter": "src/org.mockito.internal.util.StringJoiner#join(Object[])$for(11-13)"
+    },
+    {
+      "parentCommitId": "1cba44de2d98e0c5e8bde91be8a8d84d5d9e730b",
+      "commitId": "ce323f8cc060cf58418aa3b54108cd98115ea14a",
+      "commitTime": 1230739158,
+      "changeType": "body change",
+      "elementFileBefore": "src/org/mockito/exceptions/StringJoiner.java",
+      "elementNameBefore": "src/org.mockito.exceptions.StringJoiner#join(String[])$for(11-13)",
+      "elementFileAfter": "src/org/mockito/internal/util/StringJoiner.java",
+      "elementNameAfter": "src/org.mockito.internal.util.StringJoiner#join(Object[])$for(11-13)"
+    },
+    {
+      "parentCommitId": "965dfe33b57cca15e7cca4074b7be0df9dc25f2e",
+      "commitId": "9f1737cdbdc9c1cf47ee57e620b6fed76e7d14c2",
+      "commitTime": 1197151848,
+      "changeType": "introduced",
+      "elementFileBefore": "src/org/mockito/exceptions/Strings.java",
+      "elementNameBefore": "src/org.mockito.exceptions.Strings#join(String[])$for(7-9)",
+      "elementFileAfter": "src/org/mockito/exceptions/Strings.java",
+      "elementNameAfter": "src/org.mockito.exceptions.Strings#join(String[])$for(7-9)",
       "comment": "added with method"
     }
   ]
