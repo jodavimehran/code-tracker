@@ -286,6 +286,10 @@ public class AttributeTrackerChangeHistory extends AbstractChangeHistory<Attribu
                 if (isAddedWithAnonymousClass(addedOperation.getAnonymousClassList(), currentVersion, parentVersion, equalOperator))
                     return true;
             }
+            for (UMLEnumConstant addedEnumConstant : classDiff.getAddedEnumConstants()) {
+                if (isAddedWithAnonymousClass(addedEnumConstant.getAnonymousClassList(), currentVersion, parentVersion, equalOperator))
+                    return true;
+            }
             for (UMLOperationBodyMapper mapper : classDiff.getOperationBodyMapperList()) {
                 if (isAddedInAnonymousClass(mapper, currentVersion, parentVersion, equalOperator))
                     return true;
@@ -379,11 +383,36 @@ public class AttributeTrackerChangeHistory extends AbstractChangeHistory<Attribu
         return false;
     }
 
+    /** Checks if the attribute belongs to the body of an enum constant, which RefactoringMiner compares with the enum constant. */
+    private boolean isAttributeOfEnumConstantMatched(UMLClassBaseDiff classDiff, Set<Attribute> leftAttributeSet, Version currentVersion, Version parentVersion, Predicate<Attribute> equalOperator, Change.Type changeType) {
+        for (UMLEnumConstantDiff enumConstantDiff : classDiff.getEnumConstantDiffList()) {
+            if (enumConstantDiff.getAnonymousClassDiff().isPresent()) {
+                UMLAnonymousClassDiff anonymousClassDiff = enumConstantDiff.getAnonymousClassDiff().get();
+                for (UMLAttributeDiff attributeDiff : anonymousClassDiff.getAttributeDiffList()) {
+                    if (addAttributeChange(currentVersion, parentVersion, equalOperator, leftAttributeSet, null, attributeDiff.getRemovedAttribute(), attributeDiff.getAddedAttribute(), changeType)) {
+                        attributeChangeHistory.connectRelatedNodes();
+                        return true;
+                    }
+                }
+                for (Pair<UMLAttribute, UMLAttribute> pair : anonymousClassDiff.getCommonAtrributes()) {
+                    if (addAttributeChange(currentVersion, parentVersion, equalOperator, leftAttributeSet, null, pair.getLeft(), pair.getRight(), changeType)) {
+                        attributeChangeHistory.connectRelatedNodes();
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     public Set<Attribute> isAttributeContainerChanged(UMLModelDiff umlModelDiffAll, Collection<Refactoring> refactorings, Version currentVersion, Version parentVersion, Predicate<Attribute> equalOperator, List<UMLClassMoveDiff> classMoveDiffList) {
         Set<Attribute> leftAttributeSet = new HashSet<>();
         Change.Type changeType = Change.Type.CONTAINER_CHANGE;
 
         for (UMLClassMoveDiff umlClassMoveDiff : classMoveDiffList) {
+            if (isAttributeOfEnumConstantMatched(umlClassMoveDiff, leftAttributeSet, currentVersion, parentVersion, equalOperator, changeType)) {
+                return leftAttributeSet;
+            }
             for (UMLAttributeDiff attributeDiff : umlClassMoveDiff.getAttributeDiffList()) {
                 if (addAttributeChange(currentVersion, parentVersion, equalOperator, leftAttributeSet, new MoveClassRefactoring(umlClassMoveDiff.getOriginalClass(), umlClassMoveDiff.getMovedClass()), attributeDiff.getRemovedAttribute(), attributeDiff.getAddedAttribute(), changeType)) {
                     attributeChangeHistory.connectRelatedNodes();
@@ -411,6 +440,9 @@ public class AttributeTrackerChangeHistory extends AbstractChangeHistory<Attribu
         }
 
         for (UMLClassRenameDiff umlClassRenameDiff : umlModelDiffAll.getClassRenameDiffList()) {
+            if (isAttributeOfEnumConstantMatched(umlClassRenameDiff, leftAttributeSet, currentVersion, parentVersion, equalOperator, changeType)) {
+                return leftAttributeSet;
+            }
             for (UMLAttributeDiff attributeDiff : umlClassRenameDiff.getAttributeDiffList()) {
                 if (addAttributeChange(currentVersion, parentVersion, equalOperator, leftAttributeSet, new RenameClassRefactoring(umlClassRenameDiff.getOriginalClass(), umlClassRenameDiff.getRenamedClass()), attributeDiff.getRemovedAttribute(), attributeDiff.getAddedAttribute(), changeType)) {
                     attributeChangeHistory.connectRelatedNodes();
@@ -437,6 +469,9 @@ public class AttributeTrackerChangeHistory extends AbstractChangeHistory<Attribu
             }
         }
         for (UMLClassMoveDiff umlClassMoveDiff : umlModelDiffAll.getInnerClassMoveDiffList()) {
+            if (isAttributeOfEnumConstantMatched(umlClassMoveDiff, leftAttributeSet, currentVersion, parentVersion, equalOperator, changeType)) {
+                return leftAttributeSet;
+            }
             for (UMLAttributeDiff attributeDiff : umlClassMoveDiff.getAttributeDiffList()) {
                 if (addAttributeChange(currentVersion, parentVersion, equalOperator, leftAttributeSet, new MoveClassRefactoring(umlClassMoveDiff.getOriginalClass(), umlClassMoveDiff.getMovedClass()), attributeDiff.getRemovedAttribute(), attributeDiff.getAddedAttribute(), changeType)) {
                     attributeChangeHistory.connectRelatedNodes();
