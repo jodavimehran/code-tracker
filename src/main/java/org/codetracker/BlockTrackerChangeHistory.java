@@ -17,6 +17,7 @@ import java.util.function.Supplier;
 
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.tuple.Pair;
+import org.codetracker.api.CodeElement;
 import org.codetracker.api.History;
 import org.codetracker.api.History.HistoryInfo;
 import org.codetracker.api.Version;
@@ -1877,9 +1878,32 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
 		return true;
 	}
 
+	/** Checks if the line of an else, or its closing bracket, was added to the chain in this commit. */
+	private static boolean isElseBranchNew(Block startBlock, HistoryInfo<Block> historyInfo) {
+		Block before = historyInfo.getElementBefore();
+		Block after = historyInfo.getElementAfter();
+		return startBlock.isElseBlockStart() ? after.isElseNew(before) : startBlock.isElseBlockEnd() && after.isLastBranchNew(before);
+	}
+
+	/** The closing bracket of the last else-if of a chain belongs to this else-if, and not to the whole chain. */
+	static Block blockOfLine(Block block, int lineNumber, Set<CodeElement> elements) {
+		AbstractStatement elseIf = block.lastElseIfClosedAt(lineNumber);
+		if (elseIf != null) {
+			for (CodeElement element : elements) {
+				if (element instanceof Block && ((Block)element).getComposite() == elseIf) {
+					return (Block)element;
+				}
+			}
+		}
+		return block;
+	}
+
 	public HistoryInfo<Block> blameReturn(Block startBlock) {
 		List<HistoryInfo<Block>> history = getHistory();
 		for (History.HistoryInfo<Block> historyInfo : history) {
+			if (isElseBranchNew(startBlock, historyInfo)) {
+				return historyInfo;
+			}
 			for (Change change : historyInfo.getChangeList()) {
 				if (startBlock.isElseBlockStart() || startBlock.isElseBlockEnd()) {
 					if (change instanceof Introduced || change instanceof ElseBlockAdded) {
@@ -1942,6 +1966,9 @@ public class BlockTrackerChangeHistory extends AbstractChangeHistory<Block> {
 	public HistoryInfo<Block> blameReturn(Block startBlock, int exactLineNumber) {
 		List<HistoryInfo<Block>> history = getHistory();
 		for (History.HistoryInfo<Block> historyInfo : history) {
+			if (isElseBranchNew(startBlock, historyInfo)) {
+				return historyInfo;
+			}
 			Pair<Block, Block> pair = Pair.of(historyInfo.getElementBefore(), historyInfo.getElementAfter());
 			boolean multiLine = startBlock.isMultiLine();
 			for (Change change : historyInfo.getChangeList()) {

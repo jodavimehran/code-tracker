@@ -656,7 +656,7 @@ bf7607e24 core/src/main/java/org/hibernate/cfg/AnnotationBinder.java           (
 9caca0ce3 hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Steve Ebersole    2015-03-10 21:53:51 +0000 656)  					denormalizedTableXref
 7337743c9 annotations/src/java/org/hibernate/cfg/AnnotationBinder.java         (Steve Ebersole    2008-10-28 18:41:10 +0000 657)  			);
 7337743c9 annotations/src/java/org/hibernate/cfg/AnnotationBinder.java         (Steve Ebersole    2008-10-28 18:41:10 +0000 658)  		}
-7337743c9 annotations/src/java/org/hibernate/cfg/AnnotationBinder.java         (Steve Ebersole    2008-10-28 18:41:10 +0000 659)  		else {
+9caca0ce3 hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Steve Ebersole    2015-03-10 21:53:51 +0000 659)  		else {
 129c0f134 hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Sanne Grinovero   2011-10-26 22:24:15 +0000 660)  			if ( clazzToProcess.isAnnotationPresent( Table.class ) ) {
 a9b1425f3 hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (JPAV              2011-01-18 21:35:49 +0000 661)  				LOG.invalidTableAnnotation( clazzToProcess.getName() );
 129c0f134 hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Sanne Grinovero   2011-10-26 22:24:15 +0000 662)  			}
@@ -720,7 +720,7 @@ aeb3aee62 hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (
 aeb3aee62 hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Christian Beikov  2017-02-15 12:08:09 +0000 720)  					}
 aeb3aee62 hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Christian Beikov  2017-02-15 12:08:09 +0000 721)  					else if ( pkJoinColumn != null && !StringHelper.isEmpty( pkJoinColumn.foreignKey().name() ) ) {
 2ea122aed hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Andrea Boriero    2016-06-13 23:58:32 +0000 722)  						key.setForeignKeyName( pkJoinColumn.foreignKey().name() );
-aeb3aee62 hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Christian Beikov  2017-02-15 12:08:09 +0000 723)  					}
+2ea122aed hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Andrea Boriero    2016-06-13 23:58:32 +0000 723)  					}
 2ea122aed hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Andrea Boriero    2016-06-13 23:58:32 +0000 724)  				}
 7337743c9 annotations/src/java/org/hibernate/cfg/AnnotationBinder.java         (Steve Ebersole    2008-10-28 18:41:10 +0000 725)  				if ( onDeleteAnn != null ) {
 7337743c9 annotations/src/java/org/hibernate/cfg/AnnotationBinder.java         (Steve Ebersole    2008-10-28 18:41:10 +0000 726)  					key.setCascadeDeleteEnabled( OnDeleteAction.CASCADE.equals( onDeleteAnn.action() ) );
@@ -1553,7 +1553,7 @@ a5cbe326d hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (
 961caf770 hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Jeremy Whiting    2012-09-05 17:06:31 +0000 1553) 										break;
 961caf770 hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Jeremy Whiting    2012-09-05 17:06:31 +0000 1554) 									}
 961caf770 hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Jeremy Whiting    2012-09-05 17:06:31 +0000 1555) 								}
-368457612 core/src/main/java/org/hibernate/cfg/AnnotationBinder.java           (Emmanuel Bernard  2010-10-04 09:44:12 +0000 1556) 							}
+961caf770 hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Jeremy Whiting    2012-09-05 17:06:31 +0000 1556) 							}
 961caf770 hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Jeremy Whiting    2012-09-05 17:06:31 +0000 1557) 							if ( isRequiredAnnotationPresent ) {
 368457612 core/src/main/java/org/hibernate/cfg/AnnotationBinder.java           (Emmanuel Bernard  2010-10-04 09:44:12 +0000 1558) 								//create a PropertyData fpr the specJ property holding the mapping
 368457612 core/src/main/java/org/hibernate/cfg/AnnotationBinder.java           (Emmanuel Bernard  2010-10-04 09:44:12 +0000 1559) 								PropertyData specJPropertyData = new PropertyInferredData(
@@ -1732,7 +1732,7 @@ cbbadea53 hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (
 129c0f134 hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Sanne Grinovero   2011-10-26 22:24:15 +0000 1732) 						( (SimpleValue) rootClass.getVersion().getValue() ).getNullValue() );
 129c0f134 hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Sanne Grinovero   2011-10-26 22:24:15 +0000 1733) 			}
 7337743c9 annotations/src/java/org/hibernate/cfg/AnnotationBinder.java         (Steve Ebersole    2008-10-28 18:41:10 +0000 1734) 		}
-7337743c9 annotations/src/java/org/hibernate/cfg/AnnotationBinder.java         (Steve Ebersole    2008-10-28 18:41:10 +0000 1735) 		else {
+016a02ff5 annotations/src/main/java/org/hibernate/cfg/AnnotationBinder.java    (Emmanuel Bernard  2010-01-27 18:58:28 +0000 1735) 		else {
 3d911bd65 annotations/src/main/java/org/hibernate/cfg/AnnotationBinder.java    (Emmanuel Bernard  2010-02-08 13:22:43 +0000 1736) 			final boolean forcePersist = property.isAnnotationPresent( MapsId.class )
 3d911bd65 annotations/src/main/java/org/hibernate/cfg/AnnotationBinder.java    (Emmanuel Bernard  2010-02-08 13:22:43 +0000 1737) 					|| property.isAnnotationPresent( Id.class );
 7337743c9 annotations/src/java/org/hibernate/cfg/AnnotationBinder.java         (Steve Ebersole    2008-10-28 18:41:10 +0000 1738) 			if ( property.isAnnotationPresent( ManyToOne.class ) ) {
@@ -3045,7 +3045,7 @@ aeb3aee62 hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (
 b7273d93a hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Steve Ebersole    2015-04-02 22:14:40 +0000 3045) 			if ( fk != null && StringHelper.isNotEmpty( fk.name() ) ) {
 22ca7125f hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Steve Ebersole    2015-04-02 22:02:59 +0000 3046) 				value.setForeignKeyName( fk.name() );
 1811b48f7 hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Brett Meyer       2013-12-09 20:14:56 +0000 3047) 			}
-22ca7125f hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Steve Ebersole    2015-04-02 22:02:59 +0000 3048) 			else {
+aeb3aee62 hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Christian Beikov  2017-02-15 12:08:09 +0000 3048) 			else {
 aeb3aee62 hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Christian Beikov  2017-02-15 12:08:09 +0000 3049) 				final javax.persistence.ForeignKey fkOverride = propertyHolder.getOverriddenForeignKey(
 aeb3aee62 hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Christian Beikov  2017-02-15 12:08:09 +0000 3050) 						StringHelper.qualify( propertyHolder.getPath(), propertyName )
 aeb3aee62 hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Christian Beikov  2017-02-15 12:08:09 +0000 3051) 				);
@@ -3063,7 +3063,7 @@ aeb3aee62 hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (
 22ca7125f hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Steve Ebersole    2015-04-02 22:02:59 +0000 3063) 				else if ( joinColumn != null ) {
 b7273d93a hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Steve Ebersole    2015-04-02 22:14:40 +0000 3064) 					value.setForeignKeyName( StringHelper.nullIfEmpty( joinColumn.foreignKey().name() ) );
 78de650ef hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Matthias Kurz     2016-06-07 08:36:30 +0000 3065) 					value.setForeignKeyDefinition( StringHelper.nullIfEmpty( joinColumn.foreignKey().foreignKeyDefinition() ) );
-aeb3aee62 hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Christian Beikov  2017-02-15 12:08:09 +0000 3066) 				}
+1811b48f7 hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Brett Meyer       2013-12-09 20:14:56 +0000 3066) 				}
 22ca7125f hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Steve Ebersole    2015-04-02 22:02:59 +0000 3067) 			}
 22ca7125f hibernate-core/src/main/java/org/hibernate/cfg/AnnotationBinder.java (Steve Ebersole    2015-04-02 22:02:59 +0000 3068) 		}
                                                                                                                             3069)

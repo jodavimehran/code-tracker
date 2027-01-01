@@ -579,7 +579,7 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 				blameInfo.put(lineNumber, historyInfo);
 			}
 			else if (startElement instanceof Block) {
-				Block startBlock = (Block)startElement;
+				Block startBlock = BlockTrackerChangeHistory.blockOfLine((Block)startElement, lineNumber, programElementMap.keySet());
 				BlockTrackerChangeHistory startBlockChangeHistory = (BlockTrackerChangeHistory) programElementMap.get(startBlock);
 				startBlock.checkClosingBracket(lineNumber);
 				startBlock.checkElseBlockStart(lineNumber);
