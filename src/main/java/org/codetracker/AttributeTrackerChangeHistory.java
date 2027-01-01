@@ -264,6 +264,21 @@ public class AttributeTrackerChangeHistory extends AbstractChangeHistory<Attribu
                 return true;
         }
 
+        for (UMLClassBaseDiff classDiff : allClassesDiff) {
+            //a nested class that becomes top-level with a new name is reported as introduced, as well as its methods
+            if ((classDiff instanceof UMLClassRenameDiff || classDiff instanceof UMLClassMoveDiff) &&
+                    !classDiff.getOriginalClass().isTopLevel() && classDiff.getNextClass().isTopLevel() && classDiff.getNextClassName().equals(className)) {
+                for (UMLAttribute umlAttribute : classDiff.getNextClass().getAttributes()) {
+                    if (handleAddAttribute(currentVersion, parentVersion, equalOperator, umlAttribute, "new attribute"))
+                        return true;
+                }
+                for (UMLEnumConstant umlAttribute : classDiff.getNextClass().getEnumConstants()) {
+                    if (handleAddAttribute(currentVersion, parentVersion, equalOperator, umlAttribute, "new enum constant"))
+                        return true;
+                }
+            }
+        }
+
         UMLClass addedClass = modelDiff.getAddedClass(sourceFolder, className);
         if (addedClass != null) {
             for (UMLAttribute umlAttribute : addedClass.getAttributes()) {
