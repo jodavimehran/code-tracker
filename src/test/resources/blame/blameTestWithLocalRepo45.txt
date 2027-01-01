@@ -1,0 +1,452 @@
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 1)   /*
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 2)    * Copyright (C) 2015 Square, Inc.
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 3)    *
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 4)    * Licensed under the Apache License, Version 2.0 (the "License");
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 5)    * you may not use this file except in compliance with the License.
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 6)    * You may obtain a copy of the License at
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 7)    *
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 8)    *      http://www.apache.org/licenses/LICENSE-2.0
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 9)    *
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 10)   * Unless required by applicable law or agreed to in writing, software
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 11)   * distributed under the License is distributed on an "AS IS" BASIS,
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 12)   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 13)   * See the License for the specific language governing permissions and
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 14)   * limitations under the License.
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 15)   */
+c9a89876d okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-12-16 06:34:59 +0000 16)  package okhttp3;
+                                                                                                                                  17)
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 18)  import java.net.URI;
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 19)  import java.net.URL;
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 20)  import java.util.Collections;
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 21)  import java.util.LinkedHashMap;
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 22)  import java.util.Map;
+4b0c09eb6 okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Venil Noronha 2016-04-29 02:35:35 +0000 23)  import okhttp3.internal.Util;
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 24)  import okio.Buffer;
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 25)  import okio.ByteString;
+                                                                                                                                  26)
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 27)  import static org.junit.Assert.fail;
+                                                                                                                                  28)
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 29)  /** Tests how each code point is encoded and decoded in the context of each URL component. */
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 30)  class UrlComponentEncodingTester {
+f4feb0adf okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-06 04:56:37 +0000 31)    private static final int UNICODE_2 = 0x07ff; // Arbitrary code point that's 2 bytes in UTF-8.
+f4feb0adf okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-06 04:56:37 +0000 32)    private static final int UNICODE_3 = 0xffff; // Arbitrary code point that's 3 bytes in UTF-8.
+f4feb0adf okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-06 04:56:37 +0000 33)    private static final int UNICODE_4 = 0x10ffff; // Arbitrary code point that's 4 bytes in UTF-8.
+                                                                                                                                  34)
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 35)    /**
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 36)     * The default encode set for the ASCII range. The specific rules vary per-component: for example,
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 37)     * '?' may be identity-encoded in a fragment, but must be percent-encoded in a path.
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 38)     *
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 39)     * See https://url.spec.whatwg.org/#percent-encoded-bytes
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 40)     */
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 41)    private static final Map<Integer, Encoding> defaultEncodings;
+                                                                                                                                  42)
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 43)    static {
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 44)      Map<Integer, Encoding> map = new LinkedHashMap<>();
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 45)      map.put(       0x0, Encoding.PERCENT); // Null character
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 46)      map.put(       0x1, Encoding.PERCENT); // Start of Header
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 47)      map.put(       0x2, Encoding.PERCENT); // Start of Text
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 48)      map.put(       0x3, Encoding.PERCENT); // End of Text
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 49)      map.put(       0x4, Encoding.PERCENT); // End of Transmission
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 50)      map.put(       0x5, Encoding.PERCENT); // Enquiry
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 51)      map.put(       0x6, Encoding.PERCENT); // Acknowledgment
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 52)      map.put(       0x7, Encoding.PERCENT); // Bell
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 53)      map.put((int) '\b', Encoding.PERCENT); // Backspace
+70cf626bb okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-04 18:56:36 +0000 54)      map.put((int) '\t', Encoding.SKIP);    // Horizontal Tab
+70cf626bb okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-04 18:56:36 +0000 55)      map.put((int) '\n', Encoding.SKIP);    // Line feed
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 56)      map.put(       0xb, Encoding.PERCENT); // Vertical Tab
+70cf626bb okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-04 18:56:36 +0000 57)      map.put((int) '\f', Encoding.SKIP);    // Form feed
+70cf626bb okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-04 18:56:36 +0000 58)      map.put((int) '\r', Encoding.SKIP);    // Carriage return
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 59)      map.put(       0xe, Encoding.PERCENT); // Shift Out
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 60)      map.put(       0xf, Encoding.PERCENT); // Shift In
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 61)      map.put(      0x10, Encoding.PERCENT); // Data Link Escape
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 62)      map.put(      0x11, Encoding.PERCENT); // Device Control 1 (oft. XON)
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 63)      map.put(      0x12, Encoding.PERCENT); // Device Control 2
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 64)      map.put(      0x13, Encoding.PERCENT); // Device Control 3 (oft. XOFF)
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 65)      map.put(      0x14, Encoding.PERCENT); // Device Control 4
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 66)      map.put(      0x15, Encoding.PERCENT); // Negative Acknowledgment
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 67)      map.put(      0x16, Encoding.PERCENT); // Synchronous idle
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 68)      map.put(      0x17, Encoding.PERCENT); // End of Transmission Block
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 69)      map.put(      0x18, Encoding.PERCENT); // Cancel
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 70)      map.put(      0x19, Encoding.PERCENT); // End of Medium
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 71)      map.put(      0x1a, Encoding.PERCENT); // Substitute
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 72)      map.put(      0x1b, Encoding.PERCENT); // Escape
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 73)      map.put(      0x1c, Encoding.PERCENT); // File Separator
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 74)      map.put(      0x1d, Encoding.PERCENT); // Group Separator
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 75)      map.put(      0x1e, Encoding.PERCENT); // Record Separator
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 76)      map.put(      0x1f, Encoding.PERCENT); // Unit Separator
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 77)      map.put((int)  ' ', Encoding.PERCENT);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 78)      map.put((int)  '!', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 79)      map.put((int)  '"', Encoding.PERCENT);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 80)      map.put((int)  '#', Encoding.PERCENT);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 81)      map.put((int)  '$', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 82)      map.put((int)  '%', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 83)      map.put((int)  '&', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 84)      map.put((int) '\'', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 85)      map.put((int)  '(', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 86)      map.put((int)  ')', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 87)      map.put((int)  '*', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 88)      map.put((int)  '+', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 89)      map.put((int)  ',', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 90)      map.put((int)  '-', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 91)      map.put((int)  '.', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 92)      map.put((int)  '/', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 93)      map.put((int)  '0', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 94)      map.put((int)  '1', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 95)      map.put((int)  '2', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 96)      map.put((int)  '3', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 97)      map.put((int)  '4', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 98)      map.put((int)  '5', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 99)      map.put((int)  '6', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 100)     map.put((int)  '7', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 101)     map.put((int)  '8', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 102)     map.put((int)  '9', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 103)     map.put((int)  ':', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 104)     map.put((int)  ';', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 105)     map.put((int)  '<', Encoding.PERCENT);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 106)     map.put((int)  '=', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 107)     map.put((int)  '>', Encoding.PERCENT);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 108)     map.put((int)  '?', Encoding.PERCENT);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 109)     map.put((int)  '@', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 110)     map.put((int)  'A', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 111)     map.put((int)  'B', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 112)     map.put((int)  'C', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 113)     map.put((int)  'D', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 114)     map.put((int)  'E', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 115)     map.put((int)  'F', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 116)     map.put((int)  'G', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 117)     map.put((int)  'H', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 118)     map.put((int)  'I', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 119)     map.put((int)  'J', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 120)     map.put((int)  'K', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 121)     map.put((int)  'L', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 122)     map.put((int)  'M', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 123)     map.put((int)  'N', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 124)     map.put((int)  'O', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 125)     map.put((int)  'P', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 126)     map.put((int)  'Q', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 127)     map.put((int)  'R', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 128)     map.put((int)  'S', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 129)     map.put((int)  'T', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 130)     map.put((int)  'U', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 131)     map.put((int)  'V', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 132)     map.put((int)  'W', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 133)     map.put((int)  'X', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 134)     map.put((int)  'Y', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 135)     map.put((int)  'Z', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 136)     map.put((int)  '[', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 137)     map.put((int) '\\', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 138)     map.put((int)  ']', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 139)     map.put((int)  '^', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 140)     map.put((int)  '_', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 141)     map.put((int)  '`', Encoding.PERCENT);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 142)     map.put((int)  'a', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 143)     map.put((int)  'b', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 144)     map.put((int)  'c', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 145)     map.put((int)  'd', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 146)     map.put((int)  'e', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 147)     map.put((int)  'f', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 148)     map.put((int)  'g', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 149)     map.put((int)  'h', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 150)     map.put((int)  'i', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 151)     map.put((int)  'j', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 152)     map.put((int)  'k', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 153)     map.put((int)  'l', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 154)     map.put((int)  'm', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 155)     map.put((int)  'n', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 156)     map.put((int)  'o', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 157)     map.put((int)  'p', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 158)     map.put((int)  'q', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 159)     map.put((int)  'r', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 160)     map.put((int)  's', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 161)     map.put((int)  't', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 162)     map.put((int)  'u', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 163)     map.put((int)  'v', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 164)     map.put((int)  'w', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 165)     map.put((int)  'x', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 166)     map.put((int)  'y', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 167)     map.put((int)  'z', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 168)     map.put((int)  '{', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 169)     map.put((int)  '|', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 170)     map.put((int)  '}', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 171)     map.put((int)  '~', Encoding.IDENTITY);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 172)     map.put(      0x7f, Encoding.PERCENT); // Delete
+f4feb0adf okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-06 04:56:37 +0000 173)     map.put( UNICODE_2, Encoding.PERCENT);
+f4feb0adf okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-06 04:56:37 +0000 174)     map.put( UNICODE_3, Encoding.PERCENT);
+f4feb0adf okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-06 04:56:37 +0000 175)     map.put( UNICODE_4, Encoding.PERCENT);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 176)     defaultEncodings = Collections.unmodifiableMap(map);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 177)   }
+                                                                                                                                  178)
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 179)   private final Map<Integer, Encoding> encodings;
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 180)   private final StringBuilder uriEscapedCodePoints = new StringBuilder();
+                                                                                                                                  181)
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 182)   public UrlComponentEncodingTester() {
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 183)     this.encodings = new LinkedHashMap<>(defaultEncodings);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 184)   }
+                                                                                                                                  185)
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 186)   public UrlComponentEncodingTester override(Encoding encoding, int... codePoints) {
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 187)     for (int codePoint : codePoints) {
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 188)       encodings.put(codePoint, encoding);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 189)     }
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 190)     return this;
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 191)   }
+                                                                                                                                  192)
+f4feb0adf okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-06 04:56:37 +0000 193)   public UrlComponentEncodingTester identityForNonAscii() {
+f4feb0adf okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-06 04:56:37 +0000 194)     encodings.put(UNICODE_2, Encoding.IDENTITY);
+f4feb0adf okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-06 04:56:37 +0000 195)     encodings.put(UNICODE_3, Encoding.IDENTITY);
+f4feb0adf okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-06 04:56:37 +0000 196)     encodings.put(UNICODE_4, Encoding.IDENTITY);
+f4feb0adf okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-06 04:56:37 +0000 197)     return this;
+f4feb0adf okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-06 04:56:37 +0000 198)   }
+                                                                                                                                  199)
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 200)   /**
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 201)    * Configure a character to be skipped but only for conversion to and from {@code java.net.URI}.
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 202)    * That class is more strict than the others.
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 203)    */
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 204)   public UrlComponentEncodingTester skipForUri(int... codePoints) {
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 205)     uriEscapedCodePoints.append(new String(codePoints, 0, codePoints.length));
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 206)     return this;
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 207)   }
+                                                                                                                                  208)
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 209)   public UrlComponentEncodingTester test(Component component) {
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 210)     for (Map.Entry<Integer, Encoding> entry : encodings.entrySet()) {
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 211)       Encoding encoding = entry.getValue();
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 212)       int codePoint = entry.getKey();
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 213)       testEncodeAndDecode(codePoint, component);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 214)       if (encoding == Encoding.SKIP) continue;
+                                                                                                                                  215)
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 216)       testParseOriginal(codePoint, encoding, component);
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 217)       testParseAlreadyEncoded(codePoint, encoding, component);
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 218)       testToUrl(codePoint, encoding, component);
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 219)       testFromUrl(codePoint, encoding, component);
+                                                                                                                                  220)
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 221)       if (codePoint != '%') {
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 222)         boolean uriEscaped = uriEscapedCodePoints.indexOf(
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 223)             Encoding.IDENTITY.encode(codePoint)) != -1;
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 224)         testUri(codePoint, encoding, component, uriEscaped);
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 225)       }
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 226)     }
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 227)     return this;
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 228)   }
+                                                                                                                                  229)
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 230)   private void testParseAlreadyEncoded(int codePoint, Encoding encoding, Component component) {
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 231)     String encoded = encoding.encode(codePoint);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 232)     String urlString = component.urlString(encoded);
+351b3d6bf okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Jake Wharton  2018-07-06 19:30:55 +0000 233)     HttpUrl url = HttpUrl.get(urlString);
+5df46746c okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 01:48:41 +0000 234)     if (!component.encodedValue(url).equals(encoded)) {
+4b0c09eb6 okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Venil Noronha 2016-04-29 02:35:35 +0000 235)       fail(Util.format("Encoding %s %#x using %s", component, codePoint, encoding));
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 236)     }
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 237)   }
+                                                                                                                                  238)
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 239)   private void testEncodeAndDecode(int codePoint, Component component) {
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 240)     String expected = Encoding.IDENTITY.encode(codePoint);
+351b3d6bf okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Jake Wharton  2018-07-06 19:30:55 +0000 241)     HttpUrl.Builder builder = HttpUrl.get("http://host/").newBuilder();
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 242)     component.set(builder, expected);
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 243)     HttpUrl url = builder.build();
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 244)     String actual = component.get(url);
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 245)     if (!expected.equals(actual)) {
+4b0c09eb6 okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Venil Noronha 2016-04-29 02:35:35 +0000 246)       fail(Util.format("Roundtrip %s %#x %s", component, codePoint, url));
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 247)     }
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 248)   }
+                                                                                                                                  249)
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 250)   private void testParseOriginal(int codePoint, Encoding encoding, Component component) {
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 251)     String encoded = encoding.encode(codePoint);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 252)     if (encoding != Encoding.PERCENT) return;
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 253)     String identity = Encoding.IDENTITY.encode(codePoint);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 254)     String urlString = component.urlString(identity);
+351b3d6bf okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Jake Wharton  2018-07-06 19:30:55 +0000 255)     HttpUrl url = HttpUrl.get(urlString);
+                                                                                                                                  256)
+5df46746c okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 01:48:41 +0000 257)     String s = component.encodedValue(url);
+70cf626bb okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-04 18:56:36 +0000 258)     if (!s.equals(encoded)) {
+4b0c09eb6 okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Venil Noronha 2016-04-29 02:35:35 +0000 259)       fail(Util.format("Encoding %s %#02x using %s", component, codePoint, encoding));
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 260)     }
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 261)   }
+                                                                                                                                  262)
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 263)   private void testToUrl(int codePoint, Encoding encoding, Component component) {
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 264)     String encoded = encoding.encode(codePoint);
+351b3d6bf okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Jake Wharton  2018-07-06 19:30:55 +0000 265)     HttpUrl httpUrl = HttpUrl.get(component.urlString(encoded));
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 266)     URL javaNetUrl = httpUrl.url();
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 267)     if (!javaNetUrl.toString().equals(javaNetUrl.toString())) {
+4b0c09eb6 okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Venil Noronha 2016-04-29 02:35:35 +0000 268)       fail(Util.format("Encoding %s %#x using %s", component, codePoint, encoding));
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 269)     }
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 270)   }
+                                                                                                                                  271)
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 272)   private void testFromUrl(int codePoint, Encoding encoding, Component component) {
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 273)     String encoded = encoding.encode(codePoint);
+351b3d6bf okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Jake Wharton  2018-07-06 19:30:55 +0000 274)     HttpUrl httpUrl = HttpUrl.get(component.urlString(encoded));
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 275)     HttpUrl toAndFromJavaNetUrl = HttpUrl.get(httpUrl.url());
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 276)     if (!toAndFromJavaNetUrl.equals(httpUrl)) {
+4b0c09eb6 okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Venil Noronha 2016-04-29 02:35:35 +0000 277)       fail(Util.format("Encoding %s %#x using %s", component, codePoint, encoding));
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 278)     }
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 279)   }
+                                                                                                                                  280)
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 281)   private void testUri(
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 282)       int codePoint, Encoding encoding, Component component, boolean uriEscaped) {
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 283)     String string = new String(new int[] {codePoint}, 0, 1);
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 284)     String encoded = encoding.encode(codePoint);
+351b3d6bf okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Jake Wharton  2018-07-06 19:30:55 +0000 285)     HttpUrl httpUrl = HttpUrl.get(component.urlString(encoded));
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 286)     URI uri = httpUrl.uri();
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 287)     HttpUrl toAndFromUri = HttpUrl.get(uri);
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 288)     if (uriEscaped) {
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 289)       // The URI has more escaping than the HttpURL. Check that the decoded values still match.
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 290)       if (uri.toString().equals(httpUrl.toString())) {
+4b0c09eb6 okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Venil Noronha 2016-04-29 02:35:35 +0000 291)         fail(Util.format("Encoding %s %#x using %s", component, codePoint, encoding));
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 292)       }
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 293)       if (!component.get(toAndFromUri).equals(string)) {
+4b0c09eb6 okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Venil Noronha 2016-04-29 02:35:35 +0000 294)         fail(Util.format("Encoding %s %#x using %s", component, codePoint, encoding));
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 295)       }
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 296)     } else {
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 297)       // Check that the URI and HttpURL have the exact same escaping.
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 298)       if (!toAndFromUri.equals(httpUrl)) {
+4b0c09eb6 okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Venil Noronha 2016-04-29 02:35:35 +0000 299)         fail(Util.format("Encoding %s %#x using %s", component, codePoint, encoding));
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 300)       }
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 301)       if (!uri.toString().equals(httpUrl.toString())) {
+4b0c09eb6 okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Venil Noronha 2016-04-29 02:35:35 +0000 302)         fail(Util.format("Encoding %s %#x using %s", component, codePoint, encoding));
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 303)       }
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 304)     }
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 305)   }
+                                                                                                                                  306)
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 307)   public enum Encoding {
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 308)     IDENTITY {
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 309)       public String encode(int codePoint) {
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 310)         return new String(new int[] {codePoint}, 0, 1);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 311)       }
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 312)     },
+                                                                                                                                  313)
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 314)     PERCENT {
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 315)       public String encode(int codePoint) {
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 316)         ByteString utf8 = ByteString.encodeUtf8(IDENTITY.encode(codePoint));
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 317)         Buffer percentEncoded = new Buffer();
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 318)         for (int i = 0; i < utf8.size(); i++) {
+4b0c09eb6 okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Venil Noronha 2016-04-29 02:35:35 +0000 319)           percentEncoded.writeUtf8(Util.format("%%%02X", utf8.getByte(i) & 0xff));
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 320)         }
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 321)         return percentEncoded.readUtf8();
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 322)       }
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 323)     },
+                                                                                                                                  324)
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 325)     SKIP;
+                                                                                                                                  326)
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 327)     public String encode(int codePoint) {
+110947795 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 00:34:20 +0000 328)       throw new UnsupportedOperationException();
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 329)     }
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 330)   }
+                                                                                                                                  331)
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 332)   public enum Component {
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 333)     USER {
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 334)       @Override public String urlString(String value) {
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 335)         return "http://" + value + "@example.com/";
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 336)       }
+                                                                                                                                  337)
+5df46746c okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 01:48:41 +0000 338)       @Override public String encodedValue(HttpUrl url) {
+5df46746c okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 01:48:41 +0000 339)         return url.encodedUsername();
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 340)       }
+                                                                                                                                  341)
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 342)       @Override public void set(HttpUrl.Builder builder, String value) {
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 343)         builder.username(value);
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 344)       }
+                                                                                                                                  345)
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 346)       @Override public String get(HttpUrl url) {
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 347)         return url.username();
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 348)       }
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 349)     },
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 350)     PASSWORD {
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 351)       @Override public String urlString(String value) {
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 352)         return "http://:" + value + "@example.com/";
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 353)       }
+                                                                                                                                  354)
+5df46746c okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 01:48:41 +0000 355)       @Override public String encodedValue(HttpUrl url) {
+5df46746c okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 01:48:41 +0000 356)         return url.encodedPassword();
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 357)       }
+                                                                                                                                  358)
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 359)       @Override public void set(HttpUrl.Builder builder, String value) {
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 360)         builder.password(value);
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 361)       }
+                                                                                                                                  362)
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 363)       @Override public String get(HttpUrl url) {
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 364)         return url.password();
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 365)       }
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 366)     },
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 367)     PATH {
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 368)       @Override public String urlString(String value) {
+70cf626bb okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-04 18:56:36 +0000 369)         return "http://example.com/a" + value + "z/";
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 370)       }
+                                                                                                                                  371)
+5df46746c okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 01:48:41 +0000 372)       @Override public String encodedValue(HttpUrl url) {
+5df46746c okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 01:48:41 +0000 373)         String path = url.encodedPath();
+70cf626bb okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-04 18:56:36 +0000 374)         return path.substring(2, path.length() - 2);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 375)       }
+                                                                                                                                  376)
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 377)       @Override public void set(HttpUrl.Builder builder, String value) {
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 378)         builder.addPathSegment("a" + value + "z");
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 379)       }
+                                                                                                                                  380)
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 381)       @Override public String get(HttpUrl url) {
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 382)         String pathSegment = url.pathSegments().get(0);
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 383)         return pathSegment.substring(1, pathSegment.length() - 1);
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 384)       }
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 385)     },
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 386)     QUERY {
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 387)       @Override public String urlString(String value) {
+70cf626bb okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-04 18:56:36 +0000 388)         return "http://example.com/?a" + value + "z";
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 389)       }
+                                                                                                                                  390)
+5df46746c okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 01:48:41 +0000 391)       @Override public String encodedValue(HttpUrl url) {
+5df46746c okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 01:48:41 +0000 392)         String query = url.encodedQuery();
+70cf626bb okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-04 18:56:36 +0000 393)         return query.substring(1, query.length() - 1);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 394)       }
+                                                                                                                                  395)
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 396)       @Override public void set(HttpUrl.Builder builder, String value) {
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 397)         builder.query("a" + value + "z");
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 398)       }
+                                                                                                                                  399)
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 400)       @Override public String get(HttpUrl url) {
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 401)         String query = url.query();
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 402)         return query.substring(1, query.length() - 1);
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 403)       }
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 404)     },
+9a7b6715d okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Jesse Wilson  2018-02-19 18:26:15 +0000 405)     QUERY_VALUE {
+9a7b6715d okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Jesse Wilson  2018-02-19 18:26:15 +0000 406)       @Override public String urlString(String value) {
+9a7b6715d okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Jesse Wilson  2018-02-19 18:26:15 +0000 407)         return "http://example.com/?q=a" + value + "z";
+9a7b6715d okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Jesse Wilson  2018-02-19 18:26:15 +0000 408)       }
+                                                                                                                                  409)
+9a7b6715d okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Jesse Wilson  2018-02-19 18:26:15 +0000 410)       @Override public String encodedValue(HttpUrl url) {
+9a7b6715d okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Jesse Wilson  2018-02-19 18:26:15 +0000 411)         String query = url.encodedQuery();
+9a7b6715d okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Jesse Wilson  2018-02-19 18:26:15 +0000 412)         return query.substring(3, query.length() - 1);
+9a7b6715d okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Jesse Wilson  2018-02-19 18:26:15 +0000 413)       }
+                                                                                                                                  414)
+9a7b6715d okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Jesse Wilson  2018-02-19 18:26:15 +0000 415)       @Override public void set(HttpUrl.Builder builder, String value) {
+9a7b6715d okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Jesse Wilson  2018-02-19 18:26:15 +0000 416)         builder.addQueryParameter("q", "a" + value + "z");
+9a7b6715d okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Jesse Wilson  2018-02-19 18:26:15 +0000 417)       }
+                                                                                                                                  418)
+9a7b6715d okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Jesse Wilson  2018-02-19 18:26:15 +0000 419)       @Override public String get(HttpUrl url) {
+9a7b6715d okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Jesse Wilson  2018-02-19 18:26:15 +0000 420)         String value = url.queryParameter("q");
+9a7b6715d okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Jesse Wilson  2018-02-19 18:26:15 +0000 421)         return value.substring(1, value.length() - 1);
+9a7b6715d okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Jesse Wilson  2018-02-19 18:26:15 +0000 422)       }
+9a7b6715d okhttp-tests/src/test/java/okhttp3/UrlComponentEncodingTester.java             (Jesse Wilson  2018-02-19 18:26:15 +0000 423)     },
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 424)     FRAGMENT {
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 425)       @Override public String urlString(String value) {
+70cf626bb okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-04 18:56:36 +0000 426)         return "http://example.com/#a" + value + "z";
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 427)       }
+                                                                                                                                  428)
+5df46746c okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 01:48:41 +0000 429)       @Override public String encodedValue(HttpUrl url) {
+5df46746c okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 01:48:41 +0000 430)         String fragment = url.encodedFragment();
+70cf626bb okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-04 18:56:36 +0000 431)         return fragment.substring(1, fragment.length() - 1);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 432)       }
+                                                                                                                                  433)
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 434)       @Override public void set(HttpUrl.Builder builder, String value) {
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 435)         builder.fragment("a" + value + "z");
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 436)       }
+                                                                                                                                  437)
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 438)       @Override public String get(HttpUrl url) {
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 439)         String fragment = url.fragment();
+080e7536a okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-11-01 17:32:27 +0000 440)         return fragment.substring(1, fragment.length() - 1);
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 441)       }
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 442)     };
+                                                                                                                                  443)
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 444)     public abstract String urlString(String value);
+                                                                                                                                  445)
+5df46746c okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-12 01:48:41 +0000 446)     public abstract String encodedValue(HttpUrl url);
+                                                                                                                                  447)
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 448)     public abstract void set(HttpUrl.Builder builder, String value);
+                                                                                                                                  449)
+994b8a387 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-13 00:58:57 +0000 450)     public abstract String get(HttpUrl url);
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 451)   }
+1ac039d07 okhttp-tests/src/test/java/com/squareup/okhttp/UrlComponentEncodingTester.java (jwilson       2015-05-01 02:34:36 +0000 452) }

@@ -86,6 +86,7 @@ import gr.uom.java.xmi.diff.UMLClassBaseDiff;
 import gr.uom.java.xmi.diff.UMLClassDiff;
 import gr.uom.java.xmi.diff.UMLClassMoveDiff;
 import gr.uom.java.xmi.diff.UMLClassRenameDiff;
+import gr.uom.java.xmi.diff.UMLEnumConstantDiff;
 import gr.uom.java.xmi.diff.UMLModelDiff;
 
 public class MethodTrackerChangeHistory extends AbstractChangeHistory<Method> {
@@ -585,6 +586,19 @@ public class MethodTrackerChangeHistory extends AbstractChangeHistory<Method> {
         return false;
     }
 
+    /** Checks if the method belongs to the body of an enum constant, which RefactoringMiner compares with the enum constant. */
+    private boolean isMethodOfEnumConstantMatched(UMLClassBaseDiff classDiff, Set<Method> leftMethodSet, Version currentVersion, Version parentVersion, Predicate<Method> equalOperator, Change.Type changeType) {
+        for (UMLEnumConstantDiff enumConstantDiff : classDiff.getEnumConstantDiffList()) {
+            if (enumConstantDiff.getAnonymousClassDiff().isPresent()) {
+                for (UMLOperationBodyMapper mapper : enumConstantDiff.getAnonymousClassDiff().get().getOperationBodyMapperList()) {
+                    if (addMethodChange(currentVersion, parentVersion, equalOperator, leftMethodSet, null, mapper.getContainer1(), mapper.getContainer2(), changeType))
+                        return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public Set<Method> isMethodContainerChanged(UMLModelDiff umlModelDiffAll, Collection<Refactoring> refactorings, Version currentVersion, Version parentVersion, Predicate<Method> equalOperator, List<UMLClassMoveDiff> classMovedDiffList) {
         Set<Method> leftMethodSet = new HashSet<>();
         boolean found = false;
@@ -725,6 +739,8 @@ public class MethodTrackerChangeHistory extends AbstractChangeHistory<Method> {
                 		}
                 	}
                 }
+                if (!found)
+                    found = isMethodOfEnumConstantMatched(classRenameDiff, leftMethodSet, currentVersion, parentVersion, equalOperator, changeType);
                 for (Pair<UMLAttribute, UMLAttribute> pair : classRenameDiff.getCommonAtrributes()) {
                 	if (found)
                         break;
@@ -779,6 +795,8 @@ public class MethodTrackerChangeHistory extends AbstractChangeHistory<Method> {
                 		}
                 	}
                 }
+                if (!found)
+                    found = isMethodOfEnumConstantMatched(classMoveDiff, leftMethodSet, currentVersion, parentVersion, equalOperator, changeType);
                 for (Pair<UMLAttribute, UMLAttribute> pair : classMoveDiff.getCommonAtrributes()) {
                 	if (found)
                         break;
@@ -830,6 +848,8 @@ public class MethodTrackerChangeHistory extends AbstractChangeHistory<Method> {
                 		}
                 	}
                 }
+            	if (!found)
+            	    found = isMethodOfEnumConstantMatched(classDiff, leftMethodSet, currentVersion, parentVersion, equalOperator, changeType);
             	for (Pair<UMLAttribute, UMLAttribute> pair : classDiff.getCommonAtrributes()) {
                 	if (found)
                         break;

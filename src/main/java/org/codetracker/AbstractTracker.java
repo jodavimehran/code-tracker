@@ -53,6 +53,7 @@ import gr.uom.java.xmi.diff.UMLClassBaseDiff;
 import gr.uom.java.xmi.diff.UMLClassDiff;
 import gr.uom.java.xmi.diff.UMLClassMoveDiff;
 import gr.uom.java.xmi.diff.UMLClassRenameDiff;
+import gr.uom.java.xmi.diff.UMLEnumConstantDiff;
 import gr.uom.java.xmi.diff.UMLModelDiff;
 
 public abstract class AbstractTracker {
@@ -277,6 +278,15 @@ public abstract class AbstractTracker {
 		        				break;
 		        			}
 		        		}
+	        		}
+	        	}
+	        	for (UMLEnumConstantDiff enumConstantDiff : classDiff.getEnumConstantDiffList()) {
+	        		if (enumConstantDiff.getAnonymousClassDiff().isPresent()) {
+	        			UMLAbstractClassDiff result = searchRecursively(className, enumConstantDiff.getAnonymousClassDiff().get());
+	        			if (result != null) {
+	        				sameNameDiff = result;
+	        				break;
+	        			}
 	        		}
 	        	}
 	        	for (Pair<UMLAttribute, UMLAttribute> pair : classDiff.getCommonAtrributes()) {
