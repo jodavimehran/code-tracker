@@ -240,8 +240,16 @@ public class FileTrackerImpl extends BaseTracker {
 			List<String> commits = null;
 			String lastFileName = null;
 			ClassTrackerChangeHistory startClassChangeHistory = (ClassTrackerChangeHistory) programElementMap.get(startClass);
-			while (!startClassChangeHistory.isEmpty()) {
+			UnfinishedBranches unfinishedBranches = new UnfinishedBranches(programElementMap);
+			while (!startClassChangeHistory.isEmpty() || unfinishedBranches.hasOpenHistories()) {
 				Class currentClass = startClassChangeHistory.poll();
+				if (currentClass == null) {
+					UnfinishedBranches.Branch branch = unfinishedBranches.poll();
+					currentClass = branch.clazz;
+					commits = branch.commits;
+					analysedCommits = branch.analysedCommits;
+					lastFileName = currentClass.getFilePath();
+				}
 				if (currentClass.isAdded()) {
 					commits = null;
 					continue;
@@ -251,8 +259,11 @@ public class FileTrackerImpl extends BaseTracker {
 					commits = getCommits(repository, currentClass.getVersion().getId(), lastFileName, git);
 					analysedCommits.clear();
 				}
-				if (analysedCommits.containsAll(commits))
-					break;
+				if (analysedCommits.containsAll(commits)) {
+					if (unfinishedBranches.isEmpty())
+						break;
+					continue;
+				}
 				for (String commitId : commits) {
 					if (analysedCommits.contains(commitId))
 						continue;
@@ -283,6 +294,7 @@ public class FileTrackerImpl extends BaseTracker {
 							if (codeElement != null && !codeElement.isAdded()) {
 								BaseCodeElement right = getCodeElement(rightModel, currentVersion, codeElement);
 								if (right == null) {
+									changeHistory.addFirst(codeElement);
 									continue;
 								}
 								BaseCodeElement left = right.of(parentVersion);
@@ -301,6 +313,7 @@ public class FileTrackerImpl extends BaseTracker {
 					//the merged branch has the same content in another source folder, its history continues in that file
 					Pair<UMLModel, Version> other = identicalFileInOtherFolderOfNonFirstParent(commitId, rightClass);
 					if (other != null && continueInOtherFolder(other.getLeft(), other.getRight(), rightModel, rightClass, currentVersion, startClass)) {
+						unfinishedBranches.add(currentClass, commits, analysedCommits);
 						break;
 					}
 					UMLModel leftModel = getUMLModel(parentCommitId, Collections.singleton(rightClass.getFilePath()));
@@ -326,6 +339,12 @@ public class FileTrackerImpl extends BaseTracker {
 					boolean modifiersChanged = false;
 					if(leftClass == null) {
 						leftClass = getClass(leftModel, parentVersion, rightClass::equalIdentifierIgnoringVersionAndModifiers);
+						if(leftClass != null)
+							modifiersChanged = true;
+					}
+					if(leftClass == null) {
+						//the annotations change together with the modifiers, or the class becomes an enum or a record
+						leftClass = getClass(leftModel, parentVersion, c -> c.getFilePath().equals(rightClass.getFilePath()) && c.getUmlClass().getName().equals(rightClass.getUmlClass().getName()));
 						if(leftClass != null)
 							modifiersChanged = true;
 					}
@@ -644,6 +663,9 @@ public class FileTrackerImpl extends BaseTracker {
 						startImportChangeHistory.add(importBefore);
 						startImportChangeHistory.get().connectRelatedNodes();
 					}
+					else {
+						startImportChangeHistory.addFirst(currentImport);
+					}
 				}
 			}
 			else if (key instanceof Comment) {
@@ -661,6 +683,9 @@ public class FileTrackerImpl extends BaseTracker {
 						startCommentChangeHistory.add(commentBefore);
 						startCommentChangeHistory.get().connectRelatedNodes();
 					}
+					else {
+						startCommentChangeHistory.addFirst(currentComment);
+					}
 				}
 			}
 			else if (key instanceof Annotation) {
@@ -677,6 +702,9 @@ public class FileTrackerImpl extends BaseTracker {
 						startAnnotationChangeHistory.get().handleAdd(annotationBefore, rightAnnotation, "added with class");
 						startAnnotationChangeHistory.add(annotationBefore);
 						startAnnotationChangeHistory.get().connectRelatedNodes();
+					}
+					else {
+						startAnnotationChangeHistory.addFirst(currentAnnotation);
 					}
 				}
 			}
@@ -825,6 +853,9 @@ public class FileTrackerImpl extends BaseTracker {
 									startCommentChangeHistory.add(commentBefore);
 									startCommentChangeHistory.get().connectRelatedNodes();
 								}
+								else {
+									startCommentChangeHistory.addFirst(currentComment);
+								}
 							}
 						}
 						else if (key2 instanceof Annotation) {
@@ -839,6 +870,9 @@ public class FileTrackerImpl extends BaseTracker {
 									startAnnotationChangeHistory.get().handleAdd(annotationBefore, rightAnnotation, "added with inner class");
 									startAnnotationChangeHistory.add(annotationBefore);
 									startAnnotationChangeHistory.get().connectRelatedNodes();
+								}
+								else {
+									startAnnotationChangeHistory.addFirst(currentAnnotation);
 								}
 							}
 						}

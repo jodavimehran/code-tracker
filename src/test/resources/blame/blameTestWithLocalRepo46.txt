@@ -1,0 +1,611 @@
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 1)   /*
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 2)    * Copyright 2002-2022 the original author or authors.
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 3)    *
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 4)    * Licensed under the Apache License, Version 2.0 (the "License");
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 5)    * you may not use this file except in compliance with the License.
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 6)    * You may obtain a copy of the License at
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 7)    *
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 8)    *      https://www.apache.org/licenses/LICENSE-2.0
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 9)    *
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 10)   * Unless required by applicable law or agreed to in writing, software
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 11)   * distributed under the License is distributed on an "AS IS" BASIS,
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 12)   * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 13)   * See the License for the specific language governing permissions and
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 14)   * limitations under the License.
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 15)   */
+                                                                                                                                16)
+d198c4426 spring-core/src/main/java/org/springframework/util/MimeTypeUtils.java      (Juergen Hoeller 2020-08-26 12:35:01 +0000 17)  package org.springframework.util;
+                                                                                                                                18)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 19)  import java.util.Queue;
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 20)  import java.util.concurrent.ConcurrentHashMap;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 21)  import java.util.concurrent.ConcurrentLinkedQueue;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 22)  import java.util.concurrent.ConcurrentMap;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 23)  import java.util.concurrent.atomic.AtomicInteger;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 24)  import java.util.concurrent.atomic.AtomicLong;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 25)  import java.util.concurrent.atomic.AtomicReference;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 26)  import java.util.concurrent.locks.Lock;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 27)  import java.util.concurrent.locks.ReentrantLock;
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 28)  import java.util.function.Function;
+                                                                                                                                29)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 30)  import org.springframework.lang.Nullable;
+                                                                                                                                31)
+1bf3b36ce spring-core/src/main/java/org/springframework/util/MimeTypeUtils.java      (Brian Clozel    2019-02-05 14:06:33 +0000 32)  /**
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 33)   * Simple LRU (Least Recently Used) cache, bounded by a specified cache capacity.
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 34)   * <p>This is a simplified, opinionated implementation of a LRU cache for internal
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 35)   * use in Spring Framework. It is inspired from
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 36)   * <a href="https://github.com/ben-manes/concurrentlinkedhashmap">ConcurrentLinkedHashMap</a>.
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 37)   * <p>Read and write operations are internally recorded in dedicated buffers,
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 38)   * then drained at chosen times to avoid contention.
+d198c4426 spring-core/src/main/java/org/springframework/util/MimeTypeUtils.java      (Juergen Hoeller 2020-08-26 12:35:01 +0000 39)   *
+d198c4426 spring-core/src/main/java/org/springframework/util/MimeTypeUtils.java      (Juergen Hoeller 2020-08-26 12:35:01 +0000 40)   * @author Brian Clozel
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 41)   * @author Ben Manes
+d198c4426 spring-core/src/main/java/org/springframework/util/MimeTypeUtils.java      (Juergen Hoeller 2020-08-26 12:35:01 +0000 42)   * @since 5.3
+d198c4426 spring-core/src/main/java/org/springframework/util/MimeTypeUtils.java      (Juergen Hoeller 2020-08-26 12:35:01 +0000 43)   * @param <K> the type of the key used for cache retrieval
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 44)   * @param <V> the type of the cached values, does not allow null values
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 45)   * @see #get(Object)
+d198c4426 spring-core/src/main/java/org/springframework/util/MimeTypeUtils.java      (Juergen Hoeller 2020-08-26 12:35:01 +0000 46)   */
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 47)  @SuppressWarnings({"unchecked"})
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 48)  public final class ConcurrentLruCache<K, V> {
+                                                                                                                                49)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 50)  	private final int capacity;
+                                                                                                                                51)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 52)  	private final AtomicInteger currentSize = new AtomicInteger();
+                                                                                                                                53)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 54)  	private final ConcurrentMap<K, Node<K, V>> cache;
+                                                                                                                                55)
+ba8849dda spring-core/src/main/java/org/springframework/util/MimeTypeUtils.java      (Brian Clozel    2019-02-05 13:33:43 +0000 56)  	private final Function<K, V> generator;
+                                                                                                                                57)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 58)  	private final ReadOperations<K, V> readOperations;
+                                                                                                                                59)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 60)  	private final WriteOperations writeOperations;
+                                                                                                                                61)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 62)  	private final Lock evictionLock = new ReentrantLock();
+                                                                                                                                63)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 64)  	/*
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 65)  	 * Queue that contains all ACTIVE cache entries, ordered with least recently used entries first.
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 66)  	 * Read and write operations are buffered and periodically processed to reorder the queue.
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 67)  	 */
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 68)  	private final EvictionQueue<K, V> evictionQueue = new EvictionQueue<>();
+                                                                                                                                69)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 70)  	private final AtomicReference<DrainStatus> drainStatus = new AtomicReference<>(DrainStatus.IDLE);
+                                                                                                                                71)
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 72)  	/**
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 73)  	 * Create a new cache instance with the given capacity and generator function.
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 74)  	 * @param capacity the maximum number of entries in the cache
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 75)  	 * (0 indicates no caching, always generating a new value)
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 76)  	 * @param generator a function to generate a new value for a given key
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 77)  	 */
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 78)  	public ConcurrentLruCache(int capacity, Function<K, V> generator) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 79)  		this(capacity, generator, 16);
+ba8849dda spring-core/src/main/java/org/springframework/util/MimeTypeUtils.java      (Brian Clozel    2019-02-05 13:33:43 +0000 80)  	}
+                                                                                                                                81)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 82)  	private ConcurrentLruCache(int capacity, Function<K, V> generator, int concurrencyLevel) {
+2aa78889d spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Sam Brannen     2022-11-15 11:31:01 +0000 83)  		Assert.isTrue(capacity > 0, "Capacity must be > 0");
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 84)  		this.capacity = capacity;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 85)  		this.cache = new ConcurrentHashMap<>(16, 0.75f, concurrencyLevel);
+ba8849dda spring-core/src/main/java/org/springframework/util/MimeTypeUtils.java      (Brian Clozel    2019-02-05 13:33:43 +0000 86)  		this.generator = generator;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 87)  		this.readOperations = new ReadOperations<>(this.evictionQueue);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 88)  		this.writeOperations = new WriteOperations();
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 89)  	}
+                                                                                                                                90)
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 91)  	/**
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 92)  	 * Retrieve an entry from the cache, potentially triggering generation of the value.
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 93)  	 * @param key the key to retrieve the entry for
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 94)  	 * @return the cached or newly generated value
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 95)  	 */
+4c9ae6494 spring-core/src/main/java/org/springframework/util/MimeTypeUtils.java      (Juergen Hoeller 2019-02-05 14:38:41 +0000 96)  	public V get(K key) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 97)  		final Node<K, V> node = this.cache.get(key);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 98)  		if (node == null) {
+ba8849dda spring-core/src/main/java/org/springframework/util/MimeTypeUtils.java      (Brian Clozel    2019-02-05 13:33:43 +0000 99)  			V value = this.generator.apply(key);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 100) 			put(key, value);
+ba8849dda spring-core/src/main/java/org/springframework/util/MimeTypeUtils.java      (Brian Clozel    2019-02-05 13:33:43 +0000 101) 			return value;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 102) 		}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 103) 		processRead(node);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 104) 		return node.getValue();
+ba8849dda spring-core/src/main/java/org/springframework/util/MimeTypeUtils.java      (Brian Clozel    2019-02-05 13:33:43 +0000 105) 	}
+                                                                                                                                106)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 107) 	private void put(K key, V value) {
+2aa78889d spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Sam Brannen     2022-11-15 11:31:01 +0000 108) 		Assert.notNull(key, "key must not be null");
+2aa78889d spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Sam Brannen     2022-11-15 11:31:01 +0000 109) 		Assert.notNull(value, "value must not be null");
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 110) 		final CacheEntry<V> cacheEntry = new CacheEntry<>(value, CacheEntryState.ACTIVE);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 111) 		final Node<K, V> node = new Node<>(key, cacheEntry);
+fc47d25bc spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-09-02 08:55:40 +0000 112) 		final Node<K, V> prior = this.cache.putIfAbsent(node.key, node);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 113) 		if (prior == null) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 114) 			processWrite(new AddTask(node));
+713a11281 spring-core/src/main/java/org/springframework/util/MimeTypeUtils.java      (Kwangyong Kim   2020-03-22 20:48:55 +0000 115) 		}
+713a11281 spring-core/src/main/java/org/springframework/util/MimeTypeUtils.java      (Kwangyong Kim   2020-03-22 20:48:55 +0000 116) 		else {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 117) 			processRead(prior);
+713a11281 spring-core/src/main/java/org/springframework/util/MimeTypeUtils.java      (Kwangyong Kim   2020-03-22 20:48:55 +0000 118) 		}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 119) 	}
+                                                                                                                                120)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 121) 	private void processRead(Node<K, V> node) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 122) 		boolean drainRequested = this.readOperations.recordRead(node);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 123) 		final DrainStatus status = this.drainStatus.get();
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 124) 		if (status.shouldDrainBuffers(drainRequested)) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 125) 			drainOperations();
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 126) 		}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 127) 	}
+                                                                                                                                128)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 129) 	private void processWrite(Runnable task) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 130) 		this.writeOperations.add(task);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 131) 		this.drainStatus.lazySet(DrainStatus.REQUIRED);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 132) 		drainOperations();
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 133) 	}
+                                                                                                                                134)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 135) 	private void drainOperations() {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 136) 		if (this.evictionLock.tryLock()) {
+ba8849dda spring-core/src/main/java/org/springframework/util/MimeTypeUtils.java      (Brian Clozel    2019-02-05 13:33:43 +0000 137) 			try {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 138) 				this.drainStatus.lazySet(DrainStatus.PROCESSING);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 139) 				this.readOperations.drain();
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 140) 				this.writeOperations.drain();
+ba8849dda spring-core/src/main/java/org/springframework/util/MimeTypeUtils.java      (Brian Clozel    2019-02-05 13:33:43 +0000 141) 			}
+ba8849dda spring-core/src/main/java/org/springframework/util/MimeTypeUtils.java      (Brian Clozel    2019-02-05 13:33:43 +0000 142) 			finally {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 143) 				this.drainStatus.compareAndSet(DrainStatus.PROCESSING, DrainStatus.IDLE);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 144) 				this.evictionLock.unlock();
+ba8849dda spring-core/src/main/java/org/springframework/util/MimeTypeUtils.java      (Brian Clozel    2019-02-05 13:33:43 +0000 145) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 146) 		}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 147) 	}
+                                                                                                                                148)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 149) 	/**
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 150) 	 * Return the maximum number of entries in the cache.
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 151) 	 * @see #size()
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 152) 	 */
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 153) 	public int capacity() {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 154) 		return this.capacity;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 155) 	}
+                                                                                                                                156)
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 157) 	/**
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 158) 	 * Return the maximum number of entries in the cache.
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 159) 	 * @deprecated in favor of {@link #capacity()} as of 6.0.
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 160) 	 */
+321092ce6 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Sam Brannen     2022-09-20 12:34:24 +0000 161) 	@Deprecated(since = "6.0")
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 162) 	public int sizeLimit() {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 163) 		return this.capacity;
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 164) 	}
+                                                                                                                                165)
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 166) 	/**
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 167) 	 * Return the current size of the cache.
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 168) 	 * @see #capacity()
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 169) 	 */
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 170) 	public int size() {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 171) 		return this.cache.size();
+d198c4426 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-08-26 12:35:01 +0000 172) 	}
+                                                                                                                                173)
+73eefeac5 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-10-24 21:48:13 +0000 174) 	/**
+73eefeac5 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-10-24 21:48:13 +0000 175) 	 * Immediately remove all entries from this cache.
+73eefeac5 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-10-24 21:48:13 +0000 176) 	 */
+73eefeac5 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-10-24 21:48:13 +0000 177) 	public void clear() {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 178) 		this.evictionLock.lock();
+73eefeac5 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-10-24 21:48:13 +0000 179) 		try {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 180) 			Node<K, V> node;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 181) 			while ((node = this.evictionQueue.poll()) != null) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 182) 				this.cache.remove(node.key, node);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 183) 				markAsRemoved(node);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 184) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 185) 			this.readOperations.clear();
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 186) 			this.writeOperations.drainAll();
+73eefeac5 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-10-24 21:48:13 +0000 187) 		}
+73eefeac5 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-10-24 21:48:13 +0000 188) 		finally {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 189) 			this.evictionLock.unlock();
+73eefeac5 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-10-24 21:48:13 +0000 190) 		}
+73eefeac5 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-10-24 21:48:13 +0000 191) 	}
+                                                                                                                                192)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 193) 	/*
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 194) 	 * Transition the node to the {@code removed} state and decrement the current size of the cache.
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 195) 	 */
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 196) 	private void markAsRemoved(Node<K, V> node) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 197) 		for (; ; ) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 198) 			CacheEntry<V> current = node.get();
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 199) 			CacheEntry<V> removed = new CacheEntry<>(current.value, CacheEntryState.REMOVED);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 200) 			if (node.compareAndSet(current, removed)) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 201) 				this.currentSize.lazySet(this.currentSize.get() - 1);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 202) 				return;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 203) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 204) 		}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 205) 	}
+                                                                                                                                206)
+73eefeac5 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-10-24 21:48:13 +0000 207) 	/**
+73eefeac5 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-10-24 21:48:13 +0000 208) 	 * Determine whether the given key is present in this cache.
+73eefeac5 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-10-24 21:48:13 +0000 209) 	 * @param key the key to check for
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 210) 	 * @return {@code true} if the key is present, {@code false} if there was no matching key
+73eefeac5 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-10-24 21:48:13 +0000 211) 	 */
+73eefeac5 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-10-24 21:48:13 +0000 212) 	public boolean contains(K key) {
+73eefeac5 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-10-24 21:48:13 +0000 213) 		return this.cache.containsKey(key);
+73eefeac5 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-10-24 21:48:13 +0000 214) 	}
+                                                                                                                                215)
+73eefeac5 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-10-24 21:48:13 +0000 216) 	/**
+73eefeac5 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-10-24 21:48:13 +0000 217) 	 * Immediately remove the given key and any associated value.
+73eefeac5 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-10-24 21:48:13 +0000 218) 	 * @param key the key to evict the entry for
+73eefeac5 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-10-24 21:48:13 +0000 219) 	 * @return {@code true} if the key was present before,
+73eefeac5 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-10-24 21:48:13 +0000 220) 	 * {@code false} if there was no matching key
+73eefeac5 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-10-24 21:48:13 +0000 221) 	 */
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 222) 	@Nullable
+73eefeac5 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-10-24 21:48:13 +0000 223) 	public boolean remove(K key) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 224) 		final Node<K, V> node = this.cache.remove(key);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 225) 		if (node == null) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 226) 			return false;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 227) 		}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 228) 		markForRemoval(node);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 229) 		processWrite(new RemovalTask(node));
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 230) 		return true;
+73eefeac5 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Juergen Hoeller 2020-10-24 21:48:13 +0000 231) 	}
+                                                                                                                                232)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 233) 	/*
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 234) 	 * Transition the node from the {@code active} state to the {@code pending removal} state,
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 235) 	 * if the transition is valid.
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 236) 	 */
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 237) 	private void markForRemoval(Node<K, V> node) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 238) 		for (; ; ) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 239) 			final CacheEntry<V> current = node.get();
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 240) 			if (!current.isActive()) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 241) 				return;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 242) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 243) 			final CacheEntry<V> pendingRemoval = new CacheEntry<>(current.value, CacheEntryState.PENDING_REMOVAL);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 244) 			if (node.compareAndSet(current, pendingRemoval)) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 245) 				return;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 246) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 247) 		}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 248) 	}
+                                                                                                                                249)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 250) 	/**
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 251) 	 * Write operation recorded when a new entry is added to the cache.
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 252) 	 */
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 253) 	private final class AddTask implements Runnable {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 254) 		final Node<K, V> node;
+                                                                                                                                255)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 256) 		AddTask(Node<K, V> node) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 257) 			this.node = node;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 258) 		}
+                                                                                                                                259)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 260) 		@Override
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 261) 		public void run() {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 262) 			currentSize.lazySet(currentSize.get() + 1);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 263) 			if (this.node.get().isActive()) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 264) 				evictionQueue.add(this.node);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 265) 				evictEntries();
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 266) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 267) 		}
+                                                                                                                                268)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 269) 		private void evictEntries() {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 270) 			while (currentSize.get() > capacity) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 271) 				final Node<K, V> node = evictionQueue.poll();
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 272) 				if (node == null) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 273) 					return;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 274) 				}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 275) 				cache.remove(node.key, node);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 276) 				markAsRemoved(node);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 277) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 278) 		}
+                                                                                                                                279)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 280) 	}
+                                                                                                                                281)
+                                                                                                                                282)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 283) 	/**
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 284) 	 * Write operation recorded when an entry is removed to the cache.
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 285) 	 */
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 286) 	private final class RemovalTask implements Runnable {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 287) 		final Node<K, V> node;
+                                                                                                                                288)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 289) 		RemovalTask(Node<K, V> node) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 290) 			this.node = node;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 291) 		}
+                                                                                                                                292)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 293) 		@Override
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 294) 		public void run() {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 295) 			evictionQueue.remove(this.node);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 296) 			markAsRemoved(this.node);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 297) 		}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 298) 	}
+                                                                                                                                299)
+                                                                                                                                300)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 301) 	/*
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 302) 	 * Draining status for the read/write buffers.
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 303) 	 */
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 304) 	private enum DrainStatus {
+                                                                                                                                305)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 306) 		/*
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 307) 		 * No drain operation currently running.
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 308) 		 */
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 309) 		IDLE {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 310) 			@Override
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 311) 			boolean shouldDrainBuffers(boolean delayable) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 312) 				return !delayable;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 313) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 314) 		},
+                                                                                                                                315)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 316) 		/*
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 317) 		 * A drain operation is required due to a pending write modification.
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 318) 		 */
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 319) 		REQUIRED {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 320) 			@Override
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 321) 			boolean shouldDrainBuffers(boolean delayable) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 322) 				return true;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 323) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 324) 		},
+                                                                                                                                325)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 326) 		/*
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 327) 		 * A drain operation is in progress.
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 328) 		 */
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 329) 		PROCESSING {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 330) 			@Override
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 331) 			boolean shouldDrainBuffers(boolean delayable) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 332) 				return false;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 333) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 334) 		};
+                                                                                                                                335)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 336) 		/**
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 337) 		 * Determine whether the buffers should be drained.
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 338) 		 * @param delayable if a drain should be delayed until required
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 339) 		 * @return if a drain should be attempted
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 340) 		 */
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 341) 		abstract boolean shouldDrainBuffers(boolean delayable);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 342) 	}
+                                                                                                                                343)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 344) 	private enum CacheEntryState {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 345) 		ACTIVE, PENDING_REMOVAL, REMOVED
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 346) 	}
+                                                                                                                                347)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 348) 	private record CacheEntry<V>(V value, CacheEntryState state) {
+                                                                                                                                349)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 350) 		boolean isActive() {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 351) 			return this.state == CacheEntryState.ACTIVE;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 352) 		}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 353) 	}
+                                                                                                                                354)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 355) 	private static final class ReadOperations<K, V> {
+                                                                                                                                356)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 357) 		private static final int BUFFER_COUNT = detectNumberOfBuffers();
+                                                                                                                                358)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 359) 		private static int detectNumberOfBuffers() {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 360) 			int availableProcessors = Runtime.getRuntime().availableProcessors();
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 361) 			return 1 << (Integer.SIZE - Integer.numberOfLeadingZeros(availableProcessors - 1));
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 362) 		}
+                                                                                                                                363)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 364) 		private static final int BUFFERS_MASK = BUFFER_COUNT - 1;
+                                                                                                                                365)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 366) 		private static final int MAX_PENDING_OPERATIONS = 32;
+                                                                                                                                367)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 368) 		private static final int MAX_DRAIN_COUNT = 2 * MAX_PENDING_OPERATIONS;
+                                                                                                                                369)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 370) 		private static final int BUFFER_SIZE = 2 * MAX_DRAIN_COUNT;
+                                                                                                                                371)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 372) 		private static final int BUFFER_INDEX_MASK = BUFFER_SIZE - 1;
+                                                                                                                                373)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 374) 		/*
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 375) 		 * Number of operations recorded, for each buffer
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 376) 		 */
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 377) 		private final AtomicLong[] recordedCount = new AtomicLong[BUFFER_COUNT];
+                                                                                                                                378)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 379) 		/*
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 380) 		 * Number of operations read, for each buffer
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 381) 		 */
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 382) 		private final long[] readCount = new long[BUFFER_COUNT];
+                                                                                                                                383)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 384) 		/*
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 385) 		 * Number of operations processed, for each buffer
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 386) 		 */
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 387) 		private final AtomicLong[] processedCount = new AtomicLong[BUFFER_COUNT];
+                                                                                                                                388)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 389) 		@SuppressWarnings("rawtypes")
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 390) 		private final AtomicReference<Node<K, V>>[][] buffers = new AtomicReference[BUFFER_COUNT][BUFFER_SIZE];
+                                                                                                                                391)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 392) 		private final EvictionQueue<K, V> evictionQueue;
+                                                                                                                                393)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 394) 		@SuppressWarnings("rawtypes")
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 395) 		ReadOperations(EvictionQueue<K, V> evictionQueue) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 396) 			this.evictionQueue = evictionQueue;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 397) 			for (int i = 0; i < BUFFER_COUNT; i++) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 398) 				this.recordedCount[i] = new AtomicLong();
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 399) 				this.processedCount[i] = new AtomicLong();
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 400) 				this.buffers[i] = new AtomicReference[BUFFER_SIZE];
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 401) 				for (int j = 0; j < BUFFER_SIZE; j++) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 402) 					this.buffers[i][j] = new AtomicReference<>();
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 403) 				}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 404) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 405) 		}
+                                                                                                                                406)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 407) 		private static int getBufferIndex() {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 408) 			return ((int) Thread.currentThread().getId()) & BUFFERS_MASK;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 409) 		}
+                                                                                                                                410)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 411) 		boolean recordRead(Node<K, V> node) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 412) 			int bufferIndex = getBufferIndex();
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 413) 			final AtomicLong counter = this.recordedCount[bufferIndex];
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 414) 			final long writeCount = counter.get();
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 415) 			counter.lazySet(writeCount + 1);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 416) 			final int index = (int) (writeCount & BUFFER_INDEX_MASK);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 417) 			this.buffers[bufferIndex][index].lazySet(node);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 418) 			final long pending = (writeCount - this.processedCount[bufferIndex].get());
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 419) 			return (pending < MAX_PENDING_OPERATIONS);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 420) 		}
+                                                                                                                                421)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 422) 		void drain() {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 423) 			final int start = (int) Thread.currentThread().getId();
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 424) 			final int end = start + BUFFER_COUNT;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 425) 			for (int i = start; i < end; i++) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 426) 				drainReadBuffer(i & BUFFERS_MASK);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 427) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 428) 		}
+                                                                                                                                429)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 430) 		void clear() {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 431) 			for (AtomicReference<Node<K, V>>[] buffer : this.buffers) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 432) 				for (AtomicReference<Node<K, V>> slot : buffer) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 433) 					slot.lazySet(null);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 434) 				}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 435) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 436) 		}
+                                                                                                                                437)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 438) 		private void drainReadBuffer(int bufferIndex) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 439) 			final long writeCount = this.recordedCount[bufferIndex].get();
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 440) 			for (int i = 0; i < MAX_DRAIN_COUNT; i++) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 441) 				final int index = (int) (this.readCount[bufferIndex] & BUFFER_INDEX_MASK);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 442) 				final AtomicReference<Node<K, V>> slot = this.buffers[bufferIndex][index];
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 443) 				final Node<K, V> node = slot.get();
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 444) 				if (node == null) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 445) 					break;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 446) 				}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 447) 				slot.lazySet(null);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 448) 				this.evictionQueue.moveToBack(node);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 449) 				this.readCount[bufferIndex]++;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 450) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 451) 			this.processedCount[bufferIndex].lazySet(writeCount);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 452) 		}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 453) 	}
+                                                                                                                                454)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 455) 	private static final class WriteOperations {
+                                                                                                                                456)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 457) 		private static final int DRAIN_THRESHOLD = 16;
+                                                                                                                                458)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 459) 		private final Queue<Runnable> operations = new ConcurrentLinkedQueue<>();
+                                                                                                                                460)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 461) 		public void add(Runnable task) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 462) 			this.operations.add(task);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 463) 		}
+                                                                                                                                464)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 465) 		public void drain() {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 466) 			for (int i = 0; i < DRAIN_THRESHOLD; i++) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 467) 				final Runnable task = this.operations.poll();
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 468) 				if (task == null) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 469) 					break;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 470) 				}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 471) 				task.run();
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 472) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 473) 		}
+                                                                                                                                474)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 475) 		public void drainAll() {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 476) 			Runnable task;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 477) 			while ((task = this.operations.poll()) != null) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 478) 				task.run();
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 479) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 480) 		}
+                                                                                                                                481)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 482) 	}
+                                                                                                                                483)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 484) 	@SuppressWarnings("serial")
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 485) 	private static final class Node<K, V> extends AtomicReference<CacheEntry<V>> {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 486) 		final K key;
+                                                                                                                                487)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 488) 		@Nullable
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 489) 		Node<K, V> prev;
+                                                                                                                                490)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 491) 		@Nullable
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 492) 		Node<K, V> next;
+                                                                                                                                493)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 494) 		Node(K key, CacheEntry<V> cacheEntry) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 495) 			super(cacheEntry);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 496) 			this.key = key;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 497) 		}
+                                                                                                                                498)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 499) 		@Nullable
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 500) 		public Node<K, V> getPrevious() {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 501) 			return this.prev;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 502) 		}
+                                                                                                                                503)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 504) 		public void setPrevious(@Nullable Node<K, V> prev) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 505) 			this.prev = prev;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 506) 		}
+                                                                                                                                507)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 508) 		@Nullable
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 509) 		public Node<K, V> getNext() {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 510) 			return this.next;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 511) 		}
+                                                                                                                                512)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 513) 		public void setNext(@Nullable Node<K, V> next) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 514) 			this.next = next;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 515) 		}
+                                                                                                                                516)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 517) 		V getValue() {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 518) 			return get().value;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 519) 		}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 520) 	}
+                                                                                                                                521)
+                                                                                                                                522)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 523) 	private static final class EvictionQueue<K, V> {
+                                                                                                                                524)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 525) 		@Nullable
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 526) 		Node<K, V> first;
+                                                                                                                                527)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 528) 		@Nullable
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 529) 		Node<K, V> last;
+                                                                                                                                530)
+                                                                                                                                531)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 532) 		@Nullable
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 533) 		Node<K, V> poll() {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 534) 			if (this.first == null) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 535) 				return null;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 536) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 537) 			final Node<K, V> f = this.first;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 538) 			final Node<K, V> next = f.getNext();
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 539) 			f.setNext(null);
+                                                                                                                                540)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 541) 			this.first = next;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 542) 			if (next == null) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 543) 				this.last = null;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 544) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 545) 			else {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 546) 				next.setPrevious(null);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 547) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 548) 			return f;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 549) 		}
+                                                                                                                                550)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 551) 		void add(Node<K, V> e) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 552) 			if (contains(e)) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 553) 				return;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 554) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 555) 			linkLast(e);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 556) 		}
+                                                                                                                                557)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 558) 		private boolean contains(Node<K, V> e) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 559) 			return (e.getPrevious() != null)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 560) 					|| (e.getNext() != null)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 561) 					|| (e == this.first);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 562) 		}
+                                                                                                                                563)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 564) 		private void linkLast(final Node<K, V> e) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 565) 			final Node<K, V> l = this.last;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 566) 			this.last = e;
+                                                                                                                                567)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 568) 			if (l == null) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 569) 				this.first = e;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 570) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 571) 			else {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 572) 				l.setNext(e);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 573) 				e.setPrevious(l);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 574) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 575) 		}
+                                                                                                                                576)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 577) 		private void unlink(Node<K, V> e) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 578) 			final Node<K, V> prev = e.getPrevious();
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 579) 			final Node<K, V> next = e.getNext();
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 580) 			if (prev == null) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 581) 				this.first = next;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 582) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 583) 			else {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 584) 				prev.setNext(next);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 585) 				e.setPrevious(null);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 586) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 587) 			if (next == null) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 588) 				this.last = prev;
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 589) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 590) 			else {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 591) 				next.setPrevious(prev);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 592) 				e.setNext(null);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 593) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 594) 		}
+                                                                                                                                595)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 596) 		void moveToBack(Node<K, V> e) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 597) 			if (contains(e) && e != this.last) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 598) 				unlink(e);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 599) 				linkLast(e);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 600) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 601) 		}
+                                                                                                                                602)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 603) 		void remove(Node<K, V> e) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 604) 			if (contains(e)) {
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 605) 				unlink(e);
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 606) 			}
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 607) 		}
+                                                                                                                                608)
+c470262c8 spring-core/src/main/java/org/springframework/util/ConcurrentLruCache.java (Brian Clozel    2022-08-31 17:10:50 +0000 609) 	}
+                                                                                                                                610)
+ba8849dda spring-core/src/main/java/org/springframework/util/MimeTypeUtils.java      (Brian Clozel    2019-02-05 13:33:43 +0000 611) }

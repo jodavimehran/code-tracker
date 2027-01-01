@@ -1,0 +1,137 @@
+fe1f7ea72 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2017-03-02 14:11:00 +0000 1)   /*
+fe1f7ea72 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2017-03-02 14:11:00 +0000 2)    * Copyright (C) 2014 - present by OpenGamma Inc. and the OpenGamma group of companies
+fe1f7ea72 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2017-03-02 14:11:00 +0000 3)    *
+fe1f7ea72 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2017-03-02 14:11:00 +0000 4)    * Please see distribution for license.
+fe1f7ea72 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2017-03-02 14:11:00 +0000 5)    */
+2b2f4fbd0 modules/basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java        (Stephen Colebourne 2015-03-30 21:23:26 +0000 6)   package com.opengamma.strata.basics.schedule;
+                                                                                                                                                       7)
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 8)   import java.time.DayOfWeek;
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 9)   import java.time.LocalDate;
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 10)  import java.time.temporal.TemporalAdjusters;
+                                                                                                                                                       11)
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 12)  import com.opengamma.strata.basics.ReferenceData;
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 13)  import com.opengamma.strata.basics.date.HolidayCalendar;
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 14)  import com.opengamma.strata.basics.date.HolidayCalendarId;
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 15)  import com.opengamma.strata.basics.date.HolidayCalendarIds;
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 16)  import com.opengamma.strata.basics.date.HolidayCalendars;
+bad614b9c modules/basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java        (Stephen Colebourne 2015-03-30 21:23:24 +0000 17)  import com.opengamma.strata.collect.ArgChecker;
+                                                                                                                                                       18)
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 19)  /**
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 20)   * Standard roll convention implementations.
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 21)   * <p>
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 22)   * See {@link RollConventions} for the description of each.
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 23)   */
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/RollConventions.java                        (Stephen Colebourne 2014-09-23 17:13:50 +0000 24)  enum StandardRollConventions implements RollConvention {
+                                                                                                                                                       25)
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 26)    // no adjustment
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 27)    NONE("None") {
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 28)      @Override
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 29)      public LocalDate adjust(LocalDate date) {
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 30)        return ArgChecker.notNull(date, "date");
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 31)      }
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 32)    },
+                                                                                                                                                       33)
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 34)    // last day of month
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 35)    EOM("EOM") {
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 36)      @Override
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 37)      public LocalDate adjust(LocalDate date) {
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 38)        ArgChecker.notNull(date, "date");
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 39)        return date.withDayOfMonth(date.lengthOfMonth());
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 40)      }
+                                                                                                                                                       41)
+d6011d45c modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2016-10-31 20:10:00 +0000 42)      @Override
+d6011d45c modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2016-10-31 20:10:00 +0000 43)      public int getDayOfMonth() {
+d6011d45c modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2016-10-31 20:10:00 +0000 44)        // EOM is equivalent to 31 in FpML in most cases
+d6011d45c modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2016-10-31 20:10:00 +0000 45)        // because roll conventions 30 and 29 also have to adjust to end of February
+d6011d45c modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2016-10-31 20:10:00 +0000 46)        return 31;
+d6011d45c modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2016-10-31 20:10:00 +0000 47)      }
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 48)    },
+                                                                                                                                                       49)
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 50)    // 3rd Wednesday
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 51)    IMM("IMM") {
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 52)      @Override
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 53)      public LocalDate adjust(LocalDate date) {
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 54)        ArgChecker.notNull(date, "date");
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 55)        return date.with(TemporalAdjusters.dayOfWeekInMonth(3, DayOfWeek.WEDNESDAY));
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 56)      }
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 57)    },
+                                                                                                                                                       58)
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 59)    // 2nd London banking day before 3rd Wednesday, adjusted by Montreal & Toronto holiday
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 60)    IMMCAD("IMMCAD") {
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 61)      private final HolidayCalendar gblo = holidayCalendar(HolidayCalendarIds.GBLO);
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 62)      private final HolidayCalendar canada =
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 63)          holidayCalendar(HolidayCalendarIds.CATO).combinedWith(holidayCalendar(HolidayCalendarIds.CAMO));
+                                                                                                                                                       64)
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 65)      @Override
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 66)      public LocalDate adjust(LocalDate date) {
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 67)        ArgChecker.notNull(date, "date");
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 68)        LocalDate wed3 = date.with(TemporalAdjusters.dayOfWeekInMonth(3, DayOfWeek.WEDNESDAY));
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 69)        return canada.previousOrSame(gblo.shift(wed3, -2));
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 70)      }
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 71)    },
+                                                                                                                                                       72)
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 73)    // 1 Sydney business day before 2nd Friday
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 74)    IMMAUD("IMMAUD") {
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 75)      private final HolidayCalendar ausy = holidayCalendar(HolidayCalendarIds.AUSY);
+                                                                                                                                                       76)
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 77)      @Override
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 78)      public LocalDate adjust(LocalDate date) {
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 79)        ArgChecker.notNull(date, "date");
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 80)        return ausy.previous(date.with(TemporalAdjusters.dayOfWeekInMonth(2, DayOfWeek.FRIDAY)));
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 81)      }
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 82)    },
+                                                                                                                                                       83)
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 84)    // Wednesday on or after 9th
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 85)    IMMNZD("IMMNZD") {
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 86)      @Override
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 87)      public LocalDate adjust(LocalDate date) {
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 88)        ArgChecker.notNull(date, "date");
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 89)        return date.withDayOfMonth(9).with(TemporalAdjusters.nextOrSame(DayOfWeek.WEDNESDAY));
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 90)      }
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 91)    },
+                                                                                                                                                       92)
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 93)    // 2nd Friday
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 94)    SFE("SFE") {
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 95)      @Override
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 96)      public LocalDate adjust(LocalDate date) {
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 97)        ArgChecker.notNull(date, "date");
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 98)        return date.with(TemporalAdjusters.dayOfWeekInMonth(2, DayOfWeek.FRIDAY));
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 99)      }
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 100)   },
+                                                                                                                                                       101)
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 102)   // Each Monday, or Tuesday if USNY holiday
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 103)   TBILL("TBILL") {
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 104)     private final HolidayCalendar usny = holidayCalendar(HolidayCalendarIds.USNY);
+                                                                                                                                                       105)
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 106)     @Override
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 107)     public LocalDate adjust(LocalDate date) {
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 108)       ArgChecker.notNull(date, "date");
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 109)       return usny.nextOrSame(date.with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY)));
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 110)     }
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 111)   };
+                                                                                                                                                       112)
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 113)   // name
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 114)   private final String name;
+                                                                                                                                                       115)
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 116)   // create
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 117)   private StandardRollConventions(String name) {
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 118)     this.name = name;
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 119)   }
+                                                                                                                                                       120)
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 121)   @Override
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 122)   public String getName() {
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 123)     return name;
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 124)   }
+                                                                                                                                                       125)
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 126)   @Override
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 127)   public String toString() {
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 128)     return name;
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/StandardRollConventions.java                (Stephen Colebourne 2014-09-23 17:13:50 +0000 129)   }
+                                                                                                                                                       130)
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 131)   // safely find a holiday calendar
+ab30c2db4 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-07-06 13:11:20 +0000 132)   // this exists because using a RollConvention should not result in a reference data exception
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 133)   private static HolidayCalendar holidayCalendar(HolidayCalendarId id) {
+ab30c2db4 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-07-06 13:11:20 +0000 134)     return ReferenceData.standard().findValue(id).orElse(HolidayCalendars.SAT_SUN);
+56b605ef7 modules/basics/src/main/java/com/opengamma/strata/basics/schedule/StandardRollConventions.java (Stephen Colebourne 2018-01-25 16:00:29 +0000 135)   }
+                                                                                                                                                       136)
+1d30cdb0e basics/src/main/java/com/opengamma/basics/schedule/RollConventions.java                        (Stephen Colebourne 2014-09-23 17:13:50 +0000 137) }
