@@ -2062,14 +2062,14 @@ be7a135e9 org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java    
                                                                                                                                            2062)
 be7a135e9 org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Colby Ranger              2013-03-04 22:43:22 +0000 2063) 	private void addObject(
 be7a135e9 org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Colby Ranger              2013-03-04 22:43:22 +0000 2064) 			final AnyObjectId src, final int type, final int pathHashCode) {
-be7a135e9 org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Colby Ranger              2013-03-04 22:43:22 +0000 2065) 		final ObjectToPack otp;
-be7a135e9 org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Colby Ranger              2013-03-04 22:43:22 +0000 2066) 		if (reuseSupport != null)
+065a0a812 org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Shawn O. Pearce           2011-01-28 15:20:26 +0000 2065) 		final ObjectToPack otp;
+065a0a812 org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Shawn O. Pearce           2011-01-28 15:20:26 +0000 2066) 		if (reuseSupport != null)
 be7a135e9 org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Colby Ranger              2013-03-04 22:43:22 +0000 2067) 			otp = reuseSupport.newObjectToPack(src, type);
-be7a135e9 org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Colby Ranger              2013-03-04 22:43:22 +0000 2068) 		else
+065a0a812 org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Shawn O. Pearce           2011-01-28 15:20:26 +0000 2068) 		else
 be7a135e9 org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Colby Ranger              2013-03-04 22:43:22 +0000 2069) 			otp = new ObjectToPack(src, type);
-be7a135e9 org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Colby Ranger              2013-03-04 22:43:22 +0000 2070) 		otp.setPathHash(pathHashCode);
+065a0a812 org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Shawn O. Pearce           2011-01-28 15:20:26 +0000 2070) 		otp.setPathHash(pathHashCode);
 be7a135e9 org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Colby Ranger              2013-03-04 22:43:22 +0000 2071) 		objectsLists[type].add(otp);
-be7a135e9 org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Colby Ranger              2013-03-04 22:43:22 +0000 2072) 		objectsMap.add(otp);
+065a0a812 org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Shawn O. Pearce           2011-01-28 15:20:26 +0000 2072) 		objectsMap.add(otp);
 be7a135e9 org.eclipse.jgit/src/org/eclipse/jgit/storage/pack/PackWriter.java          (Colby Ranger              2013-03-04 22:43:22 +0000 2073) 	}
                                                                                                                                            2074)
 901e663a6 org.eclipse.jgit/src/org/eclipse/jgit/internal/storage/pack/PackWriter.java (David Pursehouse          2018-03-19 23:28:03 +0000 2075) 	// Adds the given object as an object to be packed, first performing
