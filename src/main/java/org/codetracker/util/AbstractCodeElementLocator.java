@@ -561,8 +561,11 @@ public abstract class AbstractCodeElementLocator {
             if (annotation != null) {
             	return annotation;
             }
-        	clazz.checkClosingBracket(lineNumber);
-        	return clazz;
+            //the class of a package-info.java has no declaration
+            if (!clazz.getUmlClass().getNonQualifiedName().equals("package-info")) {
+            	clazz.checkClosingBracket(lineNumber);
+            	return clazz;
+            }
         }
         Package pack = getPackage(umlModel, version, filePath, this::packagePredicate);
         if (pack != null) {

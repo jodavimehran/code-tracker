@@ -95,6 +95,11 @@ public class FileTrackerImpl extends BaseTracker {
 		super(repository, startCommitId, filePath);
 	}
 
+	@Override
+	protected UMLModel getUMLModel(String commitId, Set<String> fileNames) throws Exception {
+		return StartClass.withPackageInfo(super.getUMLModel(commitId, fileNames));
+	}
+
 	public List<String> getLines() {
 		return lines;
 	}
@@ -204,11 +209,12 @@ public class FileTrackerImpl extends BaseTracker {
 			Set<String> repositoryDirectories = new LinkedHashSet<>();
 			Map<String, String> fileContents = new LinkedHashMap<>();
 			GitHistoryRefactoringMinerImpl.populateFileContents(repository, revCommit, Collections.singleton(filePath), fileContents, repositoryDirectories);
-			UMLModel umlModel = GitHistoryRefactoringMinerImpl.createModel(fileContents, repositoryDirectories);
+			UMLModel umlModel = StartClass.withPackageInfo(GitHistoryRefactoringMinerImpl.createModel(fileContents, repositoryDirectories));
 			umlModel.setPartial(true);
 			// extract program elements to be blamed
 			String fileContentAsString = fileContents.get(filePath);
 			Map<Integer, CodeElement> lineNumberToCodeElementMap = new LinkedHashMap<>();
+			Class classOfFile = StartClass.of(umlModel, startVersion, filePath);
 			Class startClass = null;
 			try (BufferedReader reader = new BufferedReader(new StringReader(fileContentAsString))) {
 				String line;
@@ -220,13 +226,17 @@ public class FileTrackerImpl extends BaseTracker {
 					try {
 						codeElement = locator.locateWithoutName(startVersion, umlModel);
 					} catch (CodeElementNotFoundException e) {}
+					if (codeElement instanceof Import) {
+						//the imports are processed with the start class
+						codeElement = Import.of(((Import) codeElement).getUmlImport(), classOfFile);
+					}
 					if (codeElement != null && !StringUtils.isBlank(line)) {
 						AbstractChangeHistory<BaseCodeElement> changeHistory = (AbstractChangeHistory<BaseCodeElement>) factory(codeElement);
 						changeHistory.releaseElementsAfterPoll();
 						changeHistory.addFirst((BaseCodeElement) codeElement);
 						changeHistory.get().addNode((BaseCodeElement) codeElement);
 						programElementMap.put(codeElement, changeHistory);
-						if (startClass == null && codeElement instanceof Class) {
+						if (startClass == null && codeElement.equals(classOfFile)) {
 							startClass = (Class)codeElement;
 							startClass.setStart(true);
 						}
@@ -234,6 +244,12 @@ public class FileTrackerImpl extends BaseTracker {
 					}
 					lineNumber++;
 				}
+			}
+			if (startClass == null) {
+				//all lines of the class belong to other elements
+				startClass = classOfFile;
+				startClass.setStart(true);
+				track(startClass);
 			}
 			trackMethodsWithoutLine(startVersion);
 			HashSet<String> analysedCommits = new HashSet<>();
@@ -1248,12 +1264,12 @@ public class FileTrackerImpl extends BaseTracker {
 		return false;
 	}
 
-	private void track(Method method) {
-		AbstractChangeHistory<BaseCodeElement> changeHistory = (AbstractChangeHistory<BaseCodeElement>) factory(method);
+	private void track(BaseCodeElement codeElement) {
+		AbstractChangeHistory<BaseCodeElement> changeHistory = (AbstractChangeHistory<BaseCodeElement>) factory(codeElement);
 		changeHistory.releaseElementsAfterPoll();
-		changeHistory.addFirst(method);
-		changeHistory.get().addNode(method);
-		programElementMap.put(method, changeHistory);
+		changeHistory.addFirst(codeElement);
+		changeHistory.get().addNode(codeElement);
+		programElementMap.put(codeElement, changeHistory);
 	}
 
 	/**
