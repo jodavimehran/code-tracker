@@ -218,11 +218,12 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 			startFileContent = getRequiredLightCommitModel(latestCommitId, filePath).fileContentsCurrentOriginal.get(filePath);
 		}
 		fileContents.put(filePath, startFileContent);
-		UMLModel umlModel = GitHistoryRefactoringMinerImpl.createModel(fileContents, startModel.repositoryDirectoriesCurrent);
+		UMLModel umlModel = StartClass.withPackageInfo(GitHistoryRefactoringMinerImpl.createModel(fileContents, startModel.repositoryDirectoriesCurrent));
 		umlModel.setPartial(true);
 		// extract program elements to be blamed
 		String fileContentAsString = fileContents.get(filePath);
 		Map<Integer, CodeElement> lineNumberToCodeElementMap = new LinkedHashMap<>();
+		Class classOfFile = StartClass.of(umlModel, startVersion, filePath);
 		Class startClass = null;
 		try (BufferedReader reader = new BufferedReader(new StringReader(fileContentAsString))) {
 			String line;
@@ -234,13 +235,17 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 				try {
 					codeElement = locator.locateWithoutName(startVersion, umlModel);
 				} catch (CodeElementNotFoundException e) {}
+				if (codeElement instanceof Import) {
+					//the imports are processed with the start class
+					codeElement = Import.of(((Import) codeElement).getUmlImport(), classOfFile);
+				}
 				if (codeElement != null && !StringUtils.isBlank(line)) {
 					AbstractChangeHistory<BaseCodeElement> changeHistory = (AbstractChangeHistory<BaseCodeElement>) factory(codeElement);
 					changeHistory.releaseElementsAfterPoll();
 					changeHistory.addFirst((BaseCodeElement) codeElement);
 					changeHistory.get().addNode((BaseCodeElement) codeElement);
 					programElementMap.put(codeElement, changeHistory);
-					if (startClass == null && codeElement instanceof Class) {
+					if (startClass == null && codeElement.equals(classOfFile)) {
 						startClass = (Class)codeElement;
 						startClass.setStart(true);
 					}
@@ -248,6 +253,12 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 				}
 				lineNumber++;
 			}
+		}
+		if (startClass == null) {
+			//all lines of the class belong to other elements
+			startClass = classOfFile;
+			startClass.setStart(true);
+			track(startClass);
 		}
 		trackMethodsWithoutLine(startVersion);
 		HashSet<String> analysedCommits = new HashSet<>();
@@ -290,7 +301,7 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 				Version currentVersion = new VersionImpl(commitId, lightCommitModel.commitTime, lightCommitModel.authoredTime, lightCommitModel.commitAuthorName);
 				Version parentVersion = new VersionImpl(parentCommitId, 0, 0, "");
 
-				UMLModel rightModel = GitHistoryRefactoringMinerImpl.createModel(lightCommitModel.fileContentsCurrentOriginal, lightCommitModel.repositoryDirectoriesCurrent);
+				UMLModel rightModel = StartClass.withPackageInfo(GitHistoryRefactoringMinerImpl.createModel(lightCommitModel.fileContentsCurrentOriginal, lightCommitModel.repositoryDirectoriesCurrent));
 				rightModel.setPartial(true);
 				Class rightClass = getClass(rightModel, currentVersion, currentClass::equalIdentifierIgnoringVersion);
 				if (rightClass == null) {
@@ -331,11 +342,11 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 				}
 				//the merged branch has the same content in another source folder, its history continues in that file
 				Pair<UMLModel, Version> other = identicalFileInOtherFolderOfNonFirstParent(commitId, rightClass);
-				if (other != null && continueInOtherFolder(other.getLeft(), other.getRight(), rightModel, rightClass, currentVersion, startClass)) {
+				if (other != null && continueInOtherFolder(StartClass.withPackageInfo(other.getLeft()), other.getRight(), rightModel, rightClass, currentVersion, startClass)) {
 					unfinishedBranches.add(currentClass, commits, analysedCommits);
 					break;
 				}
-				UMLModel leftModel = GitHistoryRefactoringMinerImpl.createModel(lightCommitModel.fileContentsBeforeOriginal, lightCommitModel.repositoryDirectoriesBefore);
+				UMLModel leftModel = StartClass.withPackageInfo(GitHistoryRefactoringMinerImpl.createModel(lightCommitModel.fileContentsBeforeOriginal, lightCommitModel.repositoryDirectoriesBefore));
 				leftModel.setPartial(true);
 				if(leftModel.getClassList().isEmpty()) {
 					Set<String> filePathsBefore = new LinkedHashSet<String>();
@@ -347,7 +358,7 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 					if(matchingNames.size() > 0) {
 						Map<String, String> matchingContents = new LinkedHashMap<>(getCommitModel(commitId).fileContentsBeforeOriginal);
 						matchingContents.keySet().retainAll(matchingNames);
-						leftModel = GitHistoryRefactoringMinerImpl.createModel(matchingContents, lightCommitModel.repositoryDirectoriesBefore);
+						leftModel = StartClass.withPackageInfo(GitHistoryRefactoringMinerImpl.createModel(matchingContents, lightCommitModel.repositoryDirectoriesBefore));
 						leftModel.setPartial(true);
 					}
 				}
@@ -1270,12 +1281,12 @@ public class FileTrackerWithLocalFilesImpl extends BaseTrackerWithLocalFiles {
 		return false;
 	}
 
-	private void track(Method method) {
-		AbstractChangeHistory<BaseCodeElement> changeHistory = (AbstractChangeHistory<BaseCodeElement>) factory(method);
+	private void track(BaseCodeElement codeElement) {
+		AbstractChangeHistory<BaseCodeElement> changeHistory = (AbstractChangeHistory<BaseCodeElement>) factory(codeElement);
 		changeHistory.releaseElementsAfterPoll();
-		changeHistory.addFirst(method);
-		changeHistory.get().addNode(method);
-		programElementMap.put(method, changeHistory);
+		changeHistory.addFirst(codeElement);
+		changeHistory.get().addNode(codeElement);
+		programElementMap.put(codeElement, changeHistory);
 	}
 
 	/**
